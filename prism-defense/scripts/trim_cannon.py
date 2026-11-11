@@ -1,7 +1,7 @@
 """Inset only the marked old cannon belly contours, without generating artwork.
 
-The user specified 2 pixels per side at the 64px UI size. The source atlas
-has 512px cells, so the maximum displacement is 16 source pixels per side.
+The user specified left 2px / right 1px at the 64px UI size. The source atlas
+has 512px cells, so maximum displacement is left 16 / right 8 source pixels.
 Nearest-neighbour sampling retains original colours; all other sprites and
 the cannon's top, centre, ammunition bucket and feet remain unchanged.
 """
@@ -13,9 +13,10 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'art-reference/previous-towers.png'
-OUTPUT = ROOT / 'public/art/towers-original-trim.png'
-CELL, DISPLAY, INSET = 512, 64, 2
-SOURCE_INSET = INSET * CELL // DISPLAY
+OUTPUT = ROOT / 'public/art/towers-original-trim-l2-r1.png'
+CELL, DISPLAY = 512, 64
+INSETS = {'left': 2, 'right': 1}
+SOURCE_INSETS = {side: inset * CELL // DISPLAY for side, inset in INSETS.items()}
 
 
 def interpolate(points, value):
@@ -49,13 +50,13 @@ pen.polygon([(188, 318), (211, 312), (219, 325), (209, 343),
 left = [(268, 87), (290, 68), (310, 62), (350, 63), (380, 72), (413, 96)]
 right = [(268, 360), (290, 380), (310, 393), (335, 400),
          (360, 393), (385, 379), (413, 359)]
-max_displacement = 0
+max_displacement = {'left': 0, 'right': 0}
 for y in range(268, 414):
-    delta = round(interpolate([(268, 0), (300, SOURCE_INSET),
-                               (372, SOURCE_INSET), (413, 0)], y))
-    if not delta:
-        continue
     for side, curve in [('left', left), ('right', right)]:
+        delta = round(interpolate([(268, 0), (300, SOURCE_INSETS[side]),
+                                   (372, SOURCE_INSETS[side]), (413, 0)], y))
+        if not delta:
+            continue
         edge = round(interpolate(curve, y))
         # A constant-shift strip moves the outer contour by exactly delta.
         # The inner edge stays fixed; compression tapers within the side band.
@@ -75,9 +76,9 @@ for y in range(268, 414):
             sx = round(interpolate(anchors, x))
             edited.putpixel((x, y), original.getpixel((sx, y)))
             allowed.putpixel((x, y), 1)
-            max_displacement = max(max_displacement, abs(sx - x))
+            max_displacement[side] = max(max_displacement[side], abs(sx - x))
 
-assert max_displacement == SOURCE_INSET
+assert max_displacement == SOURCE_INSETS
 # Verify pixel identity outside the two permitted contour bands.
 changed = []
 for y in range(CELL):
@@ -96,17 +97,17 @@ assert edited.crop((0, 0, CELL, 268)).tobytes() == original.crop((0, 0, CELL, 26
 assert edited.crop((0, 414, CELL, CELL)).tobytes() == original.crop((0, 414, CELL, CELL)).tobytes()
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 result.save(OUTPUT)
-edited.save(ROOT / 'art-reference/cannon-original-trim-2px64.png')
+edited.save(ROOT / 'art-reference/cannon-original-trim-L2-R1.png')
 
 # A 4x nearest-neighbour comparison of the actual 64px icons.
 comparison = Image.new('RGBA', (576, 292), '#28332f')
 draw = ImageDraw.Draw(comparison)
 draw.text((16, 10), 'ORIGINAL / 64px x4', fill='#eee9d9')
-draw.text((304, 10), 'TRIM / 2px per side', fill='#eee9d9')
+draw.text((304, 10), 'TRIM / LEFT 2px RIGHT 1px', fill='#eee9d9')
 for sprite, x in [(original, 16), (edited, 304)]:
     icon = sprite.resize((64, 64), Image.NEAREST)
     comparison.alpha_composite(icon.resize((256, 256), Image.NEAREST), (x, 30))
-comparison.convert('RGB').save(ROOT / 'screenshots/cannon-trim-comparison.png')
+comparison.convert('RGB').save(ROOT / 'screenshots/cannon-trim-L2-R1-comparison.png')
 
 metadata = {
     'method': 'Direct nearest-neighbour editing of original pixels; no generated repaint.',
@@ -116,7 +117,7 @@ metadata = {
     'cell': 1,
     'source_cell_px': CELL,
     'display_cell_px': DISPLAY,
-    'inset_display_px_per_side': INSET,
+    'inset_display_px_per_side': INSETS,
     'max_inset_source_px_per_side': max_displacement,
     'changed_source_pixels': len(changed),
     'affected_rows': [min(y for _, y in changed), max(y for _, y in changed)],

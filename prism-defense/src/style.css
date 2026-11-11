@@ -6,4 +6,4 @@
 
 /* Only the center-column tower structures change; the other four keep their original pixels. */
 .object-icon.object-chain{background-image:url('/art/towers-mixed-v4.png')}
-.object-icon.object-cannon{background-image:url('/art/towers-original-trim.png')}
+.object-icon.object-cannon{background-image:url('/art/towers-original-trim-l2-r1.png')}

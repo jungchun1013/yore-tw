@@ -38,7 +38,7 @@ test('warm frameless artwork renders all six objects and the research tree',asyn
  await page.goto('/');await page.click('#begin');await expect(page.locator('#board')).toHaveAttribute('data-art','painted');
  for(const type of ['pulse','cannon','frost','beam','chain','bloom']){
   const atlas=await page.locator('.tower-grid .object-'+type).evaluate(e=>getComputedStyle(e).backgroundImage);
-  expect(atlas).toContain(type==='cannon'?'towers-original-trim.png':type==='chain'?'towers-mixed-v4.png':'towers-pixel-v2.png');
+  expect(atlas).toContain(type==='cannon'?'towers-original-trim-l2-r1.png':type==='chain'?'towers-mixed-v4.png':'towers-pixel-v2.png');
  }
  expect(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor)).toBe('rgb(245, 240, 230)');
  for(const selector of ['.board-wrap','.panel','.tower-button','button'])expect(await page.locator(selector).evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).borderTopWidth==='0px'))).toBe(true);
