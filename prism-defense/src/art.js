@@ -1,6 +1,6 @@
 import{TOWERS,CELL,position}from './engine.mjs';
 const images={};
-for(const key of ['garden','towers','enemies']){const im=new Image();im.src=import.meta.env.BASE_URL+'art/'+(key==='enemies'?'baba':key==='towers'?'towers-slim-v3':key)+'.png';images[key]=im;}
+for(const key of ['garden','towers','enemies']){const im=new Image();im.src=import.meta.env.BASE_URL+'art/'+(key==='enemies'?'baba':key==='towers'?'towers-pixel-v2':key)+'.png';images[key]=im;}
 const ready=im=>im.complete&&im.naturalWidth>0;
 export const artReady=()=>Object.values(images).every(ready);
 const indexes={pulse:0,cannon:1,frost:2,beam:3,chain:4,bloom:5,normal:0,fast:1,armor:2,swarm:3,boss:4};

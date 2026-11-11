@@ -1,12 +1,12 @@
 {
   "active": {
     "terrain": "garden.png",
-    "defense": "towers-slim-v3.png",
+    "defense": "towers-pixel-v2.png",
     "enemies": "baba.png"
   },
   "direction": {
-    "defense": "Original six upper tower designs, with bulbous lower bodies replaced by thin mounting plates, narrow spindles and separated small feet. Crisp stepped pixel shading. No faces.",
+    "defense": "User-selected pixel redraw: original six ceramic and copper gemstone mechanisms, retaining the rounded bases and proportions shown in the selected reference. Crisp stepped pixel shading. No faces.",
     "enemies": "Rounded abstract vital matter. No faces, literal animals, plants or crystals."
   },
-  "generation": "Built-in image_gen. Active tower edit: towers-slim-v3.prompt.json. Earlier prompts: kiki-baba.prompts.json."
+  "generation": "Built-in image_gen. User-selected tower redraw: towers-pixel-v2.prompt.json. Earlier prompts: kiki-baba.prompts.json."
 }
