@@ -33,3 +33,12 @@ test('victory, defeat and persistent research rewards use actual combat',async({
  await page.click('#retry');await page.click('#begin');await page.evaluate(()=>{const g=window.__prism.game;for(let i=0;i<5000&&g.state!=='lost';i++){if(g.state==='planning')g.startWave();g.tick(.05);g.effects.length=0;}});await expect(page.locator('#result')).toContainText('失守');
  await page.reload();await page.click('#setup-lab');await expect(page.locator('#lab-balance')).toContainText('17');
 });
+
+test('warm frameless artwork renders all six objects and the research tree',async({page},info)=>{
+ await page.goto('/');await page.click('#begin');await expect(page.locator('#board')).toHaveAttribute('data-art','painted');
+ expect(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor)).toBe('rgb(245, 240, 230)');
+ for(const selector of ['.board-wrap','.panel','.tower-button','button'])expect(await page.locator(selector).evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).borderTopWidth==='0px'))).toBe(true);
+ await page.evaluate(async()=>{const{plan}=await(new Function('return import("/sim/balance.mjs")'))();const g=window.__prism.game;let n=0;while(g.wave<7||g.state==='running'){if(++n>100000)throw Error('scenario failed');if(g.state==='planning'){plan(g);g.startWave();}g.tick(.05);g.effects.length=0;}for(const t of [...g.towers])g.sell(t);for(const[type,x,y]of[['pulse',4,2],['cannon',6,6],['frost',4,7],['beam',9,7],['chain',10,5],['bloom',8,9]]){if(!g.build(type,x,y))throw Error('Cannot build review object '+type);}g.startWave();for(let i=0;i<220;i++){g.tick(.05);g.effects.length=0;}});
+ const shots=require('node:path').resolve(__dirname,'../screenshots');fs.mkdirSync(shots,{recursive:true});await page.waitForTimeout(150);await page.screenshot({path:shots+`/warm-${info.project.name}.png`,fullPage:true});
+ await page.click('#lab');await expect(page.locator('#research')).toBeVisible();await expect(page.locator('.node')).toHaveCount(15);await page.screenshot({path:shots+`/research-${info.project.name}.png`,fullPage:true});
+});
