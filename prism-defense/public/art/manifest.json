@@ -19,5 +19,11 @@
     "defense": "Original v2 artwork for pulse, frost, beam and bloom. Chain retains the selected new slender-base structure in the old style. Cannon is edited directly from the original artwork: marked left belly contour inset by 2px and right by 1px at 64px UI size (16 and 8 source pixels respectively). Original bucket, star, barrel, centre motifs and feet preserved.",
     "enemies": "Rounded abstract vital matter. No faces, literal animals, plants or crystals."
   },
-  "generation": "Original and chain art: built-in image_gen; prompts in towers-pixel-v2.prompt.json and towers-mixed-v4.prompt.json. Cannon modification: direct original-pixel edit in scripts/trim_cannon.py, explicitly requested by the user; see cannon-trim.json. Generated cannon redesigns are references only."
+  "generation": "Original and chain art: built-in image_gen; prompts in towers-pixel-v2.prompt.json and towers-mixed-v4.prompt.json. Cannon modification: direct original-pixel edit in scripts/trim_cannon.py, explicitly requested by the user; see cannon-trim.json. Generated cannon redesigns are references only.",
+  "view": {
+    "projection": "isometric",
+    "diamond_ratio": "2:1",
+    "implementation": "src/projection.mjs",
+    "terrain": "Raised grass tiles textured from the existing meadow; projected road, range, particles and actor positions."
+  }
 }
