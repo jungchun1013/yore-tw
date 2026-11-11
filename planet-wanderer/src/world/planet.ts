@@ -126,6 +126,47 @@ export class Planet {
     orient(obj, n, yawDeg);
   }
 
+  /**
+   * Per-vertex distance to the nearest path, baked once: x = distance over that
+   * path's half-width (1 = the path's edge), y = the half-width itself (radians).
+   * The ground shader interpolates this instead of testing every path segment per
+   * pixel, which was the single largest cost of a frame. Interpolation is exact
+   * where it matters (the distance field is linear across the edge band) and only
+   * blurs the crease along the centre line, well inside the path.
+   */
+  private pathField(pos: THREE.BufferAttribute): THREE.BufferAttribute {
+    const segs = this.paths.map(([a, b], i) => {
+      const n = new THREE.Vector3().crossVectors(a, b).normalize();
+      return { a, b, n, span: a.angleTo(b), w: this.pathSegHalf[i] };
+    });
+    const out = new Float32Array(pos.count * 2);
+    const p = new THREE.Vector3();
+    const q = new THREE.Vector3();
+    const acos = (x: number) => Math.acos(THREE.MathUtils.clamp(x, -1, 1));
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).normalize();
+      let best = 1e3;
+      let bestW = 1;
+      for (const s of segs) {
+        // Cheap reject: farther than 0.5 rad from both ends cannot be near a short arc.
+        const da = acos(p.dot(s.a));
+        const db = acos(p.dot(s.b));
+        if (Math.min(da, db) > s.span + 0.3) continue;
+        const pn = p.dot(s.n);
+        q.copy(p).addScaledVector(s.n, -pn).normalize();
+        const inside = acos(q.dot(s.a)) + acos(q.dot(s.b)) <= s.span + 0.002;
+        const d = inside ? Math.abs(Math.asin(THREE.MathUtils.clamp(pn, -1, 1))) : Math.min(da, db);
+        if (d / s.w < best) {
+          best = d / s.w;
+          bestW = s.w;
+        }
+      }
+      out[i * 2] = best;
+      out[i * 2 + 1] = bestW;
+    }
+    return new THREE.BufferAttribute(out, 2);
+  }
+
   buildMesh(mood: Mood): THREE.Mesh {
     let geo: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, Math.max(16, Math.round(this.radius * 4.8)));
     geo.deleteAttribute('normal');
@@ -139,7 +180,8 @@ export class Planet {
       pos.setXYZ(i, v.x, v.y, v.z);
     }
     geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, terrainMaterial({ ponds: this.ponds, paths: this.paths, pathHalf: this.pathSegHalf, mood }));
+    geo.setAttribute('pathField', this.pathField(pos));
+    const mesh = new THREE.Mesh(geo, terrainMaterial({ ponds: this.ponds, mood }));
     mesh.receiveShadow = true;
     mesh.castShadow = true;
     mesh.name = 'planet';
