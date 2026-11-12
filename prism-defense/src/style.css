@@ -66,3 +66,8 @@ footer{flex-wrap:nowrap;align-items:center;gap:12px}.footer-info{min-width:0;fle
 @media(max-width:740px){.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}.metric>span{min-height:0}}
 
 .controls #speed{width:48px;max-width:48px;flex-basis:48px}
+
+/* Keep status values in one row; compact screens prioritize wave, funds and lives. */
+.metrics{display:flex;flex-wrap:nowrap;gap:clamp(12px,2.4vw,34px)}.metrics .metric{flex:0 1 auto}.metric>span>.metric-english{display:inline;font:inherit;color:inherit;letter-spacing:inherit}
+@media(max-width:740px){.metrics{display:flex;justify-content:space-between;gap:8px}.metrics .metric-kills{display:none}}
+@media(max-width:480px){.metric>span>.metric-english{display:none}}

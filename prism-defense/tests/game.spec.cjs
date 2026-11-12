@@ -6,7 +6,7 @@ let Game,MAPS,TOWERS,RESEARCH,simulate,plan;
 test.beforeAll(async()=>{({Game,MAPS,TOWERS,RESEARCH}=await (new Function('p','return import(p)'))(require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../src/engine.mjs')).href));({simulate,plan}=await (new Function('p','return import(p)'))(require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../sim/balance.mjs')).href));});
 
 test('combat rules, money conservation, map validity and difficulty baselines',()=>{
- for(const map of MAPS){const g=new Game({map:map.id});expect(g.road.size).toBe(g.path.length);for(let i=0;i<g.path.length;i++){const[x,y]=g.path[i];expect(x>=0&&x<18&&y>=0&&y<18).toBe(true);if(i)expect(Math.abs(x-g.path[i-1][0])+Math.abs(y-g.path[i-1][1])).toBe(1);}expect(g.build('pulse',...g.path[0])).toBe(false);const p=[2,4];const before=g.cash;const t=g.build('pulse',...p);expect(t).toBeTruthy();expect(g.build('pulse',...p)).toBe(false);expect(g.upgrade(t)).toBe(true);const spent=t.spent;expect(g.sell(t)).toBe(true);expect(g.cash).toBe(before-spent+Math.floor(spent*.75));expect(g.sell(t)).toBe(false);}
+ for(const map of MAPS){const g=new Game({map:map.id});expect(new Set(g.path.map(p=>p.join(','))).size).toBe(g.path.length);for(let i=0;i<g.path.length;i++){const[x,y]=g.path[i];expect(x>=0&&x<18&&y>=0&&y<18).toBe(true);if(i)expect(Math.max(Math.abs(x-g.path[i-1][0]),Math.abs(y-g.path[i-1][1]))).toBe(1);}expect(g.build('pulse',...g.path[0])).toBe(false);const p=[2,4];const before=g.cash;const t=g.build('pulse',...p);expect(t).toBeTruthy();expect(g.build('pulse',...p)).toBe(false);expect(g.upgrade(t)).toBe(true);const spent=t.spent;expect(g.sell(t)).toBe(true);expect(g.cash).toBe(before-spent+Math.floor(spent*.75));expect(g.sell(t)).toBe(false);}
  for(const m of MAPS){expect(simulate(m.id,'calm','pulse').state).toBe('won');expect(simulate(m.id,'normal','mixed').state).toBe('won');expect(simulate(m.id,'normal','empty').state).toBe('lost');}
  const clear=new Game();const slowed=new Game();clear.startWave();slowed.startWave();clear.spawn();slowed.spawn();slowed.enemies[0].slow=.5;slowed.enemies[0].slowUntil=100;clear.tick(.1);slowed.tick(.1);expect(slowed.enemies[0].progress).toBeLessThan(clear.enemies[0].progress);
  const b=new Game({research:['power','reach','tempo']});const tower=b.build('pulse',2,4);expect(b.stats(tower).damage).toBeGreaterThan(TOWERS.pulse.damage);expect(b.stats(tower).range).toBeGreaterThan(TOWERS.pulse.range);
@@ -21,6 +21,33 @@ test('wave icon forecasts agree with actual spawns across all twenty waves',asyn
   const actual={};for(const e of g.enemies)actual[e.kind]=(actual[e.kind]||0)+1;
   expect(Object.fromEntries(wavePreview(wave).map(p=>[p.kind,p.count]))).toEqual(actual);g.enemies=[];g.state='planning';
  }
+});
+
+test('all endpoint stone courts reject every tower without spending',()=>{
+ for(const map of MAPS){const g=new Game({map:map.id}),cash=g.cash;expect(g.stone.size).toBe(9);for(const cell of g.stone){const[x,y]=cell.split(',').map(Number);expect(g.canBuild(x,y)).toBe(false);for(const type of Object.keys(TOWERS))expect(g.build(type,x,y)).toBe(false);}expect(g.cash).toBe(cash);expect(g.towers).toHaveLength(0);}
+});
+
+test('diagonal lightning follows straight segments at constant world speed',async()=>{
+ const {position,pathLength,CELL,roadPolygons}=await(new Function('p','return import(p)'))(require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../src/engine.mjs')).href);
+ const g=new Game({map:'switch'}),polys=roadPolygons(g.map);expect(polys).toHaveLength(4);expect(g.map.points).toHaveLength(5);
+ const a=position(g.path,16*CELL+40),b=position(g.path,16*CELL+60);
+ expect(Math.hypot(b.x-a.x,b.y-a.y)).toBeCloseTo(20,7);expect(a.x+a.y).toBeCloseTo(19*CELL,7);expect(b.x+b.y).toBeCloseTo(a.x+a.y,7);
+ expect(position(g.path,pathLength(g.path)+100)).toEqual({x:9.5*CELL,y:16.5*CELL});
+ // The strip crosses these off-center cells too: placing a tower there would overlap the road.
+ for(const cell of ['12,5','12,6','11,6']){expect(g.road.has(cell)).toBe(true);expect(g.canBuild(...cell.split(',').map(Number))).toBe(false);}
+ expect(g.canBuild(7,8)).toBe(true);
+});
+
+test('status counters share one row without overflow at all screen sizes',async({page},info)=>{
+ await page.goto('/');await page.click('#begin');
+ for(const width of [320,390,700,1000,1440]){await page.setViewportSize({width,height:1000});const boxes=await page.locator('.metrics .metric').evaluateAll(nodes=>nodes.filter(n=>getComputedStyle(n).display!=='none').map(n=>({top:n.getBoundingClientRect().top,left:n.getBoundingClientRect().left,right:n.getBoundingClientRect().right})));expect(boxes.length).toBe(width<=740?3:4);expect(Math.max(...boxes.map(b=>b.top))-Math.min(...boxes.map(b=>b.top))).toBeLessThan(1);expect(boxes.at(-1).right).toBeLessThanOrEqual(width);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+});
+
+test('clicking stone shows its restriction and leaves grass buildable',async({page})=>{
+ await page.goto('/');await page.click('#begin');const board=page.locator('#board');await expect(board).toHaveAttribute('data-art','painted');
+ const setup=await page.evaluate(()=>{const g=window.__prism.game,stone=[...g.stone].find(p=>!g.road.has(p)).split(',').map(Number),end=g.path.at(-1);let grass;for(let y=0;y<18;y++)for(let x=0;x<18;x++)if(g.canBuild(x,y)&&Math.max(Math.abs(x-end[0]),Math.abs(y-end[1]))===2)grass=[x,y];return{stone,grass,cash:g.cash};});
+ await clickCell(board,...setup.stone);await expect(page.locator('#toast')).toHaveText('灰石地不可建造。');expect(await page.evaluate(()=>window.__prism.game.cash)).toBe(setup.cash);expect(await page.evaluate(()=>window.__prism.game.towers.length)).toBe(0);
+ await clickCell(board,...setup.grass);expect(await page.evaluate(()=>window.__prism.game.towers.length)).toBe(1);expect(await page.evaluate(()=>window.__prism.game.cash)).toBe(setup.cash-35);
 });
 
 test('player can research, build, upgrade, pause, survive a wave, sell and restart',async({page},info)=>{
@@ -39,7 +66,7 @@ test('player can research, build, upgrade, pause, survive a wave, sell and resta
  await page.click('[data-build="pulse"]');await cell(8,8);expect(await page.evaluate(()=>window.__prism.game.towers.some(t=>t.x===8&&t.y===8))).toBe(true);
  await page.click('#restart');await page.click('[data-map="switch"]');await page.click('[data-difficulty="hard"]');await page.click('#begin');await expect(page.locator('#map-name')).toContainText('地圖：閃電 · 難度：困難');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await page.click('[data-build="chain"]');await cell(8,9);await page.click('#next');await page.evaluate(()=>{const g=window.__prism.game;for(let i=0;i<250;i++)g.tick(1/60);});
+ await page.click('[data-build="chain"]');await cell(7,8);await page.click('#next');await page.evaluate(()=>{const g=window.__prism.game;for(let i=0;i<250;i++)g.tick(1/60);});
  const shots=require('node:path').resolve(__dirname,'../screenshots');fs.mkdirSync(shots,{recursive:true});await page.screenshot({path:shots+`/${info.project.name}.png`,fullPage:true});expect(errors).toEqual([]);
 });
 
