@@ -2,24 +2,25 @@
 #research{max-width:1120px;background:#eef0e5;padding:25px 28px 20px}
 #research .modal-head h2{font-size:23px}#research #lab-balance{margin:5px 0 16px}
 .research-layout{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:23px;align-items:center;margin:0 0 19px}
-.research-tree{position:relative;height:540px;isolation:isolate;border-radius:19px;background:#9aa7a2;overflow:hidden}
+.research-tree{position:relative;height:540px;isolation:isolate;border-radius:19px;background:#61757a;overflow:hidden}
 .research-art{position:absolute;width:100%;height:100%;object-fit:fill;image-rendering:pixelated;z-index:-2;opacity:1}
 .research-tree:before{content:none}
 .tree-branch-labels{position:absolute;inset:auto 5% 7%;display:flex;justify-content:space-around;font-size:11px;}
 .tree-root{position:absolute;bottom:14px;width:100%;text-align:center;font-size:10px;color:#f1ead9;letter-spacing:.06em}
 .node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:grid;place-items:center;width:72px;height:72px;min-height:0;padding:0;margin:0;border-radius:45% 51% 44% 48%;background:transparent;isolation:isolate;transition:background .18s}
 .node:before{content:'';position:absolute;inset:-5px;background:radial-gradient(ellipse,color-mix(in srgb,var(--tone) 30%,transparent),transparent 70%);z-index:-1;opacity:.3}
-.node:after{content:none}.node:hover:not(:disabled),.node:active:not(:disabled){transform:translate(-50%,-50%);background:#fff9e655}
-.node.available{background:#fff9e633}.node.available:before{opacity:1}
-.node.locked{background:transparent;opacity:1}.node.locked .skill-icon{filter:saturate(.3) opacity(.68)}
-.node.learned{background:#f5f0df55}.node.learned:before{opacity:1}
-.node.chosen{background:#fff9e6aa;box-shadow:0 0 18px 3px #fdf6daaa}
+.node:after{content:none}.node:hover:not(:disabled),.node:active:not(:disabled){transform:translate(-50%,-50%);background:transparent}
+.node.available{--plate:#a0ab9d;background:transparent}.node.available:before{opacity:1}
+.node.locked{--plate:#455a63;background:transparent;opacity:1}.node.locked .skill-icon{filter:saturate(.65) brightness(.95)}
+.node.learned{--plate:#acb99b;background:transparent}.node.learned:before{opacity:1}
+.node.chosen{--plate:#e4d9bc;background:transparent;box-shadow:none;filter:drop-shadow(0 0 7px #f2e3b977)}
+.skill-hex{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);fill:var(--plate,#8b9e94);z-index:-1;filter:drop-shadow(0 2px 0 #33495044)}
 .node:focus-visible{outline:2px dashed #6f8e7a;outline-offset:7px}
 .skill-icon{display:block;background-image:url('/art/research-icons-flat-v3.png');background-repeat:no-repeat;background-size:500% 300%;width:100%;height:100%;image-rendering:pixelated;filter:drop-shadow(0 3px 0 #1e303845);overflow:visible}
 .node .node-mark{position:absolute;bottom:0;right:0;float:none;font-size:10px;line-height:15px;color:#746b50;width:15px;height:15px;border-radius:50%;background:#e8e4d3}
 .node.learned .node-mark{background:#6f8e7a;color:#fff8df}.node.locked .node-mark{font-size:23px;color:#7d8c7b}
 .node .node-caption{position:absolute;top:calc(100% + 4px);white-space:nowrap;float:none;font-size:10px;color:#536955;line-height:1.1;text-shadow:none;background:#f4f1e4b0;padding:2px 5px;border-radius:5px}
-.node.locked .node-caption{color:#7b8776}
+.node.locked .node-caption{color:#e4e3d6;background:#53696bba}
 #research-detail{padding:20px 2px;color:#4c6057}
 .skill-detail-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .skill-detail-head>.skill-icon{width:86px;height:86px;padding:0;filter:none;flex-shrink:0}

@@ -4,8 +4,8 @@
 
 ## 素材
 
-- `public/art/research-tree-v3.png`：白色樹幹，灰紫、藍灰、灰綠背景；依三個分支、每枝五項技能生成。以既有塔的溫潤像素材質為主要風格參考。枝幹暗部藏有淡紫與灰綠，白樹保持原色。
-- `public/art/research-icons-flat-v3.png`：獨立透明圖示圖集，5 欄 × 3 列。以簡單輪廓和少量色階呈現技能；和樹背景分開使用。
+- `public/art/research-tree-v4.png`：白色發光樹幹，加深的灰紫、藍灰、灰綠背景；依三個分支、每枝五項技能生成。以既有塔的溫潤像素材質為主要風格參考。枝幹暗部藏有淡紫與灰綠，白樹保持原色，加入沿枝幹的暖白光暈。
+- `public/art/research-icons-flat-v3.png`：獨立透明圖示圖集，5 欄 × 3 列。以簡單輪廓和少量色階呈現技能；和樹背景分開使用，介面另外疊上共同的像素六角形底。
 - `art-reference/research-branch-layout-v2.png`：生成前使用的技能位置配置圖。實際生成後的端點座標記錄於 `src/research.js` 的 `BRANCHES.points`，以百分比定位。
 - `art-reference/research-tree-light-v2.png`：背景加深前的保留版本。
 - `art-reference/research-icons-dimensional-v2.png`：立體圖示舊稿，非使用中版本。
@@ -21,7 +21,7 @@
 | 控制／中列 | 折射 | 深冷 | 擴散 | 迴響 | 全光譜 |
 | 經濟／下列 | 種晶 | 回收 | 晶格 | 自癒 | 複利 |
 
-樹由下往上解鎖。每條主枝的五個端點依照原有線性前置條件排列，不新增裝飾分枝。樹與圖示可分別替換；請勿將 icon 烘焙進樹圖。科技資料來源仍為 `src/engine.mjs` 的 `RESEARCH`。
+樹由下往上解鎖。每條主枝的五個端點依照原有線性前置條件排列，不新增裝飾分枝。圖示的共用六角形底由 `src/research.js` 的 `HEX` 繪製，顏色依鎖定、可用、已升級與選取狀態改變，不烘焙進圖示。樹與圖示可分別替換；請勿將 icon 烘焙進樹圖。科技資料來源仍為 `src/engine.mjs` 的 `RESEARCH`。
 
 ## 實作與驗證
 
