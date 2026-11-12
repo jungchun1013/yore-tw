@@ -55,3 +55,5 @@ dialog{position:fixed;inset:0;margin:auto}.metric .metric-label-en,.metric .metr
 .controls{align-items:center}.controls>div{flex-wrap:nowrap}.controls>div:last-child{width:auto}.controls button{white-space:nowrap}
 
 .sidebar .target{flex-wrap:wrap}.sidebar .target select{width:100%;max-width:100%}
+
+footer{flex-wrap:nowrap;align-items:center;gap:12px}.footer-info{min-width:0;flex:1}.footer-actions{width:auto;flex:0 0 auto;justify-content:flex-end}
