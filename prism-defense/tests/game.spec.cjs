@@ -142,3 +142,22 @@ test('research tree awakens with learned skills, badges stay unlit and respec re
  await page.click('#respec');await expect(tree).toHaveAttribute('data-awakening','0');await expect(awake).toHaveCSS('opacity','0');await expect(page.locator('#research-tree .node.learned')).toHaveCount(0);await page.locator('#research').evaluate(e=>e.scrollTop=0);await page.screenshot({path:shots+`/research-dormant-${info.project.name}.png`,fullPage:true});
  await page.click('#research-tree [data-research="power"]');await page.click('#research-upgrade');expect(Number(await tree.getAttribute('data-awakening'))).toBeCloseTo(1/15,6);expect(Number(await awake.evaluate(e=>getComputedStyle(e).opacity))).toBeCloseTo(1/15,5);await expect(page.locator('#research-tree .node.learned')).toHaveCount(1);
 });
+
+test('research modal wash covers the full document and prevents background scrolling',async({page},info)=>{
+ const {PNG}=require('playwright-core/lib/utilsBundle');
+ await page.goto('/');await page.click('#begin');await expect(page.locator('#board')).toHaveAttribute('data-art','painted');await page.evaluate(()=>document.fonts.ready);
+ const baseline=PNG.sync.read(await page.screenshot({fullPage:true}));
+ expect(baseline.height).toBeGreaterThan(page.viewportSize().height*(info.project.use.deviceScaleFactor||1));
+ await page.click('#lab');await expect(page.locator('#research')).toBeVisible();
+ await expect.poll(()=>page.locator('.research-art').evaluateAll(imgs=>imgs.every(i=>i.complete&&i.naturalWidth>0))).toBe(true);
+ const path=require('node:path').resolve(__dirname,`../screenshots/research-backdrop-${info.project.name}.png`);
+ const covered=PNG.sync.read(await page.screenshot({path,fullPage:true}));
+ const rgb=(png,x,y)=>Array.from(png.data.subarray((y*png.width+x)*4,(y*png.width+x)*4+3));
+ const top=rgb(covered,5,20),bottom=rgb(covered,5,covered.height-20),original=rgb(baseline,5,baseline.height-20);
+ // Inspect rendered pixels below the viewport, where the old native backdrop ended.
+ for(let i=0;i<3;i++){expect(Math.abs(top[i]-bottom[i])).toBeLessThan(4);expect(bottom[i]).toBeLessThan(original[i]-25);}
+ await page.mouse.move(2,100);const scroll=await page.evaluate(()=>scrollY);await page.mouse.wheel(0,600);await page.waitForTimeout(150);expect(await page.evaluate(()=>scrollY)).toBe(scroll);
+ // Escape must release both the wash and the scroll lock, without click interception.
+ await page.keyboard.press('Escape');await expect(page.locator('#research')).not.toBeVisible();await page.mouse.wheel(0,600);await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(scroll);
+ await page.evaluate(()=>scrollTo(0,0));await page.click('#lab');await expect(page.locator('#research')).toBeVisible();await page.click('[data-close="research"]');await expect(page.locator('#research')).not.toBeVisible();
+});
