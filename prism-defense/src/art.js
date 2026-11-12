@@ -12,8 +12,9 @@ for (const [key, file] of Object.entries(sources)) {
 const ready = im => im.complete && im.naturalWidth > 0;
 export const artReady = () => Object.values(images).every(ready);
 const indexes = { pulse: 0, cannon: 1, frost: 2, beam: 3, chain: 4, bloom: 5, normal: 0, fast: 1, armor: 2, swarm: 3, boss: 4 };
+const goalElevation = VIEW.depth / 4;
 
-const nightColor = '#171c2a', warmLight = '#fff2cc', nightOpacity = .72;
+const nightColor = '#171c2a', warmLight = '#fff2cc', nightOpacity = .72, terrainNightOpacity = .6;
 const shadeCache = new Map(), emissionCache = new Map(), haloCache = new Map();
 function sprite(key, index) {
   if (key === 'towers' && index === 1) key = 'cannon';
@@ -168,8 +169,30 @@ function terrain(game) {
     const p = project((x + .3) * CELL, (y + .4) * CELL);
     fill(c, p.x, p.y, 2, 1, '#e4d3b4'); fill(c, p.x + 6, p.y + 3, 2, 1, '#b6a285');
   }
+  // A small stone court leads to a single quarter-block-high endpoint plinth.
+  const [gx, gy] = game.path.at(-1), stones = ['#b1b0ad', '#b9b6b0', '#a8a9a7'];
+  for (let y = Math.max(0, gy - 1); y <= Math.min(ROWS - 1, gy + 1); y++) for (let x = Math.max(0, gx - 1); x <= Math.min(COLS - 1, gx + 1); x++) {
+    tile(c, x, y, stones[hash(x, y) % stones.length]);
+    c.lineWidth = .6; c.strokeStyle = '#8f93916b'; c.stroke();
+    const p = cellCenter(x, y); fill(c, p.x - 5, p.y - 2, 5, 1, '#cfcbc1'); fill(c, p.x + 4, p.y + 2, 3, 1, '#999f9c');
+  }
+  const base = corners(gx, gy), raised = base.map(p => ({x: p.x, y: p.y - goalElevation}));
+  polygon(c, [base[3], base[2], raised[2], raised[3]], '#898e8e');
+  polygon(c, [base[1], base[2], raised[2], raised[1]], '#777f81');
+  polygon(c, raised, '#c5c2ba'); c.strokeStyle = '#989e9b'; c.lineWidth = .7; c.stroke();
   terrainCache.set(key, cv);
   return cv;
+}
+
+const nightTerrainCache = new Map();
+function nightTerrain(game) {
+  const original = terrain(game);
+  if (!nightTerrainCache.has(original)) {
+    const cv = document.createElement('canvas'); cv.width = original.width; cv.height = original.height;
+    const b = cv.getContext('2d'); b.drawImage(original, 0, 0); b.globalCompositeOperation = 'source-atop';
+    b.globalAlpha = terrainNightOpacity; b.fillStyle = nightColor; b.fillRect(0, 0, cv.width, cv.height); nightTerrainCache.set(original, cv);
+  }
+  return nightTerrainCache.get(original);
 }
 
 export function drawScene(c, game, selected, hover, buildType, flashes, particles, time, lighting = {}) {
@@ -177,8 +200,9 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
   const shimmer = lighting.reducedEffects ? 1 : .96 + Math.sin(game.time * 1.6) * .04;
   c.imageSmoothingEnabled = false;
   fill(c, 0, 0, VIEW.width, VIEW.height, '#f5f0e6');
-  c.drawImage(terrain(game), 0, 0);
   if (night) { c.save(); c.globalAlpha = night * nightOpacity; fill(c, 0, 0, VIEW.width, VIEW.height, nightColor); c.restore(); }
+  c.drawImage(terrain(game), 0, 0);
+  if (night) { c.save(); c.globalAlpha = night; c.drawImage(nightTerrain(game), 0, 0); c.restore(); }
   c.save();
   polygon(c, [project(0, 0), project(COLS * CELL, 0), project(COLS * CELL, ROWS * CELL), project(0, ROWS * CELL)]);
   c.clip();
@@ -198,6 +222,7 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
   c.restore();
 
   const end = game.path.at(-1), endPos = cellCenter(...end);
+  endPos.y -= goalElevation;
   shadow(c, endPos.x, endPos.y, 36);
   object(c, 'goal', 1, endPos.x, endPos.y, 36, night);
   gemEmission(c, 'goal', 1, 'objective', endPos.x, endPos.y, 36, night, false, shimmer);
