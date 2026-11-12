@@ -199,7 +199,7 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
   const night = lighting.strength || 0;
   const shimmer = lighting.reducedEffects ? 1 : .96 + Math.sin(game.time * 1.6) * .04;
   c.imageSmoothingEnabled = false;
-  fill(c, 0, 0, VIEW.width, VIEW.height, '#f5f0e6');
+  fill(c, 0, 0, VIEW.width, VIEW.height, '#e6e6e6');
   if (night) { c.save(); c.globalAlpha = night * nightOpacity; fill(c, 0, 0, VIEW.width, VIEW.height, nightColor); c.restore(); }
   c.drawImage(terrain(game), 0, 0);
   if (night) { c.save(); c.globalAlpha = night; c.drawImage(nightTerrain(game), 0, 0); c.restore(); }

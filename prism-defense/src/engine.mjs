@@ -13,9 +13,9 @@ export const RESEARCH=[
  ['fund','種晶',1,[],'economy','開局資金 +25'],['bounty','回收',2,['fund'],'economy','擊殺金幣 +12%'],['build','晶格',2,['bounty'],'economy','建造費用 -8%'],['repair','自癒',3,['build'],'economy','每完成一波回復 1 點生命'],['interest','複利',4,['repair'],'economy','每波獎勵額外 +15 金幣']
 ].map(([id,name,cost,requires,branch,desc])=>({id,name,cost,requires,branch,desc}));
 export const MAPS=[
- {id:'ribbon',name:'蜿蜒',desc:'長路徑與共用轉角，適合建立交叉火網。',points:[[0,6],[5,6],[5,11],[11,11],[11,6],[17,6]]},
- {id:'spiral',name:'螺旋',desc:'敵人從外圈向內推進；中心區有很高覆蓋率。',points:[[0,5],[15,5],[15,12],[3,12],[3,8],[11,8],[11,10]]},
- {id:'switch',name:'閃電',desc:'迴彎較短，必須分散火力，防範高速敵人。',points:[[0,5],[6,5],[6,8],[12,8],[12,12],[17,12]]}
+ {id:'ribbon',name:'蜿蜒',desc:'長路徑與共用轉角，適合建立交叉火網。',points:[[0,2],[15,2],[15,6],[2,6],[2,11],[15,11],[15,15],[2,15],[2,17]]},
+ {id:'spiral',name:'螺旋',desc:'敵人從外圈向內推進；中心區有很高覆蓋率。',points:[[0,1],[16,1],[16,16],[1,16],[1,5],[12,5],[12,12],[5,12],[5,9],[9,9]]},
+ {id:'switch',name:'閃電',desc:'迴彎較短，必須分散火力，防範高速敵人。',points:[[0,1],[16,1],[16,2],[15,2],[15,3],[14,3],[14,4],[13,4],[13,5],[12,5],[12,6],[11,6],[11,7],[10,7],[10,8],[16,8],[16,9],[15,9],[15,10],[14,10],[14,11],[13,11],[13,12],[12,12],[12,13],[11,13],[11,14],[10,14],[10,15],[9,15],[9,16],[8,16],[8,17],[7,17]]}
 ];
 export const DIFFICULTIES={calm:{name:'簡單',hp:.76,speed:.88,cash:200,lives:30},normal:{name:'標準',hp:1,speed:1,cash:170,lives:20},hard:{name:'困難',hp:1.9,speed:1.12,cash:150,lives:15}};
 export function makePath(map){const cells=[];for(let i=1;i<map.points.length;i++){let[x,y]=map.points[i-1];const[tx,ty]=map.points[i];while(x!==tx||y!==ty){cells.push([x,y]);x+=Math.sign(tx-x);y+=Math.sign(ty-y);}}cells.push(map.points.at(-1));return cells;}
