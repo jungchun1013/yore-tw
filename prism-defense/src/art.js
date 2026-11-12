@@ -2,7 +2,7 @@ import { TOWERS, CELL, COLS, ROWS, position } from './engine.mjs';
 import { VIEW, project, cellCenter, groundRadius } from './projection.mjs';
 
 const images = {};
-const sources = { garden: 'garden', towers: 'towers-pixel-v2', towerEdits: 'towers-mixed-v4', cannon: 'towers-original-trim-l2-r1', enemies: 'enemies-clouded-v5', enemyOriginal: 'enemies-original-v1' };
+const sources = { garden: 'garden', towers: 'towers-pixel-v2', towerEdits: 'towers-mixed-v4', cannon: 'towers-original-trim-l2-r1', enemies: 'enemies-original-local-v9' };
 for (const [key, file] of Object.entries(sources)) {
   const im = new Image();
   im.src = import.meta.env.BASE_URL + 'art/' + file + '.png';
@@ -15,7 +15,6 @@ const indexes = { pulse: 0, cannon: 1, frost: 2, beam: 3, chain: 4, bloom: 5, no
 function object(c, key, index, x, y, size) {
   if (key === 'towers' && index === 1) key = 'cannon';
   else if (key === 'towers' && index === 4) key = 'towerEdits';
-  else if (key === 'enemies' && (index === 1 || index === 2)) key = 'enemyOriginal';
   const im = images[key];
   if (!ready(im)) return;
   const cell = im.naturalWidth / 3;
