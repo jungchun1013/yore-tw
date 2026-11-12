@@ -39,9 +39,23 @@ test('lightning preserves the original right-angle layout with longer vertical s
  expect(g.canBuild(8,9)).toBe(true);
 });
 
+test('research artwork loads and decodes after starting before the first modal open',async({page})=>{
+ const assets=['/art/research-tree-dormant-v5.png','/art/research-tree-v4.png','/art/research-icons-flat-v3.png'],requests=[];
+ page.on('request',r=>{const path=new URL(r.url()).pathname;if(assets.includes(path))requests.push(path);});
+ await page.addInitScript(()=>{window.researchDecoded=[];const decode=HTMLImageElement.prototype.decode;HTMLImageElement.prototype.decode=function(){const src=new URL(this.src).pathname;return decode.call(this).then(value=>{window.researchDecoded.push(src);return value;});};});
+ await page.goto('/');await expect(page.locator('#setup')).toBeVisible();expect(requests).toEqual([]);
+ await page.click('#begin');await expect(page.locator('#research')).not.toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>window.researchDecoded.filter(s=>s.includes('/research-')).length)).toBe(3);
+ for(const asset of assets)expect(requests).toContain(asset);
+ await expect(page.locator('#research-tree .node')).toHaveCount(15);
+ await expect.poll(()=>page.locator('#research .research-art').evaluateAll(images=>images.length===2&&images.every(i=>i.complete&&i.naturalWidth>0))).toBe(true);
+ await page.click('#lab');await expect(page.locator('#research')).toBeVisible();await page.click('[data-close="research"]');await page.click('#lab');
+ expect(await page.evaluate(()=>window.researchDecoded.filter(s=>s.includes('/research-')).length)).toBe(3);
+});
+
 test('status counters share one row without overflow at all screen sizes',async({page},info)=>{
  await page.goto('/');await page.click('#begin');
- for(const width of [320,390,700,1000,1440]){await page.setViewportSize({width,height:1000});const boxes=await page.locator('.metrics .metric').evaluateAll(nodes=>nodes.filter(n=>getComputedStyle(n).display!=='none').map(n=>({top:n.getBoundingClientRect().top,left:n.getBoundingClientRect().left,right:n.getBoundingClientRect().right})));expect(boxes.length).toBe(width<=740?3:4);expect(Math.max(...boxes.map(b=>b.top))-Math.min(...boxes.map(b=>b.top))).toBeLessThan(1);expect(boxes.at(-1).right).toBeLessThanOrEqual(width);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+ for(const width of [320,390,700,1000,1440]){await page.setViewportSize({width,height:1000});const boxes=await page.locator('.metrics .metric').evaluateAll(nodes=>nodes.filter(n=>getComputedStyle(n).display!=='none').map(n=>({top:n.getBoundingClientRect().top,left:n.getBoundingClientRect().left,right:n.getBoundingClientRect().right})));expect(boxes.length).toBe(3);await expect(page.locator('#kills')).toHaveCount(0);await expect(page.locator('.metrics')).not.toContainText('擊破');expect(Math.max(...boxes.map(b=>b.top))-Math.min(...boxes.map(b=>b.top))).toBeLessThan(1);expect(boxes.at(-1).right).toBeLessThanOrEqual(width);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
 });
 
 test('clicking stone shows its restriction and leaves grass buildable',async({page})=>{
