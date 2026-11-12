@@ -13,3 +13,7 @@ Boss 實際出現後，地圖與物件身體在 0.9 秒內壓暗；Boss 被擊�
 減少粒子或系統偏好減少動態時，保留必要的暗場、穩定寶石光與攻擊辨識，取消寶石呼吸光及閃點。選格、射程與生命條保持可讀。
 
 `tests/game.spec.cjs` 的 Boss 測試由真實戰鬥打到第五波，檢查漸暗、暫停、日夜像素亮度差、寶石亮度、擊倒後恢復與新局重置。`screenshots/boss-wave-*.png` 使用同一繪圖函式與實際戰鬥事件輸出，排除暫停浮層；`boss-cleared-*.png` 是戰後的實際棋盤。
+
+## 終點火盃
+
+終點改用 Kiki 初稿上排中央的紅色稜角杯座與粉紅晶焰。`public/art/goal-kiki-atlas-v1.png` 是 `art-reference/rejected-angular-towers.png` 的逐位元完整複本，取第 1 格，以 36 px 繪製；直接沿用原設計，未重新生成或改色。`GEM_MASKS.objective`、`GEM_LIGHTS.objective` 對應其晶焰與杯面的小寶石，Boss 暗場只讓晶面透出玫瑰色及暖白光，杯座維持壓暗。其他六座防禦塔與五種敵人不變；原粉色原石仍保留於怪物圖集第 5 格，已不作為終點。

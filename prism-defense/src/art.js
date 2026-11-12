@@ -3,7 +3,7 @@ import { VIEW, project, cellCenter, groundRadius } from './projection.mjs';
 import { GEM_MASKS, GEM_LIGHTS } from './boss-lighting.mjs';
 
 const images = {};
-const sources = { garden: 'garden', towers: 'towers-pixel-v2', towerEdits: 'towers-mixed-v4', cannon: 'towers-original-trim-l2-r1', enemies: 'enemies-original-local-v10' };
+const sources = { garden: 'garden', towers: 'towers-pixel-v2', towerEdits: 'towers-mixed-v4', cannon: 'towers-original-trim-l2-r1', enemies: 'enemies-original-local-v10', goal: 'goal-kiki-atlas-v1' };
 for (const [key, file] of Object.entries(sources)) {
   const im = new Image();
   im.src = import.meta.env.BASE_URL + 'art/' + file + '.png';
@@ -68,7 +68,7 @@ function gemEmission(c, key, index, kind, x, y, size, night, hostile = false, sh
   if (!night || !GEM_LIGHTS[kind]) return;
   const mask = emission(key, index, kind); if (!mask) return;
   const dx = Math.round(x - size / 2), dy = Math.round(y - size * .9);
-  const color = hostile ? '#a08abe' : kind === 'objective' ? '#d7a0bb' : TOWERS[kind].color;
+  const color = hostile ? '#a08abe' : kind === 'objective' ? '#d99190' : TOWERS[kind].color;
   for (const [gx, gy, r] of GEM_LIGHTS[kind]) {
     const px = dx + gx / 512 * size, py = dy + gy / 512 * size;
     halo(c, px, py, r / 512 * size * 2, color, night * (hostile ? .32 : .85) * shimmer);
@@ -198,8 +198,9 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
   c.restore();
 
   const end = game.path.at(-1), endPos = cellCenter(...end);
-  object(c, 'enemies', 5, endPos.x, endPos.y, 26, night);
-  gemEmission(c, 'enemies', 5, 'objective', endPos.x, endPos.y, 26, night, false, shimmer);
+  shadow(c, endPos.x, endPos.y, 36);
+  object(c, 'goal', 1, endPos.x, endPos.y, 36, night);
+  gemEmission(c, 'goal', 1, 'objective', endPos.x, endPos.y, 36, night, false, shimmer);
   const actors = game.towers.map(t => ({ ...cellCenter(t.x, t.y), t }));
   for (const e of game.enemies) {
     const p = position(game.path, e.progress);
