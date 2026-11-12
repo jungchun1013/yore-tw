@@ -13,7 +13,7 @@ test('combat rules, money conservation, map validity and difficulty baselines',(
 
 test('player can research, build, upgrade, pause, survive a wave, sell and restart',async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{if(!sessionStorage.getItem('prism-test-boot')){localStorage.clear();sessionStorage.setItem('prism-test-boot','1');}});await page.goto('/');
- await expect(page.locator('#setup')).toBeVisible();await page.click('#setup-lab');await page.click('[data-research="power"]');await expect(page.locator('[data-research="power"]')).toHaveClass(/learned/);await expect(page.locator('[data-research="critical"]')).toBeDisabled();await page.click('[data-close="research"]');await page.click('#begin');
+ await expect(page.locator('#setup')).toBeVisible();await page.click('#setup-lab');await page.click('#research-tree [data-research="power"]');await page.click('#research-upgrade');await expect(page.locator('#research-tree [data-research="power"]')).toHaveClass(/learned/);await page.click('#research-tree [data-research="critical"]');await expect(page.locator('#research-upgrade')).toBeDisabled();await page.click('[data-close="research"]');await page.click('#begin');
  const board=page.locator('#board');const cell=(x,y)=>clickCell(board,x,y);
  await expect(board).toHaveAttribute('data-projection','isometric');
  await board.click({position:{x:20,y:20}});expect(await page.evaluate(()=>window.__prism.game.towers.length)).toBe(0);
@@ -65,4 +65,21 @@ test('isometric projection and diamond hit testing agree across the entire board
  }
  for(const [x,y]of[[0,0],[575,0],[0,383],[575,383]])expect(screenToCell(x,y)).toBeNull();
  const r=groundRadius(100);expect(r.x/r.y).toBeCloseTo(2);
+});
+
+test('skill icons inspect freely, upgrade explicitly, enforce requirements and retain progress',async({page},info)=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await page.click('#setup-lab');
+ const node=id=>page.locator('#research-tree [data-research="'+id+'"]');const balance=page.locator('#lab-balance'),upgrade=page.locator('#research-upgrade');
+ await expect(node('power')).toHaveAttribute('aria-pressed','true');await expect(balance).toContainText('可用晶核 3');
+ await node('critical').click();await expect(page.locator('#research-detail')).toContainText('每五次攻擊，傷害加倍');await expect(upgrade).toBeDisabled();await expect(balance).toContainText('可用晶核 3');
+ await page.locator('#research-detail [data-research="pierce"]').click();await expect(node('pierce')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#research-detail')).toContainText('一般攻擊忽略 20% 護甲');
+ await node('power').focus();await page.keyboard.press('Enter');await expect(upgrade).toBeEnabled();await expect(balance).toContainText('可用晶核 3');await upgrade.click();await expect(balance).toContainText('可用晶核 2');await expect(node('power')).toHaveClass(/learned/);await expect(upgrade).toBeDisabled();
+ await node('tempo').click();await expect(upgrade).toBeEnabled();await upgrade.click();await expect(balance).toContainText('可用晶核 0');await node('reach').click();await expect(upgrade).toContainText('還差 1 顆晶核');await expect(upgrade).toBeDisabled();
+ await page.reload();await page.click('#setup-lab');await expect(balance).toContainText('已完成 2 / 15');await expect(node('tempo')).toHaveClass(/learned/);
+ await page.click('#respec');await expect(balance).toContainText('可用晶核 3');await expect(balance).toContainText('已完成 0 / 15');await expect(node('tempo')).toHaveClass(/locked/);await expect(page.locator('#respec')).toBeDisabled();
+ await node('reach').click();await expect(upgrade).toBeEnabled();await page.evaluate(()=>document.fonts.ready);await expect.poll(()=>page.locator('.research-art').evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);expect((await page.request.get('/art/research-icons-flat-v3.png')).ok()).toBe(true);
+ const shots=require('node:path').resolve(__dirname,'../screenshots');await page.screenshot({path:shots+`/research-interactive-${info.project.name}.png`,fullPage:true});
+ expect(await page.locator('#research').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+ await page.click('[data-close="research"]');await page.click('#begin');await page.click('#next');await page.click('#lab');await node('power').click();await expect(upgrade).toBeDisabled();await expect(upgrade).toContainText('準備階段');await expect(balance).toContainText('可用晶核 3');await expect(node('critical')).toBeEnabled();
+ expect(errors).toEqual([]);
 });
