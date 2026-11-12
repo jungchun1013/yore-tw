@@ -17,7 +17,7 @@ CELL = 512
 ORIGINAL = ROOT / 'art-reference/previous-enemies.png'
 CLOUDED = ROOT / 'art-reference/enemies-clouded-v4.png'
 PINK = ROOT / 'art-reference/enemies-gem-edits-v8.png'
-OUTPUT = ROOT / 'public/art/enemies-original-local-v9.png'
+OUTPUT = ROOT / 'public/art/enemies-original-local-v10.png'
 
 def box(index):
     x, y = index % 3 * CELL, index // 3 * CELL
@@ -59,7 +59,8 @@ for y in range(socket.height):
             socket.putpixel((x, y), (*[min(255, v) for v in colour], a))
 
 # This is an inset copied from the small sprout, not a new raised jewel mount.
-size, target = (66, 54), (158, 194)
+size, target = (80, 66), (151, 188)
+assert (target[0] + size[0] / 2, target[1] + size[1] / 2) == (191, 221)
 socket = socket.resize(size, Image.NEAREST)
 mask = mask.resize(size, Image.NEAREST)
 boss_before = clouded.crop(box(4))
@@ -87,7 +88,7 @@ checks['three_cloudy_blue_head_crystals_unchanged'] = boss.crop((0, 0, CELL, 180
 checks['pink_resource_exact_selected_design'] = result.crop(box(5)).tobytes() == pink.crop(box(5)).tobytes()
 assert changed > 0 and all(checks.values())
 result.save(OUTPUT)
-boss.save(ROOT / 'art-reference/boss-recessed-core-v9.png')
+boss.save(ROOT / 'art-reference/boss-recessed-core-v10.png')
 metadata = {
     'method': 'Direct source-pixel composition. No whole-creature regeneration.',
     'sources': {str(p.relative_to(ROOT)): sha256(p.read_bytes()).hexdigest() for p in [ORIGINAL, CLOUDED, PINK]},
@@ -97,10 +98,11 @@ metadata = {
     'socket_source_cell': 3,
     'socket_source_box': socket_box,
     'socket_target_in_boss_cell': {'position': target, 'size': size},
+    'socket_resize_from_v9': {'previous_size': [66, 54], 'width_factor': size[0] / 66, 'height_factor': size[1] / 54, 'unchanged_center': [191, 221]},
     'socket_material': 'Existing sprout recess shading; lilac stone wall with a muted blue inner core, no added raised bezel.',
     'changed_boss_pixels': changed,
     'verification': checks,
     'fast_enemy': 'Ground path follower. No flying mechanic; original feet/leaves retained.',
 }
-(ROOT / 'public/art/enemies-original-local-v9.recipe.json').write_text(json.dumps(metadata, indent=2) + '\n')
+(ROOT / 'public/art/enemies-original-local-v10.recipe.json').write_text(json.dumps(metadata, indent=2) + '\n')
 print(json.dumps(metadata, indent=2))

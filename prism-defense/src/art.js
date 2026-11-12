@@ -2,7 +2,7 @@ import { TOWERS, CELL, COLS, ROWS, position } from './engine.mjs';
 import { VIEW, project, cellCenter, groundRadius } from './projection.mjs';
 
 const images = {};
-const sources = { garden: 'garden', towers: 'towers-pixel-v2', towerEdits: 'towers-mixed-v4', cannon: 'towers-original-trim-l2-r1', enemies: 'enemies-original-local-v9' };
+const sources = { garden: 'garden', towers: 'towers-pixel-v2', towerEdits: 'towers-mixed-v4', cannon: 'towers-original-trim-l2-r1', enemies: 'enemies-original-local-v10' };
 for (const [key, file] of Object.entries(sources)) {
   const im = new Image();
   im.src = import.meta.env.BASE_URL + 'art/' + file + '.png';
