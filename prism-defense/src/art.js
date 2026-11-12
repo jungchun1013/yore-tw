@@ -1,5 +1,6 @@
 import { TOWERS, CELL, COLS, ROWS, position } from './engine.mjs';
 import { VIEW, project, cellCenter, groundRadius } from './projection.mjs';
+import { GEM_MASKS, GEM_LIGHTS } from './boss-lighting.mjs';
 
 const images = {};
 const sources = { garden: 'garden', towers: 'towers-pixel-v2', towerEdits: 'towers-mixed-v4', cannon: 'towers-original-trim-l2-r1', enemies: 'enemies-original-local-v10' };
@@ -12,14 +13,80 @@ const ready = im => im.complete && im.naturalWidth > 0;
 export const artReady = () => Object.values(images).every(ready);
 const indexes = { pulse: 0, cannon: 1, frost: 2, beam: 3, chain: 4, bloom: 5, normal: 0, fast: 1, armor: 2, swarm: 3, boss: 4 };
 
-function object(c, key, index, x, y, size) {
+const nightColor = '#171c2a', warmLight = '#fff2cc';
+const shadeCache = new Map(), emissionCache = new Map(), haloCache = new Map();
+function sprite(key, index) {
   if (key === 'towers' && index === 1) key = 'cannon';
   else if (key === 'towers' && index === 4) key = 'towerEdits';
   const im = images[key];
+  return { key, im, cell: im.naturalWidth / 3 };
+}
+function object(c, key, index, x, y, size, night = 0) {
+  const source = sprite(key, index), { im, cell } = source;
   if (!ready(im)) return;
-  const cell = im.naturalWidth / 3;
+  const dx = Math.round(x - size / 2), dy = Math.round(y - size * .9);
   c.drawImage(im, index % 3 * cell, Math.floor(index / 3) * cell, cell, cell,
-    Math.round(x - size / 2), Math.round(y - size * .9), size, size);
+    dx, dy, size, size);
+  if (!night) return;
+  const cacheKey = source.key + ':' + index;
+  if (!shadeCache.has(cacheKey)) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = cell;
+    const b = cv.getContext('2d');
+    b.drawImage(im, index % 3 * cell, Math.floor(index / 3) * cell, cell, cell, 0, 0, cell, cell);
+    b.globalCompositeOperation = 'source-atop'; b.globalAlpha = .8; b.fillStyle = nightColor; b.fillRect(0, 0, cell, cell);
+    shadeCache.set(cacheKey, cv);
+  }
+  c.save(); c.globalAlpha *= night; c.drawImage(shadeCache.get(cacheKey), dx, dy, size, size); c.restore();
+}
+function emission(key, index, kind) {
+  const { im, cell } = sprite(key, index);
+  if (!ready(im) || !GEM_MASKS[kind]) return;
+  if (!emissionCache.has(kind)) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = cell;
+    const b = cv.getContext('2d');
+    b.save(); b.beginPath();
+    for (const points of GEM_MASKS[kind]) {
+      points.forEach(([x, y], i) => i ? b.lineTo(x * cell / 512, y * cell / 512) : b.moveTo(x * cell / 512, y * cell / 512)); b.closePath();
+    }
+    b.clip(); b.drawImage(im, index % 3 * cell, Math.floor(index / 3) * cell, cell, cell, 0, 0, cell, cell); b.restore();
+    emissionCache.set(kind, cv);
+  }
+  return emissionCache.get(kind);
+}
+function halo(c, x, y, radius, color, alpha) {
+  // A small raster light texture keeps the stepped pixel edges of the artwork.
+  if (!haloCache.has(color)) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 24;
+    const b = cv.getContext('2d'), gradient = b.createRadialGradient(12, 12, 0, 12, 12, 12);
+    gradient.addColorStop(0, color + 'b0'); gradient.addColorStop(.3, color + '65'); gradient.addColorStop(1, color + '00');
+    b.fillStyle = gradient; b.fillRect(0, 0, 24, 24); haloCache.set(color, cv);
+  }
+  c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha *= alpha;
+  c.drawImage(haloCache.get(color), Math.round(x - radius), Math.round(y - radius), radius * 2, radius * 2); c.restore();
+}
+function gemEmission(c, key, index, kind, x, y, size, night, hostile = false, shimmer = 1) {
+  if (!night || !GEM_LIGHTS[kind]) return;
+  const mask = emission(key, index, kind); if (!mask) return;
+  const dx = Math.round(x - size / 2), dy = Math.round(y - size * .9);
+  const color = hostile ? '#a08abe' : kind === 'objective' ? '#d7a0bb' : TOWERS[kind].color;
+  for (const [gx, gy, r] of GEM_LIGHTS[kind]) {
+    const px = dx + gx / 512 * size, py = dy + gy / 512 * size;
+    halo(c, px, py, r / 512 * size * 2, color, night * (hostile ? .32 : .85) * shimmer);
+    if (!hostile) halo(c, px, py, r / 512 * size, warmLight, night * .45 * shimmer);
+  }
+  // Restore only gem facets above the dimmed body, retaining their cloudy texture.
+  c.save(); c.globalAlpha = night * (hostile ? .32 : .95);
+  c.drawImage(mask, dx, dy, size, size);
+  c.globalCompositeOperation = 'screen'; c.globalAlpha = night * (hostile ? .13 : .22) * shimmer;
+  c.drawImage(tintedEmission(mask, kind, hostile ? '#9c7fbc' : warmLight), dx, dy, size, size); c.restore();
+}
+const tintCache = new Map();
+function tintedEmission(mask, kind, color) {
+  if (!tintCache.has(kind)) {
+    const cv = document.createElement('canvas'); cv.width = mask.width; cv.height = mask.height;
+    const b = cv.getContext('2d'); b.drawImage(mask, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = color; b.fillRect(0, 0, cv.width, cv.height); tintCache.set(kind, cv);
+  }
+  return tintCache.get(kind);
 }
 function fill(c, x, y, w, h, color) {
   c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), w, h);
@@ -105,10 +172,13 @@ function terrain(game) {
   return cv;
 }
 
-export function drawScene(c, game, selected, hover, buildType, flashes, particles, time) {
+export function drawScene(c, game, selected, hover, buildType, flashes, particles, time, lighting = {}) {
+  const night = lighting.strength || 0;
+  const shimmer = lighting.reducedEffects ? 1 : .96 + Math.sin(game.time * 1.6) * .04;
   c.imageSmoothingEnabled = false;
   fill(c, 0, 0, VIEW.width, VIEW.height, '#f5f0e6');
   c.drawImage(terrain(game), 0, 0);
+  if (night) { c.save(); c.globalAlpha = night * .8; fill(c, 0, 0, VIEW.width, VIEW.height, nightColor); c.restore(); }
   c.save();
   polygon(c, [project(0, 0), project(COLS * CELL, 0), project(COLS * CELL, ROWS * CELL), project(0, ROWS * CELL)]);
   c.clip();
@@ -128,7 +198,8 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
   c.restore();
 
   const end = game.path.at(-1), endPos = cellCenter(...end);
-  object(c, 'enemies', 5, endPos.x, endPos.y, 26);
+  object(c, 'enemies', 5, endPos.x, endPos.y, 26, night);
+  gemEmission(c, 'enemies', 5, 'objective', endPos.x, endPos.y, 26, night, false, shimmer);
   const actors = game.towers.map(t => ({ ...cellCenter(t.x, t.y), t }));
   for (const e of game.enemies) {
     const p = position(game.path, e.progress);
@@ -138,11 +209,14 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
   actors.sort((a, b) => a.y - b.y || a.x - b.x);
   for (const a of actors) {
     if (a.ghost) {
-      c.save(); c.globalAlpha = .5; object(c, 'towers', indexes[buildType], a.x, a.y, 43); c.restore();
+      c.save(); c.globalAlpha = .5; object(c, 'towers', indexes[buildType], a.x, a.y, 43, night); c.restore();
     } else if (a.t) {
       const t = a.t;
-      shadow(c, a.x, a.y, 43); gemLight(c, a.x, a.y, TOWERS[t.type].color);
-      object(c, 'towers', indexes[t.type], a.x, a.y, 43); gemSpark(c, a.x, a.y, t, time);
+      shadow(c, a.x, a.y, 43);
+      if (!night) gemLight(c, a.x, a.y, TOWERS[t.type].color);
+      object(c, 'towers', indexes[t.type], a.x, a.y, 43, night);
+      gemEmission(c, 'towers', indexes[t.type], t.type, a.x, a.y, 43, night, false, shimmer);
+      if (!lighting.reducedEffects) gemSpark(c, a.x, a.y, t, time);
       if (selected === t) polygon(c, [{ x: a.x - 3, y: a.y - 43 }, { x: a.x + 3, y: a.y - 43 }, { x: a.x, y: a.y - 39 }], '#72866a');
       for (let i = 0; i < t.level; i++) fill(c, a.x - 5 + i * 3, a.y + 4, 2, 1, '#a28b5d');
     } else {
@@ -150,7 +224,8 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
       shadow(c, a.x, a.y, size);
       c.save(); c.translate(a.x, a.y + Math.round(Math.sin(time * 8 + e.id)));
       const breath = Math.sin(game.time * 4 + e.id) * (e.kind === 'boss' ? .025 : .045);
-      c.scale(1 + breath, 1 - breath); object(c, 'enemies', indexes[e.kind], 0, 0, size); c.restore();
+      c.scale(1 + breath, 1 - breath); object(c, 'enemies', indexes[e.kind], 0, 0, size, night);
+      gemEmission(c, 'enemies', indexes[e.kind], e.kind, 0, 0, size, night, true); c.restore();
       if (e.slowUntil > game.time) {
         fill(c, a.x - 6, a.y + 1, 2, 2, '#87bbbf'); fill(c, a.x + 4, a.y, 2, 2, '#87bbbf');
       }
@@ -161,21 +236,41 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
     }
   }
   for (const f of flashes) {
-    c.globalAlpha = Math.max(0, 1 - f.age / f.life); c.strokeStyle = f.color; c.lineWidth = f.kind === 'blast' ? 2 : 1;
-    if (f.kind === 'shot') {
-      const a = project(f.x, f.y), b = project(f.tx, f.ty);
-      c.beginPath(); c.moveTo(Math.round(a.x), Math.round(a.y - 19)); c.lineTo(Math.round(b.x), Math.round(b.y - 6)); c.stroke();
-      fill(c, b.x - 1, b.y - 7, 3, 3, '#fff0ce');
-    } else {
-      groundEllipse(c, f.kind === 'blast' ? f.tx : f.x, f.kind === 'blast' ? f.ty : f.y, f.radius * f.age / f.life); c.stroke();
+    const fade = Math.max(0, 1 - f.age / f.life);
+    if (night) {
+      c.save(); c.globalCompositeOperation = 'screen';
+      for (const [width, alpha, color] of [[7, .12, f.color], [3, .45, f.color], [.8, .9, warmLight]]) {
+        c.globalAlpha = night * fade * alpha; c.strokeStyle = color; c.lineWidth = width; flashPath(c, f); c.stroke();
+      }
+      c.restore();
+    }
+    c.globalAlpha = fade; c.strokeStyle = f.color; c.lineWidth = f.kind === 'blast' ? 2 : 1; flashPath(c, f); c.stroke();
+    if (night) { c.globalAlpha = night * fade * .9; c.strokeStyle = warmLight; c.lineWidth = .65; flashPath(c, f); c.stroke(); }
+    const b = project(f.tx, f.ty);
+    if (f.kind !== 'aura') {
+      if (night) halo(c, b.x, b.y - 6, 9, f.color, night * fade * .6);
+      c.globalAlpha = fade; fill(c, b.x - 1, b.y - 7, 3, 3, '#fff0ce');
     }
   }
   c.globalAlpha = 1;
   for (const p of particles) {
     const q = project(p.x, p.y);
-    c.globalAlpha = Math.max(0, 1 - p.age / p.life); fill(c, q.x, q.y + p.z, p.size, p.size, p.color);
+    c.globalAlpha = Math.max(0, 1 - p.age / p.life) * (1 - night * .75); fill(c, q.x, q.y + p.z, p.size, p.size, p.color);
   }
   c.globalAlpha = 1;
+}
+
+function flashPath(c, f) {
+  if (f.kind === 'shot' || f.kind === 'blast') {
+    const a = project(f.x, f.y), b = project(f.tx, f.ty);
+    const gem = GEM_LIGHTS[f.sourceType]?.[0];
+    const sx = gem ? a.x - 21.5 + gem[0] / 512 * 43 : a.x;
+    const sy = gem ? a.y - 38.7 + gem[1] / 512 * 43 : a.y - 6;
+    c.beginPath(); c.moveTo(Math.round(sx), Math.round(sy)); c.lineTo(Math.round(b.x), Math.round(b.y - 6));
+    if (f.kind !== 'blast') return;
+    c.stroke();
+  }
+  groundEllipse(c, f.kind === 'blast' ? f.tx : f.x, f.kind === 'blast' ? f.ty : f.y, f.radius * f.age / f.life);
 }
 
 function shadow(c, x, y, size) {
