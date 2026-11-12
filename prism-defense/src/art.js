@@ -1,4 +1,4 @@
-import { TOWERS, CELL, COLS, ROWS, position, goalCourt, roadPolygons } from './engine.mjs';
+import { TOWERS, CELL, COLS, ROWS, position, goalCourt } from './engine.mjs';
 import { VIEW, project, cellCenter, groundRadius } from './projection.mjs';
 import { GEM_MASKS, GEM_LIGHTS } from './boss-lighting.mjs';
 
@@ -157,9 +157,6 @@ function terrain(game) {
     }
   }
   const dirt = ['#c9b698', '#cfbd9f', '#c6b294'];
-  if (game.map.diagonal) {
-    for (const points of roadPolygons(game.map)) polygon(c, points.map(([x,y])=>project(x*CELL,y*CELL)), dirt[0]);
-  } else {
   for (const [x, y] of game.path) tile(c, x, y, dirt[hash(x, y) % dirt.length]);
   // Adjacent road cells merge, leaving only grass-facing edges.
   c.lineWidth = 1; c.strokeStyle = '#ae9e80';
@@ -171,7 +168,6 @@ function terrain(game) {
     });
     const p = project((x + .3) * CELL, (y + .4) * CELL);
     fill(c, p.x, p.y, 2, 1, '#e4d3b4'); fill(c, p.x + 6, p.y + 3, 2, 1, '#b6a285');
-  }
   }
   // A small stone court leads to a single quarter-block-high endpoint plinth.
   const [gx, gy] = game.path.at(-1), stones = ['#b1b0ad', '#b9b6b0', '#a8a9a7'];

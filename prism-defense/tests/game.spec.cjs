@@ -27,15 +27,16 @@ test('all endpoint stone courts reject every tower without spending',()=>{
  for(const map of MAPS){const g=new Game({map:map.id}),cash=g.cash;expect(g.stone.size).toBe(9);for(const cell of g.stone){const[x,y]=cell.split(',').map(Number);expect(g.canBuild(x,y)).toBe(false);for(const type of Object.keys(TOWERS))expect(g.build(type,x,y)).toBe(false);}expect(g.cash).toBe(cash);expect(g.towers).toHaveLength(0);}
 });
 
-test('diagonal lightning follows straight segments at constant world speed',async()=>{
- const {position,pathLength,CELL,roadPolygons}=await(new Function('p','return import(p)'))(require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../src/engine.mjs')).href);
- const g=new Game({map:'switch'}),polys=roadPolygons(g.map);expect(polys).toHaveLength(4);expect(g.map.points).toHaveLength(5);
- const a=position(g.path,16*CELL+40),b=position(g.path,16*CELL+60);
- expect(Math.hypot(b.x-a.x,b.y-a.y)).toBeCloseTo(20,7);expect(a.x+a.y).toBeCloseTo(19*CELL,7);expect(b.x+b.y).toBeCloseTo(a.x+a.y,7);
- expect(position(g.path,pathLength(g.path)+100)).toEqual({x:9.5*CELL,y:16.5*CELL});
- // The strip crosses these off-center cells too: placing a tower there would overlap the road.
- for(const cell of ['12,5','12,6','11,6']){expect(g.road.has(cell)).toBe(true);expect(g.canBuild(...cell.split(',').map(Number))).toBe(false);}
- expect(g.canBuild(7,8)).toBe(true);
+test('lightning preserves the original right-angle layout with longer vertical spans',async()=>{
+ const {position,CELL}=await(new Function('p','return import(p)'))(require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../src/engine.mjs')).href);
+ const g=new Game({map:'switch'}),points=g.map.points;
+ expect(points.map(p=>p[0])).toEqual([0,6,6,12,12,16]);
+ expect(points[2][1]-points[1][1]).toBeGreaterThan(3);expect(points[4][1]-points[3][1]).toBeGreaterThan(4);
+ for(let i=1;i<points.length;i++){const dx=points[i][0]-points[i-1][0],dy=points[i][1]-points[i-1][1];expect((dx===0)!==(dy===0)).toBe(true);}
+ for(let i=1;i<g.path.length;i++)expect(Math.abs(g.path[i][0]-g.path[i-1][0])+Math.abs(g.path[i][1]-g.path[i-1][1])).toBe(1);
+ const a=position(g.path,6*CELL+40),b=position(g.path,6*CELL+60);expect(a.x).toBe(b.x);expect(b.y-a.y).toBeCloseTo(20,7);
+ expect(g.stone.size).toBe(9);for(const p of g.road)expect(g.canBuild(...p.split(',').map(Number))).toBe(false);
+ expect(g.canBuild(8,9)).toBe(true);
 });
 
 test('status counters share one row without overflow at all screen sizes',async({page},info)=>{
@@ -66,7 +67,7 @@ test('player can research, build, upgrade, pause, survive a wave, sell and resta
  await page.click('[data-build="pulse"]');await cell(8,8);expect(await page.evaluate(()=>window.__prism.game.towers.some(t=>t.x===8&&t.y===8))).toBe(true);
  await page.click('#restart');await page.click('[data-map="switch"]');await page.click('[data-difficulty="hard"]');await page.click('#begin');await expect(page.locator('#map-name')).toContainText('地圖：閃電 · 難度：困難');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await page.click('[data-build="chain"]');await cell(7,8);await page.click('#next');await page.evaluate(()=>{const g=window.__prism.game;for(let i=0;i<250;i++)g.tick(1/60);});
+ await page.click('[data-build="chain"]');await cell(8,9);await page.click('#next');await page.evaluate(()=>{const g=window.__prism.game;for(let i=0;i<250;i++)g.tick(1/60);});
  const shots=require('node:path').resolve(__dirname,'../screenshots');fs.mkdirSync(shots,{recursive:true});await page.screenshot({path:shots+`/${info.project.name}.png`,fullPage:true});expect(errors).toEqual([]);
 });
 
