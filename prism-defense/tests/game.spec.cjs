@@ -6,10 +6,10 @@ let Game,MAPS,TOWERS,RESEARCH,simulate,plan;
 test.beforeAll(async()=>{({Game,MAPS,TOWERS,RESEARCH}=await (new Function('p','return import(p)'))(require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../src/engine.mjs')).href));({simulate,plan}=await (new Function('p','return import(p)'))(require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../sim/balance.mjs')).href));});
 
 test('combat rules, money conservation, map validity and difficulty baselines',()=>{
- for(const map of MAPS){const g=new Game({map:map.id});expect(g.build('pulse',...g.path[0])).toBe(false);const p=[2,6];const before=g.cash;const t=g.build('pulse',...p);expect(t).toBeTruthy();expect(g.build('pulse',...p)).toBe(false);expect(g.upgrade(t)).toBe(true);const spent=t.spent;expect(g.sell(t)).toBe(true);expect(g.cash).toBe(before-spent+Math.floor(spent*.75));expect(g.sell(t)).toBe(false);}
+ for(const map of MAPS){const g=new Game({map:map.id});expect(g.build('pulse',...g.path[0])).toBe(false);const p=[2,9];const before=g.cash;const t=g.build('pulse',...p);expect(t).toBeTruthy();expect(g.build('pulse',...p)).toBe(false);expect(g.upgrade(t)).toBe(true);const spent=t.spent;expect(g.sell(t)).toBe(true);expect(g.cash).toBe(before-spent+Math.floor(spent*.75));expect(g.sell(t)).toBe(false);}
  for(const m of MAPS){expect(simulate(m.id,'calm','pulse').state).toBe('won');expect(simulate(m.id,'normal','mixed').state).toBe('won');expect(simulate(m.id,'normal','empty').state).toBe('lost');}
  const clear=new Game();const slowed=new Game();clear.startWave();slowed.startWave();clear.spawn();slowed.spawn();slowed.enemies[0].slow=.5;slowed.enemies[0].slowUntil=100;clear.tick(.1);slowed.tick(.1);expect(slowed.enemies[0].progress).toBeLessThan(clear.enemies[0].progress);
- const b=new Game({research:['power','reach','tempo']});const tower=b.build('pulse',2,6);expect(b.stats(tower).damage).toBeGreaterThan(TOWERS.pulse.damage);expect(b.stats(tower).range).toBeGreaterThan(TOWERS.pulse.range);
+ const b=new Game({research:['power','reach','tempo']});const tower=b.build('pulse',2,9);expect(b.stats(tower).damage).toBeGreaterThan(TOWERS.pulse.damage);expect(b.stats(tower).range).toBeGreaterThan(TOWERS.pulse.range);
 });
 
 test('wave icon forecasts agree with actual spawns across all twenty waves',async()=>{
@@ -29,17 +29,17 @@ test('player can research, build, upgrade, pause, survive a wave, sell and resta
  const board=page.locator('#board');const cell=(x,y)=>clickCell(board,x,y);
  await expect(board).toHaveAttribute('data-projection','isometric');
  await board.click({position:{x:20,y:20}});expect(await page.evaluate(()=>window.__prism.game.towers.length)).toBe(0);
- await cell(0,3);expect(await page.evaluate(()=>window.__prism.game.towers.length)).toBe(0);
- await cell(3,2);await clickCell(board,3,2,-22);expect(await page.evaluate(()=>window.__prism.game.towers.length)).toBe(1);await expect(page.locator('#details')).toContainText('Lv.1');await page.click('#upgrade');await expect(page.locator('#details')).toContainText('Lv.2');
- await page.click('[data-build="pulse"]');await cell(6,4);await page.click('#next');await page.click('#pause');expect(await page.evaluate(()=>window.__prism.paused)).toBe(true);const time=await page.evaluate(()=>window.__prism.game.time);await page.waitForTimeout(250);expect(await page.evaluate(()=>window.__prism.game.time)).toBe(time);await page.click('#pause');await page.click('#speed');await page.click('#speed');
+ await cell(0,6);expect(await page.evaluate(()=>window.__prism.game.towers.length)).toBe(0);
+ await cell(3,5);await clickCell(board,3,5,-22);expect(await page.evaluate(()=>window.__prism.game.towers.length)).toBe(1);await expect(page.locator('#details')).toContainText('Lv.1');await page.click('#upgrade');await expect(page.locator('#details')).toContainText('Lv.2');
+ await page.click('[data-build="pulse"]');await cell(6,7);await page.click('#next');await page.click('#pause');expect(await page.evaluate(()=>window.__prism.paused)).toBe(true);const time=await page.evaluate(()=>window.__prism.game.time);await page.waitForTimeout(250);expect(await page.evaluate(()=>window.__prism.game.time)).toBe(time);await page.click('#pause');await page.click('#speed');await page.click('#speed');
  await page.evaluate(()=>{const g=window.__prism.game;for(let i=0;i<2400&&g.state==='running';i++)g.tick(1/60);});
  await expect.poll(()=>page.evaluate(()=>window.__prism.game.state)).toBe('planning');await expect(page.locator('#next')).toContainText('第 2 波');
  await page.click('#lab');await page.click('#respec');await expect(page.locator('#lab-balance')).toContainText('3');await page.click('[data-close="research"]');
- await cell(3,2);const cash=await page.evaluate(()=>window.__prism.game.cash);await page.click('#sell');expect(await page.evaluate(()=>window.__prism.game.cash)).toBeGreaterThan(cash);
- await page.click('[data-build="pulse"]');await cell(8,5);expect(await page.evaluate(()=>window.__prism.game.towers.some(t=>t.x===8&&t.y===5))).toBe(true);
- await page.click('#restart');await page.click('[data-map="switch"]');await page.click('[data-difficulty="hard"]');await page.click('#begin');await expect(page.locator('#map-name')).toContainText('地圖：交錯 · 難度：困難');
+ await cell(3,5);const cash=await page.evaluate(()=>window.__prism.game.cash);await page.click('#sell');expect(await page.evaluate(()=>window.__prism.game.cash)).toBeGreaterThan(cash);
+ await page.click('[data-build="pulse"]');await cell(8,8);expect(await page.evaluate(()=>window.__prism.game.towers.some(t=>t.x===8&&t.y===8))).toBe(true);
+ await page.click('#restart');await page.click('[data-map="switch"]');await page.click('[data-difficulty="hard"]');await page.click('#begin');await expect(page.locator('#map-name')).toContainText('地圖：閃電 · 難度：困難');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await page.click('[data-build="chain"]');await cell(8,6);await page.click('#next');await page.evaluate(()=>{const g=window.__prism.game;for(let i=0;i<250;i++)g.tick(1/60);});
+ await page.click('[data-build="chain"]');await cell(8,9);await page.click('#next');await page.evaluate(()=>{const g=window.__prism.game;for(let i=0;i<250;i++)g.tick(1/60);});
  const shots=require('node:path').resolve(__dirname,'../screenshots');fs.mkdirSync(shots,{recursive:true});await page.screenshot({path:shots+`/${info.project.name}.png`,fullPage:true});expect(errors).toEqual([]);
 });
 
@@ -59,16 +59,16 @@ test('warm frameless artwork renders all six objects and the research tree',asyn
  }
  expect(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor)).toBe('rgb(245, 240, 230)');
  for(const selector of ['.board-wrap','.panel','.tower-button','button'])expect(await page.locator(selector).evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).borderTopWidth==='0px'))).toBe(true);
- await page.evaluate(async()=>{const{plan}=await(new Function('return import("/sim/balance.mjs")'))();const g=window.__prism.game;let n=0;while(g.wave<7||g.state==='running'){if(++n>100000)throw Error('scenario failed');if(g.state==='planning'){plan(g);g.startWave();}g.tick(.05);g.effects.length=0;}for(const t of [...g.towers])g.sell(t);for(const[type,x,y]of[['pulse',4,2],['cannon',6,6],['frost',4,7],['beam',9,7],['chain',10,5],['bloom',8,9]]){if(!g.build(type,x,y))throw Error('Cannot build review object '+type);}g.startWave();for(let i=0;i<220;i++){g.tick(.05);g.effects.length=0;}});
- await clickCell(page.locator('#board'),4,2);
+ await page.evaluate(async()=>{const{plan}=await(new Function('return import("/sim/balance.mjs")'))();const g=window.__prism.game;let n=0;while(g.wave<7||g.state==='running'){if(++n>100000)throw Error('scenario failed');if(g.state==='planning'){plan(g);g.startWave();}g.tick(.05);g.effects.length=0;}for(const t of [...g.towers])g.sell(t);for(const[type,x,y]of[['pulse',4,5],['cannon',6,9],['frost',4,10],['beam',9,10],['chain',10,8],['bloom',8,12]]){if(!g.build(type,x,y))throw Error('Cannot build review object '+type);}g.startWave();for(let i=0;i<220;i++){g.tick(.05);g.effects.length=0;}});
+ await clickCell(page.locator('#board'),4,5);
  const shots=require('node:path').resolve(__dirname,'../screenshots');fs.mkdirSync(shots,{recursive:true});await expect(page.locator('#toast')).not.toHaveClass(/visible/);await page.screenshot({path:shots+`/warm-${info.project.name}.png`,fullPage:true});
  await page.click('#lab');await expect(page.locator('#research')).toBeVisible();await expect(page.locator('.node')).toHaveCount(15);await page.screenshot({path:shots+`/research-${info.project.name}.png`,fullPage:true});
 });
 
 test('isometric projection and diamond hit testing agree across the entire board',async()=>{
  const {project,unproject,screenToCell,cellCenter,groundRadius}=await(new Function('p','return import(p)'))(require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../src/projection.mjs')).href);
- expect(project(0,0)).toEqual({x:234,y:54});expect(project(576,384)).toEqual({x:342,y:324});
- for(let x=0;x<18;x++)for(let y=0;y<12;y++){
+ expect(project(0,0)).toEqual({x:288,y:54});expect(project(576,576)).toEqual({x:288,y:324});
+ for(let x=0;x<18;x++)for(let y=0;y<18;y++){
   expect(screenToCell(...Object.values(cellCenter(x,y)))).toEqual({x,y});
   for(const [dx,dy]of[[.02,.02],[.98,.02],[.02,.98],[.98,.98]]){
    const original={x:(x+dx)*32,y:(y+dy)*32},p=project(original.x,original.y),q=unproject(p.x,p.y);
@@ -83,7 +83,7 @@ test('boss arrival dims the field, gems retain separate light and defeat restore
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await page.click('#begin');
  const board=page.locator('#board');await expect(board).toHaveAttribute('data-art','painted');await expect(board).toHaveAttribute('data-boss-lighting','0.000');
  // Earn wave five through the real combat planner. No boss, money or wave injection.
- await page.evaluate(async()=>{const{plan}=await(new Function('return import("/sim/balance.mjs")'))();const g=window.__prism.game;let steps=0;while(g.wave<4||g.state==='running'){if(++steps>100000)throw Error('wave four not completed');if(g.state==='planning'){plan(g);g.startWave();}g.tick(.05);g.effects.length=0;}for(const t of [...g.towers])g.sell(t);for(const[type,x,y]of[['pulse',2,2],['cannon',4,4],['frost',2,6],['beam',8,7],['chain',10,5]])if(!g.build(type,x,y))throw Error('review tower budget or location failed');});
+ await page.evaluate(async()=>{const{plan}=await(new Function('return import("/sim/balance.mjs")'))();const g=window.__prism.game;let steps=0;while(g.wave<4||g.state==='running'){if(++steps>100000)throw Error('wave four not completed');if(g.state==='planning'){plan(g);g.startWave();}g.tick(.05);g.effects.length=0;}for(const t of [...g.towers])g.sell(t);for(const[type,x,y]of[['pulse',2,5],['cannon',4,7],['frost',2,9],['beam',8,10],['chain',10,8]])if(!g.build(type,x,y))throw Error('review tower budget or location failed');});
  await page.click('#next');await expect(board).toHaveAttribute('data-boss-active','true');
  // Check an actual transition, then freeze the same battle to inspect its pixels.
  await expect.poll(async()=>Number(await board.getAttribute('data-boss-lighting'))).toBeGreaterThan(.15);
@@ -176,19 +176,19 @@ test('research modal wash covers the full document and prevents background scrol
 
 test('map zoom, drag and touch pinch keep building aligned and do not spend on gestures',async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await page.click('#begin');
- const board=page.locator('#board');await expect(board).toHaveAttribute('data-art','painted');await expect(page.locator('#map-name')).toHaveText('地圖：折返 · 難度：標準');await page.evaluate(()=>document.fonts.ready);expect(await page.locator('.brand').evaluate(b=>{const h=b.querySelector('h1').getBoundingClientRect(),s=b.querySelector('small').getBoundingClientRect();return s.left>=h.right&&s.top<h.bottom;})).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ const board=page.locator('#board');await expect(board).toHaveAttribute('data-art','painted');await expect(page.locator('#map-name')).toHaveText('地圖：蜿蜒 · 難度：標準');await page.evaluate(()=>document.fonts.ready);expect(await page.locator('.brand').evaluate(b=>{const h=b.querySelector('h1').getBoundingClientRect(),s=b.querySelector('small').getBoundingClientRect();return s.left>=h.right&&s.top<h.bottom;})).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.click('#lab');await expect(page.locator('#research')).not.toContainText('從根部');await expect(page.locator('.skill-requirements dd').first()).toHaveText('無');await page.keyboard.press('Escape');
  await expect(page.locator('#fx')).toHaveCount(0);await expect(page.locator('#restart')).toHaveText('重開新局');await expect(page.locator('.panel-title h3')).toHaveCSS('font-size','18px');await expect(page.locator('.metric>span').first()).toHaveCSS('font-size','14px');await expect(page.locator('.tower-button span:not(.object-icon)').first()).toHaveCSS('font-size','14px');await expect(page.locator('#next')).toHaveCSS('font-size','14px');expect(await page.locator('#lab').evaluate(b=>b.parentElement===document.querySelector('#help').parentElement&&b.closest('.controls')!==null)).toBe(true);expect(await page.locator('#restart').evaluate(b=>b.closest('footer')!==null&&b.parentElement===document.querySelector('#settings').parentElement)).toBe(true);await expect(page.locator('.panel-title')).not.toContainText(['選塔 → 點空格']);expect(await page.locator('#speed').evaluate(b=>b.parentElement===document.querySelector('#next').parentElement)).toBe(true);
  await page.click('#help');await expect(page.locator('#instructions h2')).toHaveText('遊戲說明');await expect(page.locator('#instructions')).toContainText('選擇防禦塔，放置於道路以外的空格。');await expect(page.locator('#instructions')).toContainText('首領抵達城堡會失去 5 點生命。');await expect(page.locator('#instructions')).not.toContainText('Cubic 11');
  const shots=require('node:path').resolve(__dirname,'../screenshots');await page.screenshot({path:shots+`/instructions-${info.project.name}.png`,fullPage:true});await page.click('[data-close="instructions"]');
  await page.click('#settings');await expect(page.locator('#settings-dialog')).toBeVisible();await expect(page.locator('#settings-dialog .font-license')).toContainText('Cubic 11');await expect(page.locator('#settings-dialog a')).toHaveAttribute('href','./fonts/Cubic_11-OFL.txt');await page.locator('#settings-fx').uncheck();expect(await page.evaluate(()=>window.__prism.save.fx)).toBe(false);await page.locator('#settings-fx').check();await page.screenshot({path:shots+`/settings-${info.project.name}.png`,fullPage:true});await page.click('[data-close="settings-dialog"]');
  for(let i=0;i<4;i++)await page.click('#zoom-in');await expect(board).toHaveAttribute('data-zoom','2.000');
- await clickCell(board,6,4);expect(await page.evaluate(()=>window.__prism.game.towers.map(t=>[t.x,t.y]))).toEqual([[6,4]]);await clickCell(board,6,4,-22);await expect(page.locator('#details')).toContainText('Lv.1');
+ await clickCell(board,6,7);expect(await page.evaluate(()=>window.__prism.game.towers.map(t=>[t.x,t.y]))).toEqual([[6,7]]);await clickCell(board,6,7,-22);await expect(page.locator('#details')).toContainText('Lv.1');
  await expect(page.locator('#target option[value="strong"]')).toHaveText('血量最多');await page.locator('#target').focus();await page.selectOption('#target','strong');expect(await page.evaluate(()=>window.__prism.game.towers[0].target)).toBe('strong');
  const cash=await page.evaluate(()=>window.__prism.game.cash);await board.scrollIntoViewIfNeeded();const box=await board.boundingBox();
  await page.mouse.move(box.x+box.width*.5,box.y+box.height*.55);await page.mouse.down();await page.mouse.move(box.x+box.width*.5+65,box.y+box.height*.55+25,{steps:8});await page.mouse.up();
  expect(Number(await board.getAttribute('data-pan-x'))).toBeGreaterThan(0);expect(Number(await board.getAttribute('data-pan-y'))).toBeGreaterThan(0);expect(await page.evaluate(()=>window.__prism.game.cash)).toBe(cash);
- await clickCell(board,6,4,-22);await expect(page.locator('#details')).toContainText('Lv.1');
+ await clickCell(board,6,7,-22);await expect(page.locator('#details')).toContainText('Lv.1');
  await page.click('#zoom-reset');await expect(board).toHaveAttribute('data-zoom','1.000');await expect(board).toHaveAttribute('data-pan-x','0.000');
  await board.scrollIntoViewIfNeeded();const wheelBox=await board.boundingBox();await page.mouse.move(wheelBox.x+wheelBox.width/2,wheelBox.y+wheelBox.height/2);await page.mouse.wheel(0,-150);await expect.poll(async()=>Number(await board.getAttribute('data-zoom'))).toBeGreaterThan(1.1);
  await page.click('#zoom-reset');await page.click('#zoom-out');await expect(board).toHaveAttribute('data-zoom','0.750');await expect(page.locator('#zoom-out')).toBeDisabled();
@@ -209,7 +209,7 @@ test('map zoom, drag and touch pinch keep building aligned and do not spend on g
 test('only Enter, Space and Z/X control combat while inputs retain native keys',async({page})=>{
  await page.goto('/');await page.click('#begin');const board=page.locator('#board');
  await expect(page.locator('.keyboard-hint')).toHaveText('Enter 開始 · Space 暫停 · Z 減速 · X 加速');await expect(page.locator('.keyboard-hint')).toHaveCSS('font-size','12px');await expect(page.locator('footer')).not.toContainText('20 波 / 3 地圖');
- await page.click('[data-build="cannon"]');await board.focus();await page.keyboard.press('1');await expect(page.locator('[data-build="cannon"]')).toHaveClass(/active/);await clickCell(board,6,4);await clickCell(board,6,4,-20);await page.keyboard.press('u');expect(await page.evaluate(()=>window.__prism.game.towers[0].level)).toBe(1);
+ await page.click('[data-build="cannon"]');await board.focus();await page.keyboard.press('1');await expect(page.locator('[data-build="cannon"]')).toHaveClass(/active/);await clickCell(board,6,7);await clickCell(board,6,7,-20);await page.keyboard.press('u');expect(await page.evaluate(()=>window.__prism.game.towers[0].level)).toBe(1);
  await board.focus();await page.keyboard.press('Enter');await expect.poll(()=>page.evaluate(()=>window.__prism.game.wave)).toBe(1);await page.keyboard.press('Space');expect(await page.evaluate(()=>window.__prism.paused)).toBe(true);
  for(let i=0;i<4;i++)await page.keyboard.press('x');await expect(page.locator('#speed')).toHaveText('3×');for(let i=0;i<4;i++)await page.keyboard.press('z');await expect(page.locator('#speed')).toHaveText('1×');
  await page.click('#speed');await page.keyboard.press('x');await expect(page.locator('#speed')).toHaveText('3×');await page.keyboard.press('z');await expect(page.locator('#speed')).toHaveText('2×');await page.keyboard.press('Space');expect(await page.evaluate(()=>window.__prism.paused)).toBe(false);await page.keyboard.press('Space');
@@ -219,7 +219,7 @@ test('only Enter, Space and Z/X control combat while inputs retain native keys',
 test('automatic waves wait through pause and settings, continue after combat and can be cancelled',async({page})=>{
  await page.goto('/');await page.click('#begin');const board=page.locator('#board'),auto=page.locator('#auto-start');
  await expect(page.locator('#hint')).toHaveText('準備階段');await expect(page.locator('#wave-enemies .enemy-preview')).toHaveCount(2);await expect(page.locator('#forecast')).toHaveCount(0);await expect(page.locator('.legend')).toHaveCount(0);await expect(page.locator('#details')).not.toContainText('點道路外的格子放置');
- await clickCell(board,3,2);await clickCell(board,6,4);await auto.click();await expect(auto).toHaveAttribute('aria-pressed','true');await page.click('#pause');await page.waitForTimeout(3150);expect(await page.evaluate(()=>window.__prism.game.wave)).toBe(0);
+ await clickCell(board,3,5);await clickCell(board,6,7);await auto.click();await expect(auto).toHaveAttribute('aria-pressed','true');await page.click('#pause');await page.waitForTimeout(3150);expect(await page.evaluate(()=>window.__prism.game.wave)).toBe(0);
  await page.click('#pause');await page.click('#settings');await page.waitForTimeout(3150);expect(await page.evaluate(()=>window.__prism.game.wave)).toBe(0);await page.click('[data-close="settings-dialog"]');await expect.poll(()=>page.evaluate(()=>window.__prism.game.wave),{timeout:5000}).toBe(1);
  await page.evaluate(()=>{const g=window.__prism.game;for(let i=0;i<5000&&g.state==='running';i++){g.tick(.05);g.effects.length=0;}if(g.state!=='planning')throw Error('must survive first wave');});await expect.poll(()=>page.evaluate(()=>window.__prism.game.wave),{timeout:5000}).toBe(2);
  await auto.click();await expect(auto).toHaveAttribute('aria-pressed','false');await page.evaluate(()=>{const g=window.__prism.game;for(let i=0;i<5000&&g.state==='running';i++){g.tick(.05);g.effects.length=0;}});await page.waitForTimeout(3150);expect(await page.evaluate(()=>window.__prism.game.wave)).toBe(2);expect(await page.evaluate(()=>window.__prism.game.state)).toBe('planning');

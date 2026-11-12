@@ -1,4 +1,4 @@
-export const COLS=18,ROWS=12,CELL=32;
+export const COLS=18,ROWS=18,CELL=32;
 export const TOWERS={
  pulse:{name:'脈衝',shape:'diamond',cost:35,range:102,damage:12,rate:.5,color:'#6b9f9d',desc:'快速單體射擊。便宜可靠，適合轉角。'},
  cannon:{name:'星爆',shape:'square',cost:65,range:124,damage:35,rate:1.65,splash:46,color:'#cc8a72',desc:'爆炸範圍傷害。聚集的敵人越多越有效。'},
@@ -13,9 +13,9 @@ export const RESEARCH=[
  ['fund','種晶',1,[],'economy','開局資金 +25'],['bounty','回收',2,['fund'],'economy','擊殺金幣 +12%'],['build','晶格',2,['bounty'],'economy','建造費用 -8%'],['repair','自癒',3,['build'],'economy','每完成一波回復 1 點生命'],['interest','複利',4,['repair'],'economy','每波獎勵額外 +15 金幣']
 ].map(([id,name,cost,requires,branch,desc])=>({id,name,cost,requires,branch,desc}));
 export const MAPS=[
- {id:'ribbon',name:'折返',desc:'長路徑與共用轉角，適合建立交叉火網。',points:[[0,3],[5,3],[5,8],[11,8],[11,3],[17,3]]},
- {id:'spiral',name:'內旋',desc:'敵人從外圈向內推進；中心區有很高覆蓋率。',points:[[0,2],[15,2],[15,9],[3,9],[3,5],[11,5],[11,7]]},
- {id:'switch',name:'交錯',desc:'迴彎較短，必須分散火力，防範高速敵人。',points:[[0,2],[6,2],[6,5],[12,5],[12,9],[17,9]]}
+ {id:'ribbon',name:'蜿蜒',desc:'長路徑與共用轉角，適合建立交叉火網。',points:[[0,6],[5,6],[5,11],[11,11],[11,6],[17,6]]},
+ {id:'spiral',name:'螺旋',desc:'敵人從外圈向內推進；中心區有很高覆蓋率。',points:[[0,5],[15,5],[15,12],[3,12],[3,8],[11,8],[11,10]]},
+ {id:'switch',name:'閃電',desc:'迴彎較短，必須分散火力，防範高速敵人。',points:[[0,5],[6,5],[6,8],[12,8],[12,12],[17,12]]}
 ];
 export const DIFFICULTIES={calm:{name:'簡單',hp:.76,speed:.88,cash:200,lives:30},normal:{name:'標準',hp:1,speed:1,cash:170,lives:20},hard:{name:'困難',hp:1.9,speed:1.12,cash:150,lives:15}};
 export function makePath(map){const cells=[];for(let i=1;i<map.points.length;i++){let[x,y]=map.points[i-1];const[tx,ty]=map.points[i];while(x!==tx||y!==ty){cells.push([x,y]);x+=Math.sign(tx-x);y+=Math.sign(ty-y);}}cells.push(map.points.at(-1));return cells;}
