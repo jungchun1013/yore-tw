@@ -13,7 +13,7 @@ const ready = im => im.complete && im.naturalWidth > 0;
 export const artReady = () => Object.values(images).every(ready);
 const indexes = { pulse: 0, cannon: 1, frost: 2, beam: 3, chain: 4, bloom: 5, normal: 0, fast: 1, armor: 2, swarm: 3, boss: 4 };
 
-const nightColor = '#171c2a', warmLight = '#fff2cc';
+const nightColor = '#171c2a', warmLight = '#fff2cc', nightOpacity = .72;
 const shadeCache = new Map(), emissionCache = new Map(), haloCache = new Map();
 function sprite(key, index) {
   if (key === 'towers' && index === 1) key = 'cannon';
@@ -33,7 +33,7 @@ function object(c, key, index, x, y, size, night = 0) {
     const cv = document.createElement('canvas'); cv.width = cv.height = cell;
     const b = cv.getContext('2d');
     b.drawImage(im, index % 3 * cell, Math.floor(index / 3) * cell, cell, cell, 0, 0, cell, cell);
-    b.globalCompositeOperation = 'source-atop'; b.globalAlpha = .8; b.fillStyle = nightColor; b.fillRect(0, 0, cell, cell);
+    b.globalCompositeOperation = 'source-atop'; b.globalAlpha = nightOpacity; b.fillStyle = nightColor; b.fillRect(0, 0, cell, cell);
     shadeCache.set(cacheKey, cv);
   }
   c.save(); c.globalAlpha *= night; c.drawImage(shadeCache.get(cacheKey), dx, dy, size, size); c.restore();
@@ -178,7 +178,7 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
   c.imageSmoothingEnabled = false;
   fill(c, 0, 0, VIEW.width, VIEW.height, '#f5f0e6');
   c.drawImage(terrain(game), 0, 0);
-  if (night) { c.save(); c.globalAlpha = night * .8; fill(c, 0, 0, VIEW.width, VIEW.height, nightColor); c.restore(); }
+  if (night) { c.save(); c.globalAlpha = night * nightOpacity; fill(c, 0, 0, VIEW.width, VIEW.height, nightColor); c.restore(); }
   c.save();
   polygon(c, [project(0, 0), project(COLS * CELL, 0), project(COLS * CELL, ROWS * CELL), project(0, ROWS * CELL)]);
   c.clip();
