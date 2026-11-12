@@ -48,7 +48,7 @@
 
 暫停啟用時套用 primary 並設 aria-pressed=true；速度按鈕固定 48 px，1×／2×／3× 不改變寬度。
 
-只有 Canvas 中地圖外圍的空白背景使用淺灰色 #e6e6e6，取自 Souls in Abyss `src/ui/world-map.ts` 的第一關 areaPageBg（SURFACE_BG[0]）；頁面及 theme-color 維持原本米白色。
+只有 Canvas 中地圖外圍的空白背景使用灰色 #cfcfcf：以 Souls in Abyss 第一關 areaPageBg 的 #e6e6e6 為基礎，RGB 明度乘以 0.9（230 → 207）。土地、塔、頁面與 theme-color 維持原色，首領戰的既有遮暗比例不變。
 
 終點周圍整片灰石地不可建造。`goalCourt(path)` 同時供引擎、地形與平面預覽使用；Game.stone 供 canBuild 拒絕建造，失敗不扣款，滑鼠不顯示可建造虛影。
 
