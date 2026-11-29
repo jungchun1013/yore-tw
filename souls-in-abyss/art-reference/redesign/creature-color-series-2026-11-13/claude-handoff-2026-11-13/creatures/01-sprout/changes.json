@@ -1,0 +1,62 @@
+{
+  "sage": {
+    "changed_pixels": 370,
+    "edit_bounds_ellipse": [
+      91,
+      126,
+      17,
+      15
+    ],
+    "saturation_multiplier": 1.85
+  },
+  "blue": {
+    "changed_pixels": 358,
+    "edit_bounds_ellipse": [
+      91,
+      126,
+      17,
+      15
+    ],
+    "saturation_multiplier": 1.85
+  },
+  "lavender": {
+    "changed_pixels": 398,
+    "edit_bounds_ellipse": [
+      91,
+      126,
+      17,
+      15
+    ],
+    "saturation_multiplier": 1.85
+  },
+  "terracotta": {
+    "changed_pixels": 741,
+    "edit_bounds_ellipse": [
+      91,
+      126,
+      17,
+      15
+    ],
+    "saturation_multiplier": 1.85
+  },
+  "earth": {
+    "changed_pixels": 587,
+    "edit_bounds_ellipse": [
+      91,
+      126,
+      17,
+      15
+    ],
+    "saturation_multiplier": 1.85
+  },
+  "gold": {
+    "changed_pixels": 386,
+    "edit_bounds_ellipse": [
+      91,
+      126,
+      17,
+      15
+    ],
+    "saturation_multiplier": 1.85
+  }
+}

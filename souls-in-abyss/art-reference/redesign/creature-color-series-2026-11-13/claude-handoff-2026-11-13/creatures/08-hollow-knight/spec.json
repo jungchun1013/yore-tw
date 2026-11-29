@@ -1,0 +1,82 @@
+{
+  "sage": {
+    "palette_anchors": [
+      "#53695e",
+      "#82947b",
+      "#a8b59a"
+    ],
+    "mask_pixels": 81077
+  },
+  "blue": {
+    "palette_anchors": [
+      "#526d79",
+      "#839da5",
+      "#bcc5bd"
+    ],
+    "mask_pixels": 81077
+  },
+  "lavender": {
+    "palette_anchors": [
+      "#625575",
+      "#9586a4",
+      "#c1b3c6"
+    ],
+    "mask_pixels": 81077
+  },
+  "terracotta": {
+    "palette_anchors": [
+      "#855c59",
+      "#b47f76",
+      "#cfb49a"
+    ],
+    "mask_pixels": 81077
+  },
+  "earth": {
+    "palette_anchors": [
+      "#725e53",
+      "#ac917b",
+      "#cfb49a"
+    ],
+    "mask_pixels": 81077
+  },
+  "gold": {
+    "palette_anchors": [
+      "#ac917b",
+      "#c1a775",
+      "#d9c49b"
+    ],
+    "mask_pixels": 81077
+  },
+  "cream": {
+    "palette_anchors": [
+      "#ac917b",
+      "#cfb49a",
+      "#e3ddc9"
+    ],
+    "mask_pixels": 81077
+  },
+  "rose": {
+    "palette_anchors": [
+      "#855c59",
+      "#b47f76",
+      "#c1b3c6"
+    ],
+    "mask_pixels": 81077
+  },
+  "silver": {
+    "palette_anchors": [
+      "#667681",
+      "#bcc5bd",
+      "#e3ddc9"
+    ],
+    "mask_pixels": 81077
+  },
+  "midnight": {
+    "palette_anchors": [
+      "#343842",
+      "#526d79",
+      "#667681"
+    ],
+    "mask_pixels": 81077
+  }
+}

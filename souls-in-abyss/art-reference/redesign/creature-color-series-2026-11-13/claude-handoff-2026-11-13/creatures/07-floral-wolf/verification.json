@@ -1,0 +1,42 @@
+{
+  "sage": {
+    "changed_pixels": 0,
+    "outside_local_mask_changed_pixels": 0
+  },
+  "blue": {
+    "changed_pixels": 914,
+    "outside_local_mask_changed_pixels": 0
+  },
+  "lavender": {
+    "changed_pixels": 0,
+    "outside_local_mask_changed_pixels": 0
+  },
+  "terracotta": {
+    "changed_pixels": 1608,
+    "outside_local_mask_changed_pixels": 0
+  },
+  "earth": {
+    "changed_pixels": 109,
+    "outside_local_mask_changed_pixels": 0
+  },
+  "gold": {
+    "changed_pixels": 0,
+    "outside_local_mask_changed_pixels": 0
+  },
+  "cream": {
+    "changed_pixels": 0,
+    "outside_local_mask_changed_pixels": 0
+  },
+  "rose": {
+    "changed_pixels": 0,
+    "outside_local_mask_changed_pixels": 0
+  },
+  "silver": {
+    "changed_pixels": 0,
+    "outside_local_mask_changed_pixels": 0
+  },
+  "midnight": {
+    "changed_pixels": 0,
+    "outside_local_mask_changed_pixels": 0
+  }
+}

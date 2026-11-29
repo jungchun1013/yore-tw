@@ -1,0 +1,91 @@
+{
+  "source": "approved-2026-11-12/creature-color-variants.png",
+  "method": "edge-connected paper removal; aspect-preserving reduction; shared 40-color quantization; binary alpha; nearest-neighbor display",
+  "status": "resolution trials; eye highlights retouched; remaining contours not production-ready",
+  "assets": [
+    {
+      "file": "flower-spirit-32.png",
+      "canvas": [
+        32,
+        32
+      ],
+      "opaque_colors": 30,
+      "source_crop": [
+        72,
+        112,
+        390,
+        427
+      ]
+    },
+    {
+      "file": "flower-spirit-48.png",
+      "canvas": [
+        48,
+        48
+      ],
+      "opaque_colors": 33,
+      "source_crop": [
+        72,
+        112,
+        390,
+        427
+      ]
+    },
+    {
+      "file": "mimic-pup-32.png",
+      "canvas": [
+        32,
+        32
+      ],
+      "opaque_colors": 33,
+      "source_crop": [
+        422,
+        139,
+        802,
+        417
+      ]
+    },
+    {
+      "file": "mimic-pup-48.png",
+      "canvas": [
+        48,
+        48
+      ],
+      "opaque_colors": 37,
+      "source_crop": [
+        422,
+        139,
+        802,
+        417
+      ]
+    },
+    {
+      "file": "antler-dragon-96.png",
+      "canvas": [
+        96,
+        96
+      ],
+      "opaque_colors": 33,
+      "source_crop": [
+        1090,
+        493,
+        1745,
+        811
+      ]
+    },
+    {
+      "file": "antler-dragon-128.png",
+      "canvas": [
+        128,
+        128
+      ],
+      "opaque_colors": 36,
+      "source_crop": [
+        1090,
+        493,
+        1745,
+        811
+      ]
+    }
+  ]
+}

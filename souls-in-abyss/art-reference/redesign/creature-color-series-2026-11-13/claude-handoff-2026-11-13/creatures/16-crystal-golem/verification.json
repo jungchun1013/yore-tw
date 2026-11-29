@@ -1,0 +1,42 @@
+{
+  "sage": {
+    "eyes": "pale blue",
+    "outside_eye_mask_changed_pixels": 0
+  },
+  "blue": {
+    "eyes": "pale blue",
+    "outside_eye_mask_changed_pixels": 0
+  },
+  "lavender": {
+    "eyes": "pale blue",
+    "outside_eye_mask_changed_pixels": 0
+  },
+  "terracotta": {
+    "eyes": "original gold",
+    "outside_eye_mask_changed_pixels": 0
+  },
+  "earth": {
+    "eyes": "original gold",
+    "outside_eye_mask_changed_pixels": 0
+  },
+  "gold": {
+    "eyes": "original gold",
+    "outside_eye_mask_changed_pixels": 0
+  },
+  "cream": {
+    "eyes": "original gold",
+    "outside_eye_mask_changed_pixels": 0
+  },
+  "rose": {
+    "eyes": "original gold",
+    "outside_eye_mask_changed_pixels": 0
+  },
+  "silver": {
+    "eyes": "pale blue",
+    "outside_eye_mask_changed_pixels": 0
+  },
+  "midnight": {
+    "eyes": "pale blue",
+    "outside_eye_mask_changed_pixels": 0
+  }
+}
