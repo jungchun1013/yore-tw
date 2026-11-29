@@ -14,14 +14,12 @@ float vnoise2(vec2 p) {
   return mix(mix(hash12(i), hash12(i + vec2(1,0)), f.x), mix(hash12(i + vec2(0,1)), hash12(i + vec2(1,1)), f.x), f.y);
 }
 float fbm2(vec2 p) { return 0.5 * vnoise2(p) + 0.27 * vnoise2(p * 2.07) + 0.15 * vnoise2(p * 4.13) + 0.08 * vnoise2(p * 8.3); }
+// 4x4 Bayer threshold (0,8,2,10 / 12,4,14,6 / 3,11,1,9 / 15,7,13,5), closed form:
+// bit-interleave of (x xor y) and y, so no table lookup or loop per pixel.
 float bayer4(vec2 p) {
   vec2 q = mod(floor(p), 4.0);
-  float i = q.x + q.y * 4.0;
-  // 4x4 Bayer matrix, row-major
-  float m[16];
-  m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;
-  m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
-  for (int k = 0; k < 16; k++) { if (float(k) == i) return (m[k] + 0.5) / 16.0; }
-  return 0.5;
+  float x0 = mod(q.x, 2.0), x1 = floor(q.x * 0.5), y0 = mod(q.y, 2.0), y1 = floor(q.y * 0.5);
+  float a0 = mod(x0 + y0, 2.0), a1 = mod(x1 + y1, 2.0);
+  return (a0 * 8.0 + y0 * 4.0 + a1 * 2.0 + y1 + 0.5) / 16.0;
 }
 `;

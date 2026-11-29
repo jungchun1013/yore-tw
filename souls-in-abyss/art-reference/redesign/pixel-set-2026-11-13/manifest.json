@@ -1,0 +1,989 @@
+{
+  "status": "static pixel conversion review; no runtime integration",
+  "threshold_delta_e76": 10,
+  "palette_rgb": [
+    [
+      67,
+      64,
+      73
+    ],
+    [
+      82,
+      82,
+      93
+    ],
+    [
+      97,
+      84,
+      85
+    ],
+    [
+      103,
+      94,
+      99
+    ],
+    [
+      106,
+      104,
+      121
+    ],
+    [
+      124,
+      108,
+      99
+    ],
+    [
+      128,
+      124,
+      121
+    ],
+    [
+      129,
+      137,
+      144
+    ],
+    [
+      144,
+      137,
+      147
+    ],
+    [
+      144,
+      140,
+      110
+    ],
+    [
+      149,
+      166,
+      155
+    ],
+    [
+      153,
+      128,
+      113
+    ],
+    [
+      163,
+      155,
+      134
+    ],
+    [
+      168,
+      144,
+      145
+    ],
+    [
+      176,
+      157,
+      170
+    ],
+    [
+      176,
+      169,
+      108
+    ],
+    [
+      176,
+      172,
+      163
+    ],
+    [
+      186,
+      161,
+      140
+    ],
+    [
+      198,
+      190,
+      152
+    ],
+    [
+      207,
+      178,
+      181
+    ],
+    [
+      210,
+      174,
+      143
+    ],
+    [
+      211,
+      195,
+      187
+    ],
+    [
+      220,
+      217,
+      202
+    ],
+    [
+      235,
+      202,
+      159
+    ],
+    [
+      244,
+      224,
+      200
+    ],
+    [
+      252,
+      246,
+      233
+    ]
+  ],
+  "assets": [
+    {
+      "id": "human",
+      "label": "人類",
+      "source": "reference-01.png",
+      "crop": [
+        48,
+        0,
+        137,
+        150
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "characters",
+      "scale": 0.6,
+      "file": "sprites/human.png",
+      "colors": 25,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "elf",
+      "label": "精靈",
+      "source": "reference-01.png",
+      "crop": [
+        208,
+        0,
+        303,
+        150
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "characters",
+      "scale": 0.6,
+      "file": "sprites/elf.png",
+      "colors": 26,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "dwarf",
+      "label": "矮人",
+      "source": "reference-01.png",
+      "crop": [
+        368,
+        0,
+        478,
+        150
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "characters",
+      "scale": 0.6,
+      "file": "sprites/dwarf.png",
+      "colors": 25,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "orc",
+      "label": "獸人",
+      "source": "reference-01.png",
+      "crop": [
+        550,
+        0,
+        669,
+        150
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "characters",
+      "scale": 0.6,
+      "file": "sprites/orc.png",
+      "colors": 25,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "undead",
+      "label": "亡靈",
+      "source": "reference-01.png",
+      "crop": [
+        760,
+        0,
+        858,
+        150
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "characters",
+      "scale": 0.6,
+      "file": "sprites/undead.png",
+      "colors": 26,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "sprout",
+      "label": "發芽小怪",
+      "source": "reference-02.png",
+      "crop": [
+        0,
+        0,
+        112,
+        119
+      ],
+      "canvas": [
+        48,
+        48
+      ],
+      "group": "small",
+      "scale": null,
+      "file": "sprites/sprout.png",
+      "colors": 23,
+      "anchor": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "fawn",
+      "label": "花鹿幼獸",
+      "source": "reference-02.png",
+      "crop": [
+        120,
+        0,
+        243,
+        119
+      ],
+      "canvas": [
+        48,
+        48
+      ],
+      "group": "small",
+      "scale": null,
+      "file": "sprites/fawn.png",
+      "colors": 26,
+      "anchor": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "owl",
+      "label": "花羽貓頭鷹",
+      "source": "reference-02.png",
+      "crop": [
+        254,
+        0,
+        368,
+        119
+      ],
+      "canvas": [
+        48,
+        48
+      ],
+      "group": "small",
+      "scale": null,
+      "file": "sprites/owl.png",
+      "colors": 24,
+      "anchor": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "crystal-turtle",
+      "label": "水晶龜",
+      "source": "reference-02.png",
+      "crop": [
+        380,
+        0,
+        528,
+        119
+      ],
+      "canvas": [
+        48,
+        48
+      ],
+      "group": "small",
+      "scale": null,
+      "file": "sprites/crystal-turtle.png",
+      "colors": 25,
+      "anchor": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "arch-golem",
+      "label": "遺跡石像",
+      "source": "reference-03.png",
+      "crop": [
+        0,
+        0,
+        182,
+        196
+      ],
+      "canvas": [
+        128,
+        128
+      ],
+      "group": "large",
+      "scale": null,
+      "file": "sprites/arch-golem.png",
+      "colors": 26,
+      "anchor": [
+        64,
+        125
+      ]
+    },
+    {
+      "id": "crystal-boar",
+      "label": "水晶野豬",
+      "source": "reference-03.png",
+      "crop": [
+        181,
+        0,
+        347,
+        196
+      ],
+      "canvas": [
+        128,
+        128
+      ],
+      "group": "large",
+      "scale": null,
+      "file": "sprites/crystal-boar.png",
+      "colors": 26,
+      "anchor": [
+        64,
+        125
+      ]
+    },
+    {
+      "id": "griffin",
+      "label": "獅鷲",
+      "source": "reference-03.png",
+      "crop": [
+        350,
+        0,
+        555,
+        196
+      ],
+      "canvas": [
+        128,
+        128
+      ],
+      "group": "large",
+      "scale": null,
+      "file": "sprites/griffin.png",
+      "colors": 25,
+      "anchor": [
+        64,
+        125
+      ]
+    },
+    {
+      "id": "waterfall-golem",
+      "label": "瀑布石像",
+      "source": "reference-03.png",
+      "crop": [
+        521,
+        0,
+        737,
+        196
+      ],
+      "canvas": [
+        128,
+        128
+      ],
+      "group": "large",
+      "scale": null,
+      "file": "sprites/waterfall-golem.png",
+      "colors": 25,
+      "anchor": [
+        64,
+        125
+      ]
+    },
+    {
+      "id": "antler-stag",
+      "label": "鹿角巨獸",
+      "source": "reference-03.png",
+      "crop": [
+        716,
+        0,
+        950,
+        196
+      ],
+      "canvas": [
+        128,
+        128
+      ],
+      "group": "large",
+      "scale": null,
+      "file": "sprites/antler-stag.png",
+      "colors": 25,
+      "anchor": [
+        64,
+        125
+      ]
+    },
+    {
+      "id": "flower-spirit",
+      "label": "花靈",
+      "source": "creature-color-variants.png",
+      "crop": [
+        72,
+        112,
+        390,
+        427
+      ],
+      "canvas": [
+        48,
+        48
+      ],
+      "group": "small",
+      "scale": null,
+      "file": "sprites/flower-spirit.png",
+      "colors": 16,
+      "anchor": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "mimic-pup",
+      "label": "寶箱汪",
+      "source": "creature-color-variants.png",
+      "crop": [
+        422,
+        139,
+        802,
+        417
+      ],
+      "canvas": [
+        48,
+        48
+      ],
+      "group": "small",
+      "scale": null,
+      "file": "sprites/mimic-pup.png",
+      "colors": 16,
+      "anchor": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "floral-wolf",
+      "label": "花草狼",
+      "source": "creature-color-variants.png",
+      "crop": [
+        848,
+        112,
+        1275,
+        417
+      ],
+      "canvas": [
+        48,
+        48
+      ],
+      "group": "small",
+      "scale": null,
+      "file": "sprites/floral-wolf.png",
+      "colors": 19,
+      "anchor": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "hollow-knight",
+      "label": "空甲騎士",
+      "source": "creature-color-variants.png",
+      "crop": [
+        1350,
+        88,
+        1675,
+        418
+      ],
+      "canvas": [
+        96,
+        96
+      ],
+      "group": "medium",
+      "scale": null,
+      "file": "sprites/hollow-knight.png",
+      "colors": 26,
+      "anchor": [
+        48,
+        93
+      ]
+    },
+    {
+      "id": "scorpion",
+      "label": "赤褐蠍子",
+      "source": "creature-color-variants.png",
+      "crop": [
+        32,
+        505,
+        375,
+        800
+      ],
+      "canvas": [
+        48,
+        48
+      ],
+      "group": "small",
+      "scale": null,
+      "file": "sprites/scorpion.png",
+      "colors": 18,
+      "anchor": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "flame-spirit",
+      "label": "青藍火靈",
+      "source": "creature-color-variants.png",
+      "crop": [
+        389,
+        510,
+        603,
+        800
+      ],
+      "canvas": [
+        48,
+        48
+      ],
+      "group": "small",
+      "scale": null,
+      "file": "sprites/flame-spirit.png",
+      "colors": 10,
+      "anchor": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "crystal-beast",
+      "label": "水晶石獸",
+      "source": "creature-color-variants.png",
+      "crop": [
+        605,
+        493,
+        1075,
+        808
+      ],
+      "canvas": [
+        128,
+        128
+      ],
+      "group": "large",
+      "scale": null,
+      "file": "sprites/crystal-beast.png",
+      "colors": 22,
+      "anchor": [
+        64,
+        125
+      ]
+    },
+    {
+      "id": "antler-dragon",
+      "label": "鹿角龍",
+      "source": "creature-color-variants.png",
+      "crop": [
+        1090,
+        493,
+        1745,
+        811
+      ],
+      "canvas": [
+        128,
+        128
+      ],
+      "group": "large",
+      "scale": null,
+      "file": "sprites/antler-dragon.png",
+      "colors": 24,
+      "anchor": [
+        64,
+        125
+      ]
+    },
+    {
+      "id": "human-front",
+      "label": "human · front",
+      "source": "reference-01.png",
+      "crop": [
+        27,
+        152,
+        64,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/human-front.png",
+      "colors": 25,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "human-side",
+      "label": "human · side",
+      "source": "reference-01.png",
+      "crop": [
+        68,
+        152,
+        105,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/human-side.png",
+      "colors": 25,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "human-back",
+      "label": "human · back",
+      "source": "reference-01.png",
+      "crop": [
+        108,
+        152,
+        149,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/human-back.png",
+      "colors": 25,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "elf-front",
+      "label": "elf · front",
+      "source": "reference-01.png",
+      "crop": [
+        184,
+        152,
+        224,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/elf-front.png",
+      "colors": 26,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "elf-side",
+      "label": "elf · side",
+      "source": "reference-01.png",
+      "crop": [
+        226,
+        152,
+        266,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/elf-side.png",
+      "colors": 26,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "elf-back",
+      "label": "elf · back",
+      "source": "reference-01.png",
+      "crop": [
+        271,
+        152,
+        312,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/elf-back.png",
+      "colors": 26,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "dwarf-front",
+      "label": "dwarf · front",
+      "source": "reference-01.png",
+      "crop": [
+        351,
+        152,
+        397,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/dwarf-front.png",
+      "colors": 24,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "dwarf-side",
+      "label": "dwarf · side",
+      "source": "reference-01.png",
+      "crop": [
+        399,
+        152,
+        443,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/dwarf-side.png",
+      "colors": 24,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "dwarf-back",
+      "label": "dwarf · back",
+      "source": "reference-01.png",
+      "crop": [
+        445,
+        152,
+        492,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/dwarf-back.png",
+      "colors": 24,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "orc-front",
+      "label": "orc · front",
+      "source": "reference-01.png",
+      "crop": [
+        539,
+        152,
+        585,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/orc-front.png",
+      "colors": 26,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "orc-side",
+      "label": "orc · side",
+      "source": "reference-01.png",
+      "crop": [
+        591,
+        152,
+        637,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/orc-side.png",
+      "colors": 26,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "orc-back",
+      "label": "orc · back",
+      "source": "reference-01.png",
+      "crop": [
+        641,
+        152,
+        691,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/orc-back.png",
+      "colors": 26,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "undead-front",
+      "label": "undead · front",
+      "source": "reference-01.png",
+      "crop": [
+        744,
+        152,
+        786,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/undead-front.png",
+      "colors": 26,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "undead-side",
+      "label": "undead · side",
+      "source": "reference-01.png",
+      "crop": [
+        787,
+        152,
+        830,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/undead-side.png",
+      "colors": 25,
+      "anchor": [
+        32,
+        93
+      ]
+    },
+    {
+      "id": "undead-back",
+      "label": "undead · back",
+      "source": "reference-01.png",
+      "crop": [
+        832,
+        152,
+        876,
+        224
+      ],
+      "canvas": [
+        64,
+        96
+      ],
+      "group": "views",
+      "scale": 1.1,
+      "file": "sprites/undead-back.png",
+      "colors": 25,
+      "anchor": [
+        32,
+        93
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+Strict recoloring edit of this exact seventeen-creature pixel-art sheet. Preserve every creature, silhouette, pose, expression, decoration, layout, relative size, outline thickness and pixel clusters. Do NOT redesign or draw additional details. Lower saturation a little further and align all creature colors with our established game palette:
+cream #e3ddc9; gray highlight #bcc5bd; slate #667681;
+sage greens #53695e #82947b #a8b59a;
+dusty blues #526d79 #839da5;
+muted lavenders #625575 #9586a4 #c1b3c6;
+muted golds #c1a775 #d9c49b;
+earth browns and tans #725e53 #ac917b #cfb49a;
+dusty rose/terracotta #855c59 #b47f76;
+deep #343842 for actual eye/face/mouth cavities only.
+Use these exact swatches as the target color vocabulary, not extra saturated colors. Replace yellow-green foliage with gray sage; candy purple with gray lavender; saturated orange with muted ochre/tan; bright pink with dusty rose; turquoise with muted blue-gray. Keep each creature's distinctive color family. Preserve luminous eyes using pale muted gold against dark cavities, no neon yellow/orange glow. Crucial: retain soft material-colored contours only slightly darker than their adjacent body fill. DO NOT restore near-black outlines or make everything gray. Maintain readable flat pixel clusters, no smoothing or texture. Keep original warm ivory background unchanged. All seventeen creatures in same positions, no cropping. Color adjustment only.

@@ -1,0 +1,4 @@
+{
+  "tool": "built-in image_gen",
+  "prompt": "Use case: background-extraction\nEdit the attached 5-column 3-row skill icon sprite sheet.\nONLY remove the entire background from every cell and between every object. Make all background pixels true alpha transparency, including the light grey/white haze presently around the icons and the noisy lower edge. Preserve all fifteen colored pixel art icon objects, their exact designs, colors, shapes, positions and 5x3 grid. Crisp clean silhouette alpha, no pale matte or residual white/gray rectangular cells, no glow, no shadows beyond objects. Keep ivory and white facets that belong to the actual icons. No redrawing, no added icons or labels. Each object must look like an individual clean transparent game sprite when placed on a sage grey background. Output actual alpha transparent PNG."
+}

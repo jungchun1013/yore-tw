@@ -34,6 +34,16 @@ attribute vec3 grainPosition;
 varying vec3 vGrain;
 #endif
 varying vec3 vLocal;
+#ifdef TERRAIN
+attribute vec2 pathField;
+varying vec2 vPathField;
+// Slow world-anchored noises the ground needs (patch mask, pearl pigments, cloud
+// shadow), evaluated per vertex: at this mesh density they are far smoother than a
+// triangle, so interpolating them is indistinguishable from per-pixel evaluation.
+varying vec4 vTerrainNoise;
+uniform float uTime;
+${NOISE}
+#endif
 void main() {
   #include <color_vertex>
   #include <beginnormal_vertex>
@@ -52,6 +62,11 @@ void main() {
   #endif
   vPosW = (modelMatrix * wp).xyz;
   vLocal = position;
+  #ifdef TERRAIN
+    vPathField = pathField;
+    vTerrainNoise = vec4(fbm3(normalize(vPosW) * 1.7), fbm3(vPosW * 1.8), fbm3(vPosW * 1.3 + 19.0),
+      fbm3(vPosW * 0.2 + vec3(uTime * 0.035, 0.0, uTime * 0.022)));
+  #endif
   #ifdef TIMBER_DETAIL
     vGrain = grainPosition;
   #endif
@@ -86,7 +101,8 @@ varying vec3 vGrain;
 #ifdef TERRAIN
 uniform vec3 uGrassDark; uniform vec3 uGrassLight; uniform vec3 uSand; uniform vec3 uPath;
 uniform vec3 uPondDir[MAX_PONDS]; uniform float uPondR[MAX_PONDS]; uniform int uPondCount;
-uniform vec3 uPathA[MAX_PATHS]; uniform vec3 uPathB[MAX_PATHS]; uniform float uPathW[MAX_PATHS]; uniform int uPathCount;
+varying vec2 vPathField;
+varying vec4 vTerrainNoise;
 #endif
 #include <common>
 #include <packing>
@@ -103,18 +119,6 @@ vec3 pigmentShade(vec3 c, float value, float saturation) {
   float peak = max(c.r, max(c.g, c.b));
   return max(vec3(0.0), vec3(peak) - (vec3(peak) - c) * saturation) * value;
 }
-#ifdef TERRAIN
-float arcDist(vec3 p, vec3 a, vec3 b) {
-  vec3 n = normalize(cross(a, b));
-  float off = abs(asin(clamp(dot(p, n), -1.0, 1.0)));
-  vec3 q = normalize(p - n * dot(p, n));
-  float span = acos(clamp(dot(a, b), -1.0, 1.0));
-  float ta = acos(clamp(dot(q, a), -1.0, 1.0));
-  float tb = acos(clamp(dot(q, b), -1.0, 1.0));
-  if (ta + tb > span + 0.002) return min(acos(clamp(dot(p, a), -1.0, 1.0)), acos(clamp(dot(p, b), -1.0, 1.0)));
-  return off;
-}
-#endif
 void main() {
   vec3 base = uColor;
   #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
@@ -124,9 +128,7 @@ void main() {
     vec3 dir = normalize(vPosW);
     // Patchy meadow in three discrete tones, anchored to the world so it never swims.
     // Few, broad patches (low frequency), no fine mottling: calm meadow, not camouflage.
-    float n = fbm3(dir * 1.7);
-    // Coarse cells: two-tone mottling on paths and sand comes in patches, not specks.
-    vec3 cell = floor(vPosW * 3.0);
+    float n = vTerrainNoise.x;
     // Broad watercolour patches that blend into each other. In grass-dither mode 2
     // the blend across each patch edge is an ordered dither instead of a gradient:
     // the two greens interlock cell by cell, like the water's tone boundaries.
@@ -154,19 +156,23 @@ void main() {
       if (i >= uPondCount) break;
       pd = min(pd, acos(clamp(dot(dir, uPondDir[i]), -1.0, 1.0)) / uPondR[i]);
     }
-    for (int i = 0; i < MAX_PATHS; i++) {
-      if (i >= uPathCount) break;
-      float d = arcDist(dir, uPathA[i], uPathB[i]);
-      float wob = (fbm3(dir * 18.0) - 0.5) * 0.008;
-      float w = uPathW[i];
-      float tPath = 1.0 - smoothstep(w * 0.9, w * 1.08, d + wob);
+    // Paths: distance to the nearest one comes baked per vertex (see Planet.pathField);
+    // only the edge wobble and the two-tone mottling are computed here.
+    {
+      float x = vPathField.x;
+      float tPath;
+      // The wobble can only move the edge within this band; elsewhere the answer is known.
+      if (abs(x - 1.0) < 0.4) {
+        float wob = (fbm3(dir * 18.0) - 0.5) * 0.008;
+        tPath = 1.0 - smoothstep(0.9, 1.08, x + wob / max(vPathField.y, 1e-4));
+      } else tPath = x < 1.0 ? 1.0 : 0.0;
       if (uGrassDither > 1.5) tPath = step(gBay, tPath);
-      base = mix(base, mix(uPath, uSand, fbm3(vPosW * 3.0) * 0.6), tPath);
+      if (tPath > 0.0) base = mix(base, mix(uPath, uSand, fbm3(vPosW * 3.0) * 0.6), tPath);
     }
     // Pond bank: grass gives way to sand over a wider band, dithered in mode 2.
     float tSand = 1.0 - smoothstep(1.28, 1.42, pd);
     if (uGrassDither > 1.5) tSand = step(gBay, tSand);
-    base = mix(base, mix(uSand, uPath, fbm3(vPosW * 4.0) * 0.5), tSand);
+    if (tSand > 0.0) base = mix(base, mix(uSand, uPath, fbm3(vPosW * 4.0) * 0.5), tSand);
   #endif
 
   // Sparse, object-anchored pigment marks. Fade before their cells become
@@ -222,9 +228,15 @@ void main() {
   // luminance: pearl white remains white rather than turning into grey noise.
   float neutral = (1.0 - smoothstep(0.12, 0.38, max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b))))
     * smoothstep(0.55, 0.9, dot(base, vec3(0.2126, 0.7152, 0.0722)));
-  float pigment = fbm3(vPosW * 1.8);
+  #ifdef TERRAIN
+    float pigment = vTerrainNoise.y;
+    float pearlN = vTerrainNoise.z;
+  #else
+    float pigment = fbm3(vPosW * 1.8);
+    float pearlN = fbm3(vPosW * 1.3 + 19.0);
+  #endif
   vec3 pearl = mix(vec3(0.88, 0.85, 1.0), vec3(0.84, 1.0, 0.95), smoothstep(0.28, 0.7, pigment));
-  pearl = mix(pearl, vec3(1.0, 0.9, 0.83), smoothstep(0.58, 0.82, fbm3(vPosW * 1.3 + 19.0)));
+  pearl = mix(pearl, vec3(1.0, 0.9, 0.83), smoothstep(0.58, 0.82, pearlN));
   base *= mix(vec3(1.0), pearl, neutral * 0.65 * uPearl);
 
   // Grass blades: dark at the root, bright at the tip.
@@ -234,10 +246,13 @@ void main() {
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vPosW);
   float ndl = dot(N, uLightDir);
-  float bite = vnoise3(vPosW * 3.2) * 0.65 + vnoise3(vPosW * 7.5) * 0.35 - 0.5;
   float sh = getShadowMask();
   // Clouds drifting over the world leave soft travelling shadows.
-  float cloudN = fbm3(vPosW * 0.2 + vec3(uTime * 0.035, 0.0, uTime * 0.022));
+  #ifdef TERRAIN
+    float cloudN = vTerrainNoise.w;
+  #else
+    float cloudN = fbm3(vPosW * 0.2 + vec3(uTime * 0.035, 0.0, uTime * 0.022));
+  #endif
   float cloud = smoothstep(0.48, 0.65, cloudN);
   #ifdef TERRAIN
     // Dithered cloud edge on the meadow: the shadow's border is a band of
@@ -383,12 +398,10 @@ export function toon(color: number, opts: ToonOpts = {}): THREE.ShaderMaterial {
 }
 
 export const MAX_PONDS = 4;
-export const MAX_PATHS = 96;
 
+/** Paths are not uniforms: the ground mesh carries a baked `pathField` attribute. */
 export interface TerrainZones {
   ponds: { dir: THREE.Vector3; radius: number }[];
-  paths: [THREE.Vector3, THREE.Vector3][];
-  pathHalf: number[];
   mood: Mood;
 }
 
@@ -400,7 +413,7 @@ export function terrainMaterial(z: TerrainZones): THREE.ShaderMaterial {
     vertexShader: VERT,
     fragmentShader: FRAG,
     lights: true,
-    defines: { TERRAIN: 1, MAX_PONDS, MAX_PATHS },
+    defines: { TERRAIN: 1, MAX_PONDS },
     uniforms: THREE.UniformsUtils.merge([
       THREE.UniformsLib.lights,
       {
@@ -417,10 +430,6 @@ export function terrainMaterial(z: TerrainZones): THREE.ShaderMaterial {
         uPondDir: { value: pad(z.ponds.map((p) => p.dir.clone()), MAX_PONDS, up) },
         uPondR: { value: pad(z.ponds.map((p) => p.radius), MAX_PONDS, 1) },
         uPondCount: { value: Math.min(z.ponds.length, MAX_PONDS) },
-        uPathA: { value: pad(z.paths.map((p) => p[0].clone()), MAX_PATHS, up) },
-        uPathB: { value: pad(z.paths.map((p) => p[1].clone()), MAX_PATHS, up) },
-        uPathW: { value: pad(z.pathHalf, MAX_PATHS, 0) },
-        uPathCount: { value: Math.min(z.paths.length, MAX_PATHS) },
       },
     ]),
   });

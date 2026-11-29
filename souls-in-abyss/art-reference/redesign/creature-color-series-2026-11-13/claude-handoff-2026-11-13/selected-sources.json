@@ -1,0 +1,87 @@
+[
+  {
+    "creature": "01-sprout",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/01-sprout/vivid-eyes",
+    "package_path": "creatures/01-sprout"
+  },
+  {
+    "creature": "02-flower-deer",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/02-flower-deer/v2",
+    "package_path": "creatures/02-flower-deer"
+  },
+  {
+    "creature": "03-owl",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/03-owl/gold-leaves-01-09",
+    "package_path": "creatures/03-owl"
+  },
+  {
+    "creature": "04-crystal-turtle",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/04-crystal-turtle/crystal-accents/facets-preserved-v2",
+    "package_path": "creatures/04-crystal-turtle"
+  },
+  {
+    "creature": "05-flower-spirit",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/05-flower-spirit/gold-centers",
+    "package_path": "creatures/05-flower-spirit"
+  },
+  {
+    "creature": "06-mimic-puppy",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/06-mimic-puppy/gold-silver-v2",
+    "package_path": "creatures/06-mimic-puppy"
+  },
+  {
+    "creature": "07-floral-wolf",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/07-floral-wolf/local-fixes-02-04-05",
+    "package_path": "creatures/07-floral-wolf"
+  },
+  {
+    "creature": "08-hollow-knight",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/08-hollow-knight/cloth-color-variants",
+    "package_path": "creatures/08-hollow-knight"
+  },
+  {
+    "creature": "09-scorpion",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/09-scorpion/sage-completed",
+    "package_path": "creatures/09-scorpion"
+  },
+  {
+    "creature": "10-flame-spirit",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/10-flame-spirit/corrected",
+    "package_path": "creatures/10-flame-spirit"
+  },
+  {
+    "creature": "11-ruin-golem",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/11-ruin-golem/crystal-variants",
+    "package_path": "creatures/11-ruin-golem"
+  },
+  {
+    "creature": "12-crystal-boar",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/12-crystal-boar/leaf-accents-final-v2",
+    "package_path": "creatures/12-crystal-boar"
+  },
+  {
+    "creature": "13-griffin",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/13-griffin/no-crystals/wings-only",
+    "package_path": "creatures/13-griffin"
+  },
+  {
+    "creature": "14-waterfall-golem",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/14-waterfall-golem/eye-variants",
+    "package_path": "creatures/14-waterfall-golem"
+  },
+  {
+    "creature": "15-antler-stag",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/15-antler-stag/silver-09-light-green",
+    "package_path": "creatures/15-antler-stag"
+  },
+  {
+    "creature": "16-crystal-golem",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/16-crystal-golem/crystal-eye-variants",
+    "package_path": "creatures/16-crystal-golem"
+  },
+  {
+    "creature": "17-antler-dragon",
+    "selected_source": "/Users/yore/Documents/side_project/kuso_game/souls-in-abyss/art-reference/redesign/creature-color-series-2026-11-13/per-creature-review/17-antler-dragon/clean-antlers-light-outlines-v2.png",
+    "package_path": "creatures/17-antler-dragon"
+  }
+]

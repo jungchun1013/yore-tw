@@ -20,6 +20,7 @@ renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
+renderer.info.autoReset = false;
 const pipe = new PixelPipeline(renderer);
 
 const scene = new THREE.Scene();
@@ -105,6 +106,17 @@ function steer(): THREE.Vector3 {
 
 /* ------------------------------------------------------------------ HUD */
 
+/**
+ * Render resolution. Retina (2 device pixels per CSS pixel) quadruples the fill
+ * work; a GPU that cannot keep up gets 1:1 instead, decided once from the first
+ * seconds of frames and never raised again (no flicker between the two). `?dpr=1`
+ * or `?dpr=2` forces it. Only whole ratios keep the Bayer cells square.
+ */
+let dprCap = Math.min(Math.round(devicePixelRatio || 1), 2);
+const dprParam = Number(new URLSearchParams(location.search).get('dpr'));
+if (dprParam === 1 || dprParam === 2) dprCap = dprParam;
+let governor = !(dprParam === 1 || dprParam === 2);
+
 const PX = [3, 4, 2, 1];
 const hud = new Hud(document.getElementById('hud')!, {
   toggleView: () => (rig.zoomGoal = rig.zoomGoal > 0.5 ? 0 : 0.85),
@@ -130,9 +142,19 @@ const hud = new Hud(document.getElementById('hud')!, {
   interact,
 });
 function resize() {
-  pipe.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2));
+  pipe.resize(innerWidth, innerHeight, Math.min(Math.round(devicePixelRatio || 1), dprCap));
   camera.aspect = pipe.lowW / pipe.lowH;
   camera.updateProjectionMatrix();
+}
+function govern() {
+  if (!governor || dprCap <= 1 || frames < 80 || frames % 20 !== 0) return;
+  // Median of the recent frames: shader compiles and tab switches spike the mean.
+  const s = frameMs.filter((v) => v > 0).sort((a, b) => a - b);
+  if (s[s.length >> 1] > 26) {
+    dprCap = 1;
+    governor = false;
+    resize();
+  }
 }
 scenes.onArrive = (realm) => {
   goal = null;
@@ -152,6 +174,7 @@ let portraitView = false;
 let inspectName: string | null = null;
 let inspectOrbit: [number, number, number] | null = null;
 let inspectTarget: [number, number, number] | null = null;
+let frozen: number | null = null;
 
 function screenOf(p: THREE.Vector3) {
   tmp.copy(p).project(camera);
@@ -160,8 +183,11 @@ function screenOf(p: THREE.Vector3) {
 }
 
 function frame() {
-  const dt = Math.min(clock.getDelta(), 1 / 20);
-  const t = clock.elapsedTime;
+  const rawDt = clock.getDelta();
+  // Review hook: a frozen clock makes screenshots repeatable (clouds, koi, drift all stop).
+  const dt = frozen === null ? Math.min(rawDt, 1 / 20) : 0;
+  const t = frozen ?? clock.elapsedTime;
+  renderer.info.reset(); // counts accumulate over every pass of this frame (autoReset is off)
   shared.uTime.value = t;
   const realm = scenes.realm!;
   const planet = realm.planet;
@@ -241,8 +267,12 @@ function frame() {
 
   pipe.render(scene, camera);
   frames++;
+  frameMs[frames % frameMs.length] = rawDt * 1000;
+  govern();
   requestAnimationFrame(frame);
 }
+/** Rolling frame times (ms) for the stats hook and the performance governor. */
+const frameMs = new Array<number>(120).fill(0);
 requestAnimationFrame(frame);
 
 /* ------------------------------------------------------------------ test hooks */
@@ -270,10 +300,23 @@ declare global {
       grassDither: (mode: number) => void;
       bounds: (name: string) => number[] | null;
       surfaceDetails: (mode: number) => void;
+      stats: () => { ms: number; p90: number; calls: number; triangles: number; dpr: number; w: number; h: number };
+      dpr: (cap: number) => void;
+      msaa: (samples: number) => void;
+      freeze: (t: number | null) => void;
     };
   }
 }
 window.__pw = {
+  dpr: (cap) => { dprCap = cap; governor = false; resize(); },
+  msaa: (samples) => pipe.setSamples(samples),
+  freeze: (t) => { frozen = t; },
+  stats: () => {
+    const s = [...frameMs].filter((v) => v > 0).sort((a, b) => a - b);
+    const ms = s.reduce((a, b) => a + b, 0) / Math.max(1, s.length);
+    const u = pipe.composite.uniforms.uScreen.value as THREE.Vector2;
+    return { ms, p90: s[Math.floor(s.length * 0.9)] ?? 0, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr: renderer.getPixelRatio(), w: u.x, h: u.y };
+  },
   surfaceDetails: (mode) => { shared.uSurfaceDetails.value = mode; },
   px: (size) => { pipe.pxSize = size; resize(); },
   quant: (levels) => { pipe.quant = levels; },

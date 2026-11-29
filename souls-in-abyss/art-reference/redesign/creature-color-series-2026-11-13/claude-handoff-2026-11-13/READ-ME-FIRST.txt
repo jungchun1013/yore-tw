@@ -1,0 +1,22 @@
+Souls in Abyss — creature art handoff — 2026-11-13
+
+START HERE
+blue-series-final/all-blue-creatures.png = latest 17-creature blue overview.
+blue-series-final/ = 17 individual blue images, plus source manifest.
+creatures/ = selected latest review versions for all 17 creatures.
+selected-sources.json = provenance for every selected version.
+
+IMPORTANT
+- Use these selected outputs, not older trial files already in codex-art.
+- Blue ruin golem (11) is horizontally flipped. Its eye positions were restored; DO NOT apply the rejected -3 px eye shift.
+- Other-color ruin golem sheets retain their source orientation; apply horizontal flip when preparing enemies.
+- Default enemy direction is left. Existing frontal designs were retained and have not been redrawn into left-facing poses.
+- Sprout and flower-spirit folders each contain six reviewed color variants; do not claim ten are complete.
+- Griffin, stag, and dragon latest full-color assets are sheets. Their individual blue images have been cropped into blue-series-final. Do not substitute older individual sprites for these sheets.
+- These are review images on opaque backgrounds, with differing dimensions. They are not finalized transparent, grid-aligned game sprite atlases.
+- Some geometry/outline revisions used image generation. Pixel-exact preservation is only verified where a specific mask verification file says so.
+- historical-palette-manifest.json is included for palette anchors ONLY. Its old prompts/statuses are historical, not current final dye rules.
+- Waterfall golem intentionally has only gold-eye and blue-eye variants.
+- Spirit names such as 木靈、水靈、火靈、玉靈、土靈、石靈、闇靈、光靈 are candidates; full mapping is not finalized.
+
+Current selected visuals take precedence over earlier audit documents and trial versions.

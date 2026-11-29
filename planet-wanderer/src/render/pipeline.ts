@@ -18,6 +18,9 @@ export class PixelPipeline {
   outline: OutlineMode = 'tint';
   lowW = 1;
   lowH = 1;
+  /** Shadow map refresh interval in frames. */
+  shadowEvery = 2;
+  private frameNo = 0;
   /** Pixel style: the scene again at screen ÷ pxSize, nearest-filtered, for the colour blocks. */
   private pixelRT: THREE.WebGLRenderTarget;
   private softRT: THREE.WebGLRenderTarget;
@@ -143,7 +146,8 @@ export class PixelPipeline {
       // Colour blocks: one block = pxSize CSS pixels, so the look is the same on Retina.
       this.lowW = Math.max(1, Math.ceil(cssW / this.pxSize));
       this.lowH = Math.max(1, Math.ceil(cssH / this.pxSize));
-      this.pixelRT.setSize(this.lowW, this.lowH);
+      if (this.pxSize > 1) this.pixelRT.setSize(this.lowW, this.lowH);
+      else this.pixelRT.setSize(1, 1); // unused at ×1 (see render)
     } else {
       this.lowW = devW;
       this.lowH = devH;
@@ -160,6 +164,12 @@ export class PixelPipeline {
     shared.uPixelSize.value = this.style === 'pixel' ? this.pxSize * dpr : dpr;
     u.uLowRes.value.set(this.lowW, this.lowH);
     shared.uStyle.value = this.style === 'sky' ? 2 : this.style === 'soft' ? 1 : 0;
+  }
+
+  /** MSAA sample count of the full-resolution pass (4 by default; 0 = off). */
+  setSamples(n: number) {
+    this.softRT.samples = n;
+    this.softRT.dispose(); // recreated with the new sample count on the next frame
   }
 
   /** Switch look; main re-runs its own resize afterwards so the camera aspect matches. */
@@ -206,9 +216,14 @@ export class PixelPipeline {
     u.uOutline.value = { none: 0, tint: 1, dark: 2 }[this.outline];
     u.uQuant.value = this.style === 'pixel' ? this.quant : 0;
     r.setClearColor(0x000000, 0);
-    r.shadowMap.needsUpdate = true;
+    // The shadow map is a full extra pass over the scene; refreshing it every other
+    // frame is invisible (the light only turns with the camera) and saves a third of
+    // the geometry work.
+    r.shadowMap.needsUpdate = this.frameNo++ % this.shadowEvery === 0;
 
-    if (this.style === 'pixel') {
+    if (this.style === 'pixel' && this.pxSize > 1) {
+      // The low-res colour pass only exists for block sizes above one pixel; at ×1
+      // the composite never reads it, so the whole scene pass would be wasted.
       r.setRenderTarget(this.pixelRT);
       r.clear();
       r.render(scene, camera);
@@ -307,15 +322,20 @@ void main() {
   vec4 c = texture2D(tColor, s);
   vec3 col;
 
-  vec3 skyC = sky(s, lp);
-  if (uSoft > 0.5) {
-    float d = (length(gl_FragCoord.xy - uPlanet.xy) - uPlanet.z) / max(uPlanet.z, 1.0);
-    skyC = mix(skyC, uHalo, exp(-max(d, 0.0) * 7.0) * 0.55);
-  } else {
-    // Atmosphere: stepped rings around the planet's silhouette, on the pixel grid.
-    float d = (length((lp + 0.5) * uPx - uPlanet.xy) - uPlanet.z) / max(uPlanet.z, 1.0);
-    float h = exp(-max(d, 0.0) * 9.0) + (bayer4(lp) - 0.5) * 0.07;
-    skyC = mix(skyC, uHalo, floor(clamp(h, 0.0, 1.0) * 3.0) / 3.0 * 0.55);
+  // The sky (three noise octaves per pixel) is only computed where it can show:
+  // close up the ground covers most of the frame and those pixels skip it.
+  vec3 skyC = vec3(0.0);
+  if (c.a < 0.999) {
+    skyC = sky(s, lp);
+    if (uSoft > 0.5) {
+      float d = (length(gl_FragCoord.xy - uPlanet.xy) - uPlanet.z) / max(uPlanet.z, 1.0);
+      skyC = mix(skyC, uHalo, exp(-max(d, 0.0) * 7.0) * 0.55);
+    } else {
+      // Atmosphere: stepped rings around the planet's silhouette, on the pixel grid.
+      float d = (length((lp + 0.5) * uPx - uPlanet.xy) - uPlanet.z) / max(uPlanet.z, 1.0);
+      float h = exp(-max(d, 0.0) * 9.0) + (bayer4(lp) - 0.5) * 0.07;
+      skyC = mix(skyC, uHalo, floor(clamp(h, 0.0, 1.0) * 3.0) / 3.0 * 0.55);
+    }
   }
 
   vec3 obj = c.a > 0.0 ? c.rgb / c.a : vec3(0.0);
