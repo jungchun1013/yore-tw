@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<!-- Google tag (gtm) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T59Q3ZDN"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtractive Prompt Blocks | yore game studio</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2972514108022599" crossorigin="anonymous"></script>
+<meta name="yore-ad-slot" content="" />
+<meta name="description" lang="zh" content="減法美學的 prompt 積木。分割方式、三十種抽象風格、配色、留白、材質、文字與禁用項，點選拼成一段生圖 prompt。" />
+<meta name="description" lang="en" content="Prompt building blocks for a subtractive aesthetic: split layouts, thirty abstract styles, palettes, negative space, textures, type and exclusions. Tap cards to assemble an image prompt." />
+<meta property="og:title" content="Subtractive Prompt Blocks | yore game studio" />
+<meta property="og:description" lang="zh" content="減法美學的 prompt 積木。分割方式、三十種抽象風格、配色、留白、材質、文字與禁用項，點選拼成一段生圖 prompt。" />
+<meta property="og:description" lang="en" content="Prompt building blocks for a subtractive aesthetic: split layouts, thirty abstract styles, palettes, negative space, textures, type and exclusions. Tap cards to assemble an image prompt." />
+<meta property="og:image" content="https://yore-tw.com/subtractive-prompts/assets/previews/C01.webp" />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<script src="assets/_shared.js"></script>
+<script id="preview-manifest" src="assets/previews/manifest.js"></script>
+<style>
+/* Layout idea: Swiss grid, flush left, one hairline rule system; cards left, composition column right (stacks on phone). */
+:root{
+  color-scheme:light; --paper:#FAF6EA; --surface:#DEDCD6; --sel:#CBD8B9; --ink:#3B3B38; --muted:#86847D; --line:#C9C6BD;
+  --accent:#CBD8B9; --accent-ink:#2F332D; --r:12px; --r-s:10px;
+  --c-a:#5F7A8C; --c-b:#9A7B5C; --c-c:#5E8068; --c-d:#B26F62; --c-e:#B0974F; --c-f:#7D6B8E; --c-g:#4F8284; --c-h:#9C5148; --c-u:#6E6C66;
+  --font:"Helvetica Neue",Helvetica,"PingFang TC","Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background-color:var(--paper);color:var(--ink);font-family:var(--font);font-size:17.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px 120px}
+header{padding:56px 0 40px;border-bottom:1px solid var(--ink);display:grid;gap:12px}
+.eyebrow{font-size:14.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+h1{font-size:clamp(35px,7vw,69px);line-height:1.02;max-width:14em;margin:0;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+header p{margin:0;max-width:34em;color:var(--muted)}
+.layout{padding-top:32px}
+.filters{display:flex;flex-wrap:wrap;gap:6px 18px;padding-bottom:24px}
+.chip{background:none;border:0;padding:4px 0;cursor:pointer;color:var(--muted);border-bottom:1px solid transparent;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{color:var(--ink);border-bottom:2px solid var(--accent)}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;background:var(--c-u)}
+.group{padding:8px 0 40px}
+.group h2{font-size:18.5px;font-weight:700;letter-spacing:.08em;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.group .note{color:var(--muted);font-size:15.5px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}
+.card{background:var(--surface);color:var(--ink);border-radius:var(--r);aspect-ratio:176/250;display:flex;flex-direction:column;min-width:0;overflow:hidden;cursor:pointer;position:relative;transition:background .15s,color .15s;-webkit-tap-highlight-color:transparent}
+.card:hover{background:color-mix(in srgb,var(--surface) 88%,var(--ink))}
+.card.on,.card.on:hover{background:var(--sel);color:var(--accent-ink)}
+.ph{flex:none;aspect-ratio:4/3;margin:6px 6px 0;border-radius:calc(var(--r) - 6px);background:color-mix(in srgb,var(--paper) 78%,#fff);position:relative}
+.ph .example{position:absolute;inset:26px 0 0;width:100%;height:calc(100% - 26px);object-fit:contain;border-radius:0 0 6px 6px}
+.card.on .ph{background:color-mix(in srgb,var(--sel) 45%,#fff)}
+.ph .id{position:absolute;left:8px;top:6px;font-size:12.5px;letter-spacing:.1em;font-variant-numeric:tabular-nums;color:var(--muted);display:flex;align-items:center;gap:6px}
+.ph .n{position:absolute;right:8px;top:6px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ph .cap{position:absolute;left:8px;bottom:6px;font-size:12.5px;letter-spacing:.14em;color:var(--line)}
+.sws{position:absolute;left:0;right:0;bottom:0;top:26px;display:flex;border-radius:0 0 calc(var(--r) - 6px) calc(var(--r) - 6px);overflow:hidden}
+.sws i{flex:1}
+.card.on .ph .cap{color:color-mix(in srgb,var(--sel) 70%,var(--ink))}
+.body{flex:1;min-height:0;padding:8px 12px 10px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.card h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:18.5px;margin:0;font-weight:700;line-height:1.3;flex:none}
+.prev{font-size:14px;color:var(--muted);margin:0;line-height:1.5;flex:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card.on .prev{color:color-mix(in srgb,var(--accent-ink) 78%,var(--sel))}
+.del{position:absolute;right:8px;bottom:6px;background:var(--surface);color:var(--ink);border:0;border-radius:999px;padding:2px 10px;font-size:13.5px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+.dock{position:fixed;right:24px;bottom:0;width:400px;max-width:calc(100vw - 32px);max-height:min(82vh,760px);display:flex;flex-direction:column;background:var(--paper);border-radius:var(--r) var(--r) 0 0;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(60,58,50,.18);z-index:10;overflow:hidden}
+.dock-h{display:flex;align-items:center;gap:10px;width:100%;border:0;background:var(--accent);color:var(--accent-ink);padding:12px 16px;cursor:pointer;font-weight:700;font-size:16px;text-align:left}
+.dock-h small{font-weight:400;font-variant-numeric:tabular-nums;margin-left:auto;font-size:14px}
+.chev{width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);flex:none}
+.dock.shut .chev{transform:rotate(-135deg) translate(-2px,-2px)}
+.dock-b{padding:16px;display:grid;gap:14px;overflow:auto}
+.dock.shut .dock-b{display:none}
+label{font-size:14.5px;color:var(--muted);display:block;margin-bottom:4px}
+input[type=text],textarea,select{width:100%;background:color-mix(in srgb,var(--paper) 70%,#fff);border:1px solid transparent;padding:10px 12px;border-radius:var(--r-s)}
+textarea{min-height:200px;resize:vertical;line-height:1.65;font-size:16px;border:1px solid transparent}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--ink);background:transparent;padding:9px 18px;cursor:pointer;border-radius:999px;text-decoration:none;display:inline-block}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.out{border-top:1px solid var(--ink);padding-top:14px;display:grid;gap:10px}
+.out h3{margin:0;font-size:22.5px}
+.out pre{white-space:pre-wrap;word-break:break-word;margin:0;font-family:var(--font);font-size:15.5px;background:color-mix(in srgb,var(--paper) 70%,#fff);padding:14px;max-height:260px;overflow:auto;border-radius:var(--r-s)}
+.hint{font-size:14.5px;color:var(--muted);margin:0}
+.saved{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+.saved li{display:flex;justify-content:space-between;gap:10px;font-size:15.5px}
+.saved ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.saved button{background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+.newblock{display:grid;gap:10px;max-width:520px}
+.newblock textarea{min-height:90px}
+a{color:var(--ink)}
+@media (max-width:900px){
+  .dock{right:0;left:0;width:auto;max-width:none;max-height:78vh}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .card h3{font-size:17.5px}
+  .prev{-webkit-line-clamp:1;font-size:13px}
+  .ph .n{display:none}
+  .body{padding:6px 9px 8px}
+  header{padding:36px 0 28px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="eyebrow" href="https://yore-tw.com/" style="text-decoration:none">yore.tw</a>
+    <h1>Subtractive Aesthetic Prompt Building Block</h1>
+    <p lang="zh">每張卡片是一段 prompt。點選卡片，文字加入右下角的組合視窗；再點一次移除。拼好後命名、生成、複製，貼到 ChatGPT 生圖。規則整理在<a href="subtractive-aesthetic.md">減法設計美感</a>一文。</p><p lang="en">Each card is one piece of a prompt, written in Chinese for image models. Tap a card to add its text to the composer at the bottom right, tap again to remove it. Name the set, generate, copy, and paste it into ChatGPT. The rules behind the cards are in <a href="subtractive-aesthetic.md">the subtractive aesthetic guide</a> (Chinese).</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="filters" id="filters" role="group" aria-label="分類篩選"></div>
+      <div id="groups"></div>
+
+      <section class="group">
+        <h2><span class="sw" style="background:var(--c-u)"></span>自訂積木</h2>
+        <p class="note">新增自己的 prompt 片段，只存在這台裝置的瀏覽器裡。</p>
+        <form class="newblock" id="newblock">
+          <div><label for="nb-title">名稱</label><input type="text" id="nb-title" required maxlength="40"></div>
+          <div><label for="nb-text">Prompt</label><textarea id="nb-text" required></textarea></div>
+          <div class="actions"><button class="btn" type="submit">加入積木</button></div>
+        </form>
+      </section>
+    </main>
+
+    <aside id="compose" class="dock" aria-label="組合">
+      <button class="dock-h" id="dock-h" type="button" aria-expanded="true" aria-controls="dock-b"><span>組合</span><small id="count">0 塊 · 0 字</small><span class="chev" aria-hidden="true"></span></button>
+      <div class="dock-b" id="dock-b">
+      <div><label for="name">組合名稱</label><input type="text" id="name" placeholder="例如：京都清水寺 · 點狀插畫" maxlength="60"></div>
+      <div><label for="box">Prompt（可直接修改）</label><textarea id="box" spellcheck="false"></textarea></div>
+      <div class="actions">
+        <button class="btn pri" id="gen" type="button">生成</button>
+        <button class="btn" id="clear" type="button">清空</button>
+      </div>
+      <p class="hint" id="msg" role="status"></p>
+      <div class="out" id="out" hidden>
+        <h3 id="out-name"></h3>
+        <pre id="out-text"></pre>
+        <div class="actions">
+          <button class="btn pri" id="copy" type="button">複製 prompt</button>
+          <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">開啟 ChatGPT</a>
+        </div>
+      </div>
+      <div class="saved" id="saved" hidden>
+        <label>已命名的組合</label>
+        <ul id="saved-list"></ul>
+      </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const CATS = [
+  {k:"a",name:"分割方式",note:"決定畫面如何分成上圖與下圖。通常只選一種。"},
+  {k:"b",name:"上圖：攝影風格",note:"上半部的照片如何處理。不分割時略過。"},
+  {k:"c",name:"下圖：抽象風格",note:"三十個風格預設，可依原照主體套用。通常只選一種。"},
+  {k:"d",name:"配色",note:"前四張是取色規則，其後是十五組依風格命名的完整色板。"},
+  {k:"e",name:"留白與構圖",note:"主體占比與位置。"},
+  {k:"f",name:"材質",note:"印刷與手工的不完美。"},
+  {k:"g",name:"文字",note:"文字在畫面中的角色。"},
+  {k:"h",name:"禁用",note:"明列要避免的東西。"}
+];
+const B = (c,t,p)=>({c,t,p});
+const BLOCKS = [
+B("a","上下各半 · 直接銜接","3:4 直式構圖，畫面沿水平方向分為上下兩部分，各占 50%，高度完全相等；兩部分以水平邊界直接銜接，無間隙、外框或疊壓。每張照片獨立成圖，不混合不同照片。上下各是一幅可獨立辨讀的畫面，沿用同一參考照片中的主體。若只指定版型，上半呈現原景、下半呈現該主體的近景。"),
+B("a","上下各半 · 乾淨水平直線","3:4 直式構圖，上下各占一半，以一條乾淨的水平直線分割，兩部分不融合。每張照片獨立成圖。上下兩幅取自同一張參考照，同一主體出現兩次。若只指定版型，上半呈現原景、下半呈現其近景，兩幅沿水平中線清楚切換。"),
+B("a","上下各半 · 純白細線","3:4 直式構圖，上下各占 50%，中間設一條純白色細分割線。每張照片獨立成圖。"),
+B("a","不分割","3:4 直式構圖，單一畫面，不做上下分割。"),
+
+B("b","保留原照 · 輕微調色","上半部分：滿版保留原始照片，維持主體身分、輪廓、結構、姿態、比例、真實材質、自然光影與原有色彩；只做極輕的攝影調色，呈現藝術雜誌與展覽攝影質感。可自然延展天空、地面或背景以適配畫幅，不拉伸、扭曲或改變主體。沒有任何文字。"),
+B("b","原樣呈現 · 不做改動","上半部分：使用者上傳的參考圖原樣呈現，不做任何改動，沒有任何文字。"),
+B("b","新生成 · 旅行攝影","上半部分：高清擬真攝影，專業旅行攝影風格，真實自然的光影、細膩的環境質感、豐富的空間層次，主體突出。沒有任何文字。"),
+B("b","新生成 · 微距攝影","上半部分：可信的微距攝影，真實自然光與合理的主體結構，背景柔和失焦。沒有任何文字。將鏡頭靠近主體的一個細部，放大到足以看清其表面結構，使該細部成為畫面主角。"),
+
+B("c","抽象視覺標識","下半部分：抓住主體最有辨識度的兩到三個特徵，以少量幾何模組、線條、切割、重疊和負空間壓縮表達，不複刻完整物象。獨立平塗印色與克制疊印，極微弱孔版顆粒與局部印刷錯位。僅在有結構意義時加入圓弧軌跡、局部構造網格、細線、節點。"),
+B("c","極簡幾何海報","下半部分：包浩斯、瑞士實驗平面設計與 Risograph 氣質的極簡幾何海報。核心幾何組合約占常規尺度的 30%，內部保有大中小層級。只用圓、半圓、圓環、弧、扇形、橢圓、三角、楔形、彎月、開放輪廓、細線、虛線與節點，不出現矩形與直角框架。以同色系明度變化建立層次。"),
+B("c","極簡版畫與動態場","下半部分：主體壓縮為小尺度的視覺錨點，置於廣闊負空間。把原照的動作、方向與光影轉為圍繞主體的動態場，只選一種運動邏輯（下降、上升、定向流動、自核心擴散或漣漪），以細線、破碎軌跡、半色調點與粒子密度表達，核心密集、邊緣稀疏並消失於留白。"),
+B("c","像素消隱景觀","下半部分：把場景提煉為規則小方塊構成的像素景觀，總量不超過 500 個。核心區域密集，邊緣逐步散開、缺失、漂浮。方塊大小統一、邊緣清晰，避免碎小雜訊與廉價馬賽克感。下方為均勻的象牙色面板。"),
+B("c","孟菲斯平面插畫","下半部分：同一主體的孟菲斯極簡平面插畫。用大塊圓、半圓與短線重排，乾淨幾何輪廓，磨砂微粒，背景通透，少量平面裝飾圖形；遠離立體渲染與濃重陰影。"),
+B("c","抽象幾何展覽海報","下半部分：保持同一主體的姿勢與朝向，轉為展示用的現代抽象幾何海報。保留主體可辨識的輪廓，用幾個大圓、弧線、半透明色形與少量細墨線重組背景；低反差復古紙紋，大塊留白。"),
+B("c","半透明幾何玻璃","下半部分：主體由多片半透明磨砂彩色玻璃層疊構成，每片有柔和的邊緣羽化與輕微顆粒，片與片之間有纖細的淺色分隔線，色彩在玻璃片內部自然流動漸變。周圍散布 2 至 4 個大小不一的半透明圓形作為光斑。"),
+B("c","柔焦螢光顆粒符號","下半部分：低對比冷紫底的柔焦符號插畫。以少量獨立、圓鈍、比例略顯幼態的簡化形體概括內容，只保留平滑外輪廓、基礎姿態與極少數深色識別標記；刪除寫實體積、毛髮、紋理、反光、高光、投影與背景細節。邊緣柔化擴散、輕微失焦，表面有細密低對比的亮點顆粒。"),
+B("c","復古手工郵票","下半部分：把場景重新設計成一枚小尺寸的收藏級郵票，放在大面積暖色紙張上，是唯一的視覺焦點，可置中、輕微偏移或局部超出邊緣。手繪線條、彩色鉛筆、蠟筆筆觸、壓克力色塊，顏料輕微溢出輪廓。"),
+B("c","立體多層剪紙","下半部分：將同一場景重新詮釋為立體多層剪紙，與原照同構圖、同透視、同景物分布。按前景、中景、遠景逐層裁切疊放；每層紙片有可見厚度、纖維紋理與輕微手工瑕疵，層間保留細微間距，產生柔和的接觸陰影與投射陰影。"),
+B("c","極簡紙雕拼貼","下半部分：將原圖重新設計成極簡紙雕拼貼插畫，保持主體、動作與場景構圖一致。層疊剪紙質感、輕微紙張紋理與柔和陰影，留白充足，不要過度卡通化。"),
+B("c","內凹開窗紙雕","下半部分：整片景觀凹陷嵌入暖象牙白紙底的不同層次內部，外輪廓為不規則有機曲線，無矩形邊框；邊緣帶有紙張厚度與柔和內陰影。依正負形、前後遮擋與四周大面積留白建立層級。啞光卡紙，利落裁切，漫射自然光。"),
+B("c","照片分層解構","下半部分：把原圖的核心主體拆解成多個不同大小與層次的立體幾何元素（圓形、曲面、薄片、層疊紙片），呈現懸浮、錯落、逐層展開的空間效果。真實立體投影，現代藝術裝置感。"),
+B("c","網版印刷裝飾海報（加法對照）","不對稱拼貼構圖的復古網版印刷海報：插畫為主體，左上角嵌入約占寬度 20% 的原始照片，形成媒介對比。啞光色塊，纖細略帶手繪感的輪廓線，加入幾何色塊、植物脈絡、復古格紋、放射線與細密點狀圖案。"),
+B("c","柔和漸變風景海報","下半部分：保留原場景的核心建築、地形、主體輪廓與空間關係，以柔和漸層、幾何化造型、流動曲線、半透明疊色、精緻輪廓線與光影倒影重新設計，明亮、通透、優雅。"),
+B("c","中古風手繪旅行插畫","下半部分：寬幅手繪風景插圖，融合二十世紀中期旅行海報美學與當代地域性插畫。主體略偏離中心作為視覺錨點，保留最具辨識度的輪廓與結構，以簡化形體、流暢筆觸與抽象色塊暗示，不刻畫每個細節。原照若有人物，簡化為小剪影，加入一個極簡的小型環境元素，不新增與參考圖無關的主體。"),
+B("c","實景轉立體紙雕","把整張參考照片重構為由彩色卡紙裁切、疊合後實際拍攝的立體紙雕。保留原照構圖、主體結構與位置，把輪廓簡化為乾淨俐落的幾何紙塊。依照片原有的遮擋順序組織遠景、中景與近景，各層紙邊和窄接觸陰影清楚可見。"),
+B("c","極簡手工層疊剪紙海報","下半部分：提取最具辨識度的主題、輪廓、姿勢與敘事關係，重構為極簡手工層疊剪紙。以一個核心主題作為視覺錨點，透過折疊、切割、疊加與遮罩重新詮釋其關鍵輪廓、比例與結構，不機械地複製細節；再挑幾個環境關係轉為前景、中景、背景紙層。"),
+B("c","剪紙海報 · 編輯微排版","下半部分：極簡手工層疊剪紙，並建立完整的編輯微排版系統。主標題負責認同與情感，可適度轉為剪紙或折紙字體；小文字負責秩序、節奏與精緻，維持纖細克制的現代編輯排版。以大小對比與方向轉換形成閱讀路徑。"),
+B("c","粗糲剪紙感點狀編輯插畫","下半部分：重構為粗糲剪紙感的點狀編輯插畫。不完整轉繪或縮小複刻，只保留少數核心視覺記憶點，以不規則幾何塊面、粗糙剪紙硬邊與少量疊壓重新概括。保留手工誤差與稜面感，不追求圓潤、精確透視或寫實體積；只做足夠識別主體的選擇性明暗。"),
+B("c","極簡手繪紙本封面插圖","下半部分：提取最易辨識的視覺元素，重新詮釋為極簡的手繪紙本封面插圖。保留最易辨識的主體、基本輪廓與比例、關鍵姿勢與核心敘事關係，只保留立即辨識所需的視覺資訊。細膩略帶瑕疵的手繪線條，少量清晰的壓克力風格平面色塊，僅用少數線條暗示周圍環境。"),
+B("c","旅行扁平向量插畫","以原照中可辨識的景物製作旅行插畫。用當代編輯式扁平向量、乾淨幾何形、準確而簡化的輪廓與柔和曲線組織畫面。依照片中的主次安排一個短標題與少量手寫標籤、導引線，地名只用能確認的資訊。"),
+B("c","極簡等距微縮模型","下半部分：重構為精緻的極簡等距視角插畫，如一件陳列在紙面上的微縮立體模型或建築沙盤。以概括體塊、清晰邊緣、簡潔層級重新表達主體。主體像被切割並安放在一小塊紙面或微型基座上，以體量對比、邊緣裁切、輕微投影與少量微小細節建立尺度感；輔助元素極少，不得形成第二視覺中心。"),
+B("c","幾何水彩手帳","提取原照中最有辨識度的建築、自然景觀、主體輪廓、空間透視與色彩關係，重新演繹為半抽象幾何水彩插畫。不要把照片完整臨摹成水彩畫，而是以大小不一的半透明矩形色塊、縱橫交錯的顏料筆觸、自由暈染、細密鋼筆線稿與局部顏料飛濺重新組織場景。視覺中心保留相對清晰的主體結構，周圍景物逐漸解構為幾何色塊、抽象線條與自然擴散的水彩痕跡。左下角放三個取自原照的不規則水彩色樣與一句英文手寫標題，右下角加 2 至 3 條極細的淺灰橫線。避免機械方格、馬賽克效果與雜亂的顏料飛濺。"),
+B("c","立體紙雕雜誌海報","把照片裡最有辨識度的主體、輪廓、動作與空間關係提取出來，用大塊面與清晰層次重新構成一幅精細的多層紙雕，組織為背景、主體、前景等 4 至 7 層。建築保留標誌性屋頂、層數、比例與結構；人物面部簡化為無五官的紙片輪廓；植物概括為弧形葉片與枝條。細膩啞光染色卡紙，輪廓像刀模精細裁切，每層有薄而可辨的厚度與窄而柔和的接觸陰影，統一從左上方柔和照明。主標題為 2 至 4 個英文單詞的高對比襯線體，搭配一句小號副標與少量主題標籤；地點只用已確認的資訊，不編造座標與地名。避免手撕碎紙、粗版漏印、過度做舊與誇張厚度。"),
+B("c","厚塗微縮裝置","把原照重構為暖白紋理紙上的厚塗微縮裝置。選一個最有辨識度的形體作為入口，約占裝置三分之一；從它的邊緣延展出取自原照的微縮形態，占裝置過半。沿原有動線拖出一抹從照片取色的油彩，有凸起刀脊、厚薄變化與薄處露紙。裝置略偏上，四周留白，無文字、無邊框。"),
+B("c","刮刀厚塗浮雕","以帶纖維的白紙為底，用真實油畫刮刀將原照的主要形體轉成厚塗浮雕。跟隨照片的主方向，由寬刀堆起凸面和明暗稜線，平緩區域用平滑薄塗，近處清晰，遠處輕淡。色彩取自原照；外緣化成斷續刮痕與拖筆，露出底紙。斜上方觀看，柔和側光，四周大面積留白，無字、無邊框。"),
+B("c","開口紙本浮雕","用厚象牙白紋理紙重構原照。沿主體的識別輪廓開出一道切口，將厚紙向外捲起，露出帶毛邊與刮刀紋理的弧面。從內側延伸出取自照片的微縮形體，和外側紙面銜接。色彩、遮擋與視線方向依原照，柔和側上光照出內外兩層深度，大面積留白，無文字、無邊框。"),
+B("c","寫實輪廓置換","以寫實攝影呈現局部輪廓置換。從原照選一個輪廓清楚的主體，再取照片中另一種可辨識的紋理或光影，沿主體構造取代局部表面。置換只發生在該輪廓之內，與原有遮擋、方向和光源精確銜接；邊界以外維持原照的空間與光線。保留攝影的細節與曝光，避免插畫感與過度 HDR。"),
+B("c","元素共生（抽象模板）","請先分析我上傳的照片，辨識畫面中實際存在的【元素類別】，不得預設使用【常見模板】。以原圖中最具辨識度的【元素】作為主要藝術元素，嚴格參考其真實的【形態特徵】；不引入原圖沒有的【元素】。在保留其形態邏輯的前提下進行放大、繁衍、重組與空間延伸，讓它與原照的【主體】穿插、纏繞、交織，形成不可分割的結構。核心區域繁複密集，外圍逐漸輕盈稀疏並消散。禁止固定配色模板，提取原照最具代表性的 2 至 4 色為主色系。整體組織為不規則的懸浮式景觀，沿對角線或自然生長方向展開，保留約 40% 至 55% 的乾淨留白。"),
+
+B("d","從原照取色 · 限色","配色完全從原照提取，優先保留最具辨識度的顏色，歸納為數量有限的色板，最多 4 種協調主色；保留原圖的冷暖關係，不加入與原圖無關的固定色系。讓主體和背景本身都由這組有限色彩構成，一眼就能看出整張圖的限色效果。畫面僅呈現套色作品，省略色票、色碼及說明欄。"),
+B("d","嚴格三色 · 含黑","嚴格限制為 2 至 3 種顏色：一個從原照提取的鮮明主色、紙張色、極簡的黑。"),
+B("d","暖白紙底","背景為帶有細膩紋理的暖白、米白或象牙白紙面，大面積保持紙張原色。"),
+B("d","白紙加固有色","配色採用「大片白紙＋小面積真實固有色」：從原照提取有記憶點的固有色並適度提純提亮，多色可並存，以大片白色隔開。不要統一壓灰、莫蘭迪化或刻意降飽和；黑色僅少量用於文字或視覺錨點。"),
+
+B("e","主體 30% 至 45%","主體是唯一的視覺焦點，約占畫面 30% 至 45%，置中或輕微偏移，四周保留大面積留白，構圖平衡、空間通透。"),
+B("e","小型視覺島 15% 至 25%","構圖強調「極小圖形＋極大留白」：實體圖形僅占作品畫面約 15% 至 25%，主體與極少量輔助元素組成小型視覺島，可偏心、靠下、靠側、懸置或局部裁切，禁止均勻鋪滿。"),
+B("e","置中小圖 10% 至 20%","插圖主體小巧、置中，占畫面約 10% 至 20% 的空間，周圍留出大量負空間。"),
+B("e","留白 40% 至 50%","留白占作品畫面 40% 至 50%，邊距寬敞、有呼吸感，主體略微偏離中心。"),
+B("e","中心清晰 · 外圍解構","視覺中心保留相對清晰的主體結構，周圍景物逐漸解構為色塊、線條與自然擴散的痕跡，形成由具象到抽象的過渡，邊緣消融於留白。"),
+B("e","三層空間敘事","依原照安排清楚的三層空間：前景用一個主形體框住視野，中景沿照片原有的動線引導視線，遠景只保留一個可辨認的焦點。利用遮擋與比例交代遠近，輔助細節保持精簡。"),
+B("e","東方留白","溫潤的紙色背景，克制的東方留白：主體偏於一側，另一側與下方保留大片空白，景物邊緣與倒影逐漸淡入紙色。"),
+B("e","比例預算","從原照提煉主體與陪襯，把它們放入中央略偏上的微縮裝置，用三個可辨讀的大小層級分配面積。入口形體約占裝置 30–35%，從入口延伸的主形群約占 55–60%，承托其下的薄底座或筆觸約占 25–30%。三者可局部相疊，完整輪廓四周留有空間。以形體本身呈現比例，省略百分比文字、圖表與尺寸線。"),
+
+B("f","Risograph 顆粒與錯位","保留極輕的 Risograph 顆粒、紙纖維與局部印刷錯位，墨色邊緣略不完美；不添加厚重汙漬或統一做舊。"),
+B("f","啞光卡紙與接觸陰影","細膩啞光卡紙材質，可見的紙纖維，利落的裁切邊緣，柔和的接觸陰影，漫射自然光，突出紙層厚度與手工質感。"),
+B("f","水粉與乾筆刷","手繪水粉與粉彩的鬆散筆觸，帶乾筆刷、粉彩暈染、蠟筆邊緣、不均勻色塊與粗糙的手工邊緣，色塊之間可見縫隙。"),
+B("f","彩鉛顆粒與漏白","內部採用水粉、乾粉彩、彩鉛式顆粒鋪色，保留漏白、擦痕、不均勻顏料與紙張顆粒。"),
+B("f","精細墨線與扁平色面","使用精細墨線、扁平色面、輕微陰影與紙張顆粒表現結構與層次。"),
+B("f","刮刀厚塗","真實的油畫刮刀厚塗：顏料有厚薄變化、刮刀堆疊、凸起脊線、斷續筆鋒與毛刷邊緣，局部為透出紙紋的薄塗；柔和側光形成自然淺投影。油彩不鋪滿畫面，不形成雜亂色塊。"),
+B("f","透明水彩疊染","透明水彩疊染、乾濕結合、細鋼筆速寫與顆粒化顏料沉積；保留自然水痕、不規則筆觸邊緣、局部留白與真實水彩紙紋理，色塊之間允許透明疊加。"),
+B("f","刀模紙雕","細膩啞光染色卡紙，輪廓像手工刀模精細裁切，邊緣乾淨、弧線流暢；每層紙有薄而可辨的厚度，層間形成窄而柔和的接觸陰影，統一從左上方柔和照明。避免塑膠光澤、厚重模型感與破損紙邊。"),
+B("f","撕開捲起的厚紙","厚紙層像被撕開並向外捲起，形成帶有真實厚度、毛邊與粗糙紋理的浮雕邊緣，內側露出另一層色彩或景物。"),
+
+B("g","全圖無字","不出現任何文字、標牌、標誌。"),
+B("g","僅編號與索引","文字只作為微小的編號、字母或簡短索引，與具體模組對應；不作主標題，也不排成資訊圖表。"),
+B("g","短英文標題加微文本","從照片主題提煉一個 1 至 4 個單詞的英文標題，纖細高對比襯線體，搭配 2 至 4 個微文本元素（座標式數字、檔案標籤、極短短句），沿地平線、軌跡或主體軸線對齊，置於留白區域。"),
+B("g","短英文標題加年份","從照片主題提煉一個簡短英文標題，搭配作品的版次年份（本系列為 2026）。兩行小號灰色襯線字，寬字距，將兩行都排在畫面左側或左下方的留白，不遮擋主體。"),
+B("g","郵票式文字細節","僅添加少量、克制的郵票式文字細節，例如小型手寫註記、復古郵戳與微型旅行標籤；不添加大型標題。"),
+B("g","文字介入空間","文字可沿地平線、動態軌跡、主體軸線或負空間邊緣對齊，也可垂直設置、旋轉、拉開間隔、嵌入粒子場或輕微穿透線條，使版面本身參與空間和運動，而非獨立存在於圖像上。"),
+B("g","色樣與手寫標題","左下角放置三個取自原照的不規則水彩色樣，下方搭配一句簡短的英文手寫標題；右下角加入 2 至 3 條極細的淺灰色橫線，營造私人旅行手帳的記錄感。不添加大標題。"),
+B("g","雜誌字級層級","主標題為 2 至 4 個英文單詞，高粗細對比的襯線體，分 2 至 3 行，大字號但不遮擋主體；搭配一句小號副標題、兩行短詩與少量主題標籤，形成明確的字號層級；小字增加字距，沿側邊或底部對齊。"),
+B("g","文字真實性","地點只用已經確認的資訊，不編造座標與地名；全部文字準確清晰、拼寫正確，無亂碼、缺筆、黏字與截斷。"),
+B("g","右下角署名","在右下角用極小號字排兩行，第一行為系列名與編號，第二行為 prompt by 加署名。若沒有另外提供文字，使用本網站的示例「FORM STUDIES · 10」與「prompt by yore」。距右緣至少畫面寬的 5%，距下緣至少畫面高的 3%，避開主體。"),
+
+B("h","通用禁用","避免：浮水印、亂碼與偽英文、品牌 Logo、霓虹色、廉價漸層、塑膠 3D 感、高飽和雜亂配色、畫面過滿、多餘裝飾、密集說明文字。"),
+B("h","禁數位光滑感","避免：光滑的數位插畫、精緻向量圖、過度完美的商業質感、虛假的三維渲染、逼真的光影效果、純黑統一描邊。"),
+B("h","禁主體失真","避免：主體失真、主體錯位、構圖變化、多餘人物、上下部分主體特徵不一致。"),
+B("h","反模板","不得預設使用固定的題材、構圖或配色模板；不隨意加入原圖沒有的元素，不機械複製，不做模板化的重複構圖。"),
+B("h","禁粗糙做舊","避免：手撕碎紙、粗版漏印、過度做舊、均勻雜點、誇張厚度、強烈投影。"),
+];
+const PALS=[
+["莫蘭迪靜物",[["灰米","#D8D2C4"],["灰玫瑰","#B89F98"],["鼠尾草綠","#9CA893"],["霧藍","#8C9BA5"],["陶褐","#8A7566"]]],
+["瑞士印刷",[["紙白","#F4F1EA"],["淺灰","#D4D2CC"],["中灰","#8C8C88"],["信號紅","#D8352A"],["墨黑","#1F1F1F"]]],
+["包浩斯原色",[["象牙","#F2EBDD"],["正紅","#C8352B"],["鉻黃","#E3B22C"],["鈷藍","#24518F"],["黑","#1E1E1E"]]],
+["孔版雙色",[["紙白","#F3EFE4"],["亮紅","#F15060"],["孔版藍","#0078BF"],["疊印紫","#5B3A7A"]]],
+["中世紀旅行海報",[["米白","#F0E6D2"],["芥末黃","#D2A23A"],["赤陶","#C2603F"],["青綠","#2E7C7B"],["深藍綠","#1F4E5A"]]],
+["孟菲斯粉彩",[["奶白","#F7F2EA"],["天藍","#A9CCE3"],["淡紫","#C9B8E0"],["柔粉","#F2BFC4"],["薄荷","#B5DCCB"]]],
+["宮牆朱金",[["米白","#EFE8D8"],["朱紅","#C8432B"],["赭金","#C9973F"],["藏青","#1F3A5F"],["墨綠","#2F4F3E"]]],
+["月夜山水",[["紙白","#F1F0EC"],["霧藍","#8FA6BC"],["鈷藍","#2F5BA7"],["深靛","#1E2A4A"],["月光金","#D9C48A"]]],
+["春日水彩",[["米白","#F5EFE2"],["櫻粉","#EFB7C2"],["柳綠","#B7C78A"],["天青","#A8CBD6"],["杏黃","#EBC98A"]]],
+["薰衣草柔焦",[["淡灰紫","#D9D3E3"],["薰衣草","#B9A6DC"],["霧藍","#9DB0CF"],["奶油黃","#F3E3A0"],["深靛藍","#2C3A63"]]],
+["暮色赤陶",[["象牙","#F1E6D3"],["杏桃","#EAB98F"],["赤陶橙","#C9683F"],["灰紫","#9A93AE"],["夜藍","#2B3A55"]]],
+["苔地與石",[["暖灰白","#ECE8DD"],["石灰","#9B9A92"],["苔綠","#6F8456"],["深松綠","#2F4A3A"],["樹皮棕","#6A5140"]]],
+["昆蟲標本",[["淺沙","#E6D9C0"],["煙青","#6F8F94"],["鏽紅","#A6523B"],["琥珀","#C58B3A"],["近黑","#262522"]]],
+["海岸霧藍",[["象牙","#F3EEE2"],["沙","#D8C7A8"],["淺霧藍","#BCD0DC"],["灰藍","#6F93AD"],["海軍藍","#1F3F5F"]]],
+["粉彩混色",[["紙白","#F6F4EF"],["奶油黃","#F3E08A"],["淡鼠尾草","#C9D8B4"],["霧藍","#A9C8EA"],["長春花藍","#A9B2EC"],["薰衣草","#C3A8E6"]]]
+];
+PALS.forEach(([n,cs])=>{const b=B("d",n,"配色採用「"+n+"」色板："+cs.map(c=>c[0]+" "+c[1]).join("、")+"。以第一色為紙底並占最大面積，其餘依序遞減使用；不加入色板以外的顏色。");b.sw=cs.map(c=>c[1]);BLOCKS.push(b);});
+const SPLIT=["A01","A02","A03"],NOSPLIT=["C14","C22","C26","C27","C28","C29","C30"];
+(function(){const n={};BLOCKS.forEach(b=>{b.p=b.p.replace(/^[上下]半部分：/,"");n[b.c]=(n[b.c]||0)+1;b.id=b.c.toUpperCase()+String(n[b.c]).padStart(2,"0");});})();
+
+const KEY="subtractive-blocks-v3";
+let state={on:[],text:"",name:"",custom:[],saved:[],shut:null};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)state=Object.assign(state,s);else{const o=JSON.parse(localStorage.getItem("subtractive-blocks-v2")||localStorage.getItem("subtractive-blocks-v1")||"null");if(o){state.custom=o.custom||[];state.saved=(o.saved||[]).map(x=>({name:x.name,text:x.text,on:(x.on||[]).filter(i=>i[0]!=="D")}));}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}};
+const $=id=>document.getElementById(id);
+const box=$("box"),nameEl=$("name"),msg=$("msg");
+let filter="all";
+
+const all=()=>BLOCKS.concat(state.custom.map(c=>({c:"u",t:c.t,p:c.p,id:c.id,custom:true})));
+const byId=id=>all().find(b=>b.id===id);
+
+function el(tag,attrs,kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==="text")e.textContent=attrs[k];else if(k==="cls")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(k=>e.appendChild(k));return e;}
+
+function preview(b){
+  if(b.sw)return el("span",{cls:"sws"},b.sw.map(h=>el("i",{style:"background:"+h})));
+  const example=previewExamples[b.id];
+  const fallback=()=>el("span",{cls:"cap",text:"示意圖"});
+  if(!example || !example.file)return fallback();
+  const picture=el("img",{cls:"example",src:new URL(example.file,document.getElementById("preview-manifest").src).href,alt:example.alt,loading:"lazy",decoding:"async"});
+  picture.addEventListener("error",()=>picture.replaceWith(fallback()),{once:true});
+  return picture;
+}
+
+function card(b){
+  const on=state.on.includes(b.id);
+  const c=el("article",{cls:"card"+(on?" on":""),"data-id":b.id,role:"button",tabindex:"0","aria-pressed":String(on),"aria-label":previewExamples[b.id]?.file ? b.t+"，示意圖："+previewExamples[b.id].subject : b.t},[
+    el("div",{cls:"ph","aria-hidden":"true"},[
+      el("span",{cls:"id"},[el("span",{cls:"sw",style:"background:var(--c-"+b.c+")"}),document.createTextNode(b.id)]),
+      el("span",{cls:"n",text:b.p.length+" 字"}),
+      preview(b)]),
+    el("div",{cls:"body"},[el("h3",{text:b.t}),el("p",{cls:"prev",text:b.p})])
+  ]);
+  c.addEventListener("click",()=>toggle(b.id));
+  c.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle(b.id);}});
+  if(b.custom){const d=el("button",{cls:"del",type:"button",text:"刪除"});d.addEventListener("click",e=>{e.stopPropagation();if(state.on.includes(b.id))toggle(b.id);state.custom=state.custom.filter(x=>x.id!==b.id);save();render();});const ph=c.querySelector(".ph");ph.removeAttribute("aria-hidden");ph.appendChild(d);}
+  return c;
+}
+
+function render(){
+  const f=$("filters");f.innerHTML="";
+  const mk=(k,label)=>{const b=el("button",{cls:"chip",type:"button","aria-pressed":String(filter===k)},[]);if(k!=="all")b.appendChild(el("span",{cls:"sw",style:"background:var(--c-"+k+")"}));b.appendChild(document.createTextNode(label));b.addEventListener("click",()=>{filter=k;render();});f.appendChild(b);};
+  mk("all","全部");CATS.forEach(c=>mk(c.k,c.name));if(state.custom.length)mk("u","自訂");
+  const g=$("groups");g.innerHTML="";
+  const cats=CATS.concat(state.custom.length?[{k:"u",name:"自訂",note:"你新增的積木。"}]:[]);
+  cats.forEach(c=>{
+    if(filter!=="all"&&filter!==c.k)return;
+    const items=all().filter(b=>b.c===c.k);
+    const grid=el("div",{cls:"grid"},items.map(card));
+    g.appendChild(el("section",{cls:"group"},[
+      el("h2",{},[el("span",{cls:"sw",style:"background:var(--c-"+c.k+")"}),document.createTextNode(c.name+"　"+items.length)]),
+      el("p",{cls:"note",text:c.note}),grid]));
+  });
+  count();savedList();
+}
+
+const isSplit=()=>state.on.some(id=>SPLIT.includes(id));
+function textOf(b,split){
+  if(!split||NOSPLIT.includes(b.id))return b.p;
+  if(b.c==="b")return "上半部分："+b.p;
+  if(b.c==="c")return "下半部分："+b.p;
+  return b.p;
+}
+function count(){
+  const n=state.on.length,ch=box.value.length;
+  $("count").textContent=n+" 塊 · "+ch+" 字";
+  $("gen").disabled=!box.value.trim();
+}
+
+function toggle(id){
+  const b=byId(id);if(!b)return;
+  const i=state.on.indexOf(id);
+  msg.textContent="";
+  const was=isSplit();
+  const before={};state.on.forEach(x=>{const y=byId(x);if(y)before[x]=textOf(y,was);});
+  if(i<0)state.on.push(id);else state.on.splice(i,1);
+  const now=isSplit();
+  if(was!==now){state.on.forEach(x=>{const y=byId(x);if(!y||!before[x])return;const t=textOf(y,now);if(t!==before[x]&&box.value.includes(before[x]))box.value=box.value.replace(before[x],t);});}
+  if(i<0){
+    const t=textOf(b,now);
+    const cur=box.value.trim();box.value=!cur?t:(b.c==="a"?t+"\n\n"+cur:cur+"\n\n"+t);
+  }else{
+    const t=before[id];
+    if(box.value.includes(t)){box.value=box.value.replace(t,"").replace(/\n{3,}/g,"\n\n").trim();}
+    else{msg.textContent="「"+b.t+"」的文字已被手動修改，請在文字框中自行刪除。";}
+  }
+  state.text=box.value;save();
+  document.querySelectorAll('[data-id="'+id+'"]').forEach(c=>{const on=state.on.includes(id);c.classList.toggle("on",on);c.setAttribute("aria-pressed",String(on));});
+  count();
+}
+
+function savedList(){
+  const w=$("saved"),ul=$("saved-list");ul.innerHTML="";
+  w.hidden=!state.saved.length;
+  state.saved.forEach((s,i)=>{
+    const load=el("button",{type:"button",text:s.name});
+    load.addEventListener("click",()=>{state.on=s.on.filter(byId);state.text=s.text;state.name=s.name;box.value=s.text;nameEl.value=s.name;save();render();show(s.name,s.text);});
+    const del=el("button",{type:"button",text:"刪除","aria-label":"刪除「"+s.name+"」"});
+    del.addEventListener("click",()=>{state.saved.splice(i,1);save();savedList();});
+    ul.appendChild(el("li",{},[load,del]));
+  });
+}
+
+function show(n,t){$("out").hidden=false;$("out-name").textContent=n;$("out-text").textContent=t;}
+
+$("gen").addEventListener("click",()=>{
+  const t=box.value.trim();if(!t)return;
+  const n=nameEl.value.trim()||"未命名組合";
+  show(n,t);
+  state.saved=state.saved.filter(s=>s.name!==n);
+  state.saved.unshift({name:n,text:t,on:state.on.slice()});
+  state.saved=state.saved.slice(0,30);save();savedList();
+  msg.textContent="已生成並存為「"+n+"」。";
+});
+$("copy").addEventListener("click",async()=>{
+  const t=$("out-text").textContent;
+  try{await navigator.clipboard.writeText(t);msg.textContent="已複製，可貼到 ChatGPT。";}
+  catch(e){const r=document.createRange();r.selectNodeContents($("out-text"));const s=getSelection();s.removeAllRanges();s.addRange(r);msg.textContent="無法自動複製，文字已選取，請手動複製。";}
+});
+$("clear").addEventListener("click",()=>{state.on=[];state.text="";box.value="";$("out").hidden=true;msg.textContent="";save();render();});
+box.addEventListener("input",()=>{state.text=box.value;save();count();});
+nameEl.addEventListener("input",()=>{state.name=nameEl.value;save();});
+$("newblock").addEventListener("submit",e=>{
+  e.preventDefault();
+  const t=$("nb-title").value.trim(),p=$("nb-text").value.trim();if(!t||!p)return;
+  let n=1;while(state.custom.some(c=>c.id==="U"+String(n).padStart(2,"0")))n++;
+  state.custom.push({id:"U"+String(n).padStart(2,"0"),t,p});save();
+  $("nb-title").value="";$("nb-text").value="";render();
+});
+
+const dock=$("compose"),dh=$("dock-h");
+function setShut(v){state.shut=v;dock.classList.toggle("shut",v);dh.setAttribute("aria-expanded",String(!v));save();}
+dh.addEventListener("click",()=>setShut(!dock.classList.contains("shut")));
+setShut(state.shut===null?window.matchMedia("(max-width:900px)").matches:state.shut);
+state.on=state.on.filter(byId);
+box.value=state.text||"";nameEl.value=state.name||"";
+render();
+</script>
+</body>
+</html>
