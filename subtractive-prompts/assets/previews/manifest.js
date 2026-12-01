@@ -8,7 +8,23 @@ const previewExamples = {
     "method": "layout",
     "file": "A01.webp",
     "artwork": "C01.webp",
-    "thumbnail": "A01-card.webp"
+    "thumbnail": "A01-card.webp",
+    "alternatives": [
+      {
+        "file": "A01-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "layout",
+        "alt": "木桌上的三花貓｜上下各半 · 直接銜接"
+      },
+      {
+        "file": "A01-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "layout",
+        "alt": "機器人雕像｜上下各半 · 直接銜接"
+      }
+    ]
   },
   "A02": {
     "title": "上下各半 · 乾淨水平直線",
@@ -19,7 +35,23 @@ const previewExamples = {
     "method": "layout",
     "file": "A02.webp",
     "artwork": "C01.webp",
-    "thumbnail": "A02-card.webp"
+    "thumbnail": "A02-card.webp",
+    "alternatives": [
+      {
+        "file": "A02-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "layout",
+        "alt": "木桌上的三花貓｜上下各半 · 乾淨水平直線"
+      },
+      {
+        "file": "A02-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "layout",
+        "alt": "機器人雕像｜上下各半 · 乾淨水平直線"
+      }
+    ]
   },
   "A03": {
     "title": "上下各半 · 純白細線",
@@ -30,7 +62,23 @@ const previewExamples = {
     "method": "layout",
     "file": "A03.webp",
     "artwork": "C01.webp",
-    "thumbnail": "A03-card.webp"
+    "thumbnail": "A03-card.webp",
+    "alternatives": [
+      {
+        "file": "A03-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "layout",
+        "alt": "木桌上的三花貓｜上下各半 · 純白細線"
+      },
+      {
+        "file": "A03-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "layout",
+        "alt": "機器人雕像｜上下各半 · 純白細線"
+      }
+    ]
   },
   "A04": {
     "title": "不分割",
@@ -41,7 +89,23 @@ const previewExamples = {
     "method": "layout",
     "file": "A04.webp",
     "artwork": "C01.webp",
-    "thumbnail": "A04.webp"
+    "thumbnail": "A04.webp",
+    "alternatives": [
+      {
+        "file": "A04-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "layout",
+        "alt": "木桌上的三花貓｜不分割"
+      },
+      {
+        "file": "A04-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "layout",
+        "alt": "機器人雕像｜不分割"
+      }
+    ]
   },
   "B01": {
     "title": "保留原照 · 輕微調色",
@@ -50,7 +114,23 @@ const previewExamples = {
     "subject": "台北 101 暮色",
     "alt": "台北 101 暮色｜保留原照 · 輕微調色",
     "method": "imagegen",
-    "file": "B01.webp"
+    "file": "B01.webp",
+    "alternatives": [
+      {
+        "file": "B01-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "photo grade",
+        "alt": "木桌上的三花貓｜保留原照 · 輕微調色"
+      },
+      {
+        "file": "B01-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "photo grade",
+        "alt": "暮色河岸｜保留原照 · 輕微調色"
+      }
+    ]
   },
   "B02": {
     "title": "原樣呈現 · 不做改動",
@@ -59,7 +139,23 @@ const previewExamples = {
     "subject": "褐色地面鳥",
     "alt": "褐色地面鳥｜原樣呈現 · 不做改動",
     "method": "original",
-    "file": "B02.png"
+    "file": "B02.png",
+    "alternatives": [
+      {
+        "file": "B02-cat-ex.jpg",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "original",
+        "alt": "木桌上的三花貓｜原樣呈現 · 不做改動"
+      },
+      {
+        "file": "B02-river-ex.jpg",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "original",
+        "alt": "暮色河岸｜原樣呈現 · 不做改動"
+      }
+    ]
   },
   "B03": {
     "title": "新生成 · 旅行攝影",
@@ -68,7 +164,23 @@ const previewExamples = {
     "subject": "孔廟全臺首學門",
     "alt": "孔廟全臺首學門｜新生成 · 旅行攝影",
     "method": "imagegen",
-    "file": "B03.webp"
+    "file": "B03.webp",
+    "alternatives": [
+      {
+        "file": "B03-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜新生成 · 旅行攝影"
+      },
+      {
+        "file": "B03-rider-ex.webp",
+        "subject": "騎馬雕像與尖塔",
+        "source": "5-Photo-5.jpg",
+        "method": "imagegen",
+        "alt": "騎馬雕像與尖塔｜新生成 · 旅行攝影"
+      }
+    ]
   },
   "B04": {
     "title": "新生成 · 微距攝影",
@@ -77,7 +189,23 @@ const previewExamples = {
     "subject": "白百合",
     "alt": "白百合｜新生成 · 微距攝影",
     "method": "imagegen",
-    "file": "B04.webp"
+    "file": "B04.webp",
+    "alternatives": [
+      {
+        "file": "B04-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜新生成 · 微距攝影"
+      },
+      {
+        "file": "B04-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen",
+        "alt": "機器人雕像｜新生成 · 微距攝影"
+      }
+    ]
   },
   "C01": {
     "title": "抽象視覺標識",
@@ -86,7 +214,23 @@ const previewExamples = {
     "subject": "台灣藍鵲",
     "alt": "台灣藍鵲｜抽象視覺標識",
     "method": "imagegen",
-    "file": "C01.webp"
+    "file": "C01.webp",
+    "alternatives": [
+      {
+        "file": "C01-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜抽象視覺標識"
+      },
+      {
+        "file": "C01-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen",
+        "alt": "機器人雕像｜抽象視覺標識"
+      }
+    ]
   },
   "C02": {
     "title": "極簡幾何海報",
@@ -95,7 +239,23 @@ const previewExamples = {
     "subject": "山岳稜線",
     "alt": "山岳稜線｜極簡幾何海報",
     "method": "imagegen",
-    "file": "C02.webp"
+    "file": "C02.webp",
+    "alternatives": [
+      {
+        "file": "C02-window-ex.webp",
+        "subject": "窗邊日光",
+        "source": "2-Photo-2.jpg",
+        "method": "imagegen",
+        "alt": "窗邊日光｜極簡幾何海報"
+      },
+      {
+        "file": "C02-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜極簡幾何海報"
+      }
+    ]
   },
   "C03": {
     "title": "極簡版畫與動態場",
@@ -104,7 +264,23 @@ const previewExamples = {
     "subject": "筷子挑起炒麵",
     "alt": "筷子挑起炒麵｜極簡版畫與動態場",
     "method": "imagegen",
-    "file": "C03.webp"
+    "file": "C03.webp",
+    "alternatives": [
+      {
+        "file": "C03-magpie-ex.webp",
+        "subject": "台灣藍鵲",
+        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+        "method": "imagegen",
+        "alt": "台灣藍鵲｜極簡版畫與動態場"
+      },
+      {
+        "file": "C03-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "imagegen",
+        "alt": "暮色河岸｜極簡版畫與動態場"
+      }
+    ]
   },
   "C04": {
     "title": "像素消隱景觀",
@@ -113,7 +289,23 @@ const previewExamples = {
     "subject": "台北 101 暮色",
     "alt": "台北 101 暮色｜像素消隱景觀",
     "method": "imagegen",
-    "file": "C04.webp"
+    "file": "C04.webp",
+    "alternatives": [
+      {
+        "file": "C04-dome-ex.webp",
+        "subject": "綠頂歷史建築",
+        "source": "codex-clipboard-49d0a648-6830-4226-b677-23573ad03fd4.png",
+        "method": "imagegen",
+        "alt": "綠頂歷史建築｜像素消隱景觀"
+      },
+      {
+        "file": "C04-woods-ex.webp",
+        "subject": "逆光森林",
+        "source": "codex-clipboard-3ccc49d3-b6c1-4506-ab10-5ba91419c096.png",
+        "method": "imagegen",
+        "alt": "逆光森林｜像素消隱景觀"
+      }
+    ]
   },
   "C05": {
     "title": "孟菲斯平面插畫",
@@ -122,7 +314,23 @@ const previewExamples = {
     "subject": "莓果冰淇淋鬆餅",
     "alt": "莓果冰淇淋鬆餅｜孟菲斯平面插畫",
     "method": "imagegen",
-    "file": "C05.webp"
+    "file": "C05.webp",
+    "alternatives": [
+      {
+        "file": "C05-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen",
+        "alt": "機器人雕像｜孟菲斯平面插畫"
+      },
+      {
+        "file": "C05-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜孟菲斯平面插畫"
+      }
+    ]
   },
   "C06": {
     "title": "抽象幾何展覽海報",
@@ -131,7 +339,23 @@ const previewExamples = {
     "subject": "褐色地面鳥",
     "alt": "褐色地面鳥｜抽象幾何展覽海報",
     "method": "imagegen",
-    "file": "C06.webp"
+    "file": "C06.webp",
+    "alternatives": [
+      {
+        "file": "C06-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen",
+        "alt": "機器人雕像｜抽象幾何展覽海報"
+      },
+      {
+        "file": "C06-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜抽象幾何展覽海報"
+      }
+    ]
   },
   "C07": {
     "title": "半透明幾何玻璃",
@@ -140,7 +364,23 @@ const previewExamples = {
     "subject": "白百合",
     "alt": "白百合｜半透明幾何玻璃",
     "method": "imagegen",
-    "file": "C07.webp"
+    "file": "C07.webp",
+    "alternatives": [
+      {
+        "file": "C07-window-ex.webp",
+        "subject": "窗邊日光",
+        "source": "2-Photo-2.jpg",
+        "method": "imagegen",
+        "alt": "窗邊日光｜半透明幾何玻璃"
+      },
+      {
+        "file": "C07-magpie-ex.webp",
+        "subject": "台灣藍鵲",
+        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+        "method": "imagegen",
+        "alt": "台灣藍鵲｜半透明幾何玻璃"
+      }
+    ]
   },
   "C08": {
     "title": "柔焦螢光顆粒符號",
@@ -149,7 +389,23 @@ const previewExamples = {
     "subject": "台灣藍鵲",
     "alt": "台灣藍鵲｜柔焦螢光顆粒符號",
     "method": "imagegen",
-    "file": "C08.webp"
+    "file": "C08.webp",
+    "alternatives": [
+      {
+        "file": "C08-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜柔焦螢光顆粒符號"
+      },
+      {
+        "file": "C08-bird-ex.webp",
+        "subject": "褐色地面鳥",
+        "source": "codex-clipboard-d63e34b3-908f-479a-9257-3ccce553561b.png",
+        "method": "imagegen",
+        "alt": "褐色地面鳥｜柔焦螢光顆粒符號"
+      }
+    ]
   },
   "C09": {
     "title": "復古手工郵票",
@@ -158,7 +414,23 @@ const previewExamples = {
     "subject": "褐色地面鳥",
     "alt": "褐色地面鳥｜復古手工郵票",
     "method": "imagegen",
-    "file": "C09.webp"
+    "file": "C09.webp",
+    "alternatives": [
+      {
+        "file": "C09-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜復古手工郵票"
+      },
+      {
+        "file": "C09-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜復古手工郵票"
+      }
+    ]
   },
   "C10": {
     "title": "立體多層剪紙",
@@ -167,7 +439,23 @@ const previewExamples = {
     "subject": "孔廟全臺首學門",
     "alt": "孔廟全臺首學門｜立體多層剪紙",
     "method": "imagegen",
-    "file": "C10.webp"
+    "file": "C10.webp",
+    "alternatives": [
+      {
+        "file": "C10-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜立體多層剪紙"
+      },
+      {
+        "file": "C10-rider-ex.webp",
+        "subject": "騎馬雕像與尖塔",
+        "source": "5-Photo-5.jpg",
+        "method": "imagegen",
+        "alt": "騎馬雕像與尖塔｜立體多層剪紙"
+      }
+    ]
   },
   "C11": {
     "title": "極簡紙雕拼貼",
@@ -176,7 +464,23 @@ const previewExamples = {
     "subject": "木造老屋門廊",
     "alt": "木造老屋門廊｜極簡紙雕拼貼",
     "method": "imagegen",
-    "file": "C11.webp"
+    "file": "C11.webp",
+    "alternatives": [
+      {
+        "file": "C11-window-ex.webp",
+        "subject": "窗邊日光",
+        "source": "2-Photo-2.jpg",
+        "method": "imagegen",
+        "alt": "窗邊日光｜極簡紙雕拼貼"
+      },
+      {
+        "file": "C11-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜極簡紙雕拼貼"
+      }
+    ]
   },
   "C12": {
     "title": "內凹開窗紙雕",
@@ -185,7 +489,23 @@ const previewExamples = {
     "subject": "林間瀑布",
     "alt": "林間瀑布｜內凹開窗紙雕",
     "method": "imagegen",
-    "file": "C12.webp"
+    "file": "C12.webp",
+    "alternatives": [
+      {
+        "file": "C12-peak-ex.webp",
+        "subject": "山岳稜線",
+        "source": "codex-clipboard-d72facec-77d3-4ee5-a90e-ac741af20a8d.png",
+        "method": "imagegen",
+        "alt": "山岳稜線｜內凹開窗紙雕"
+      },
+      {
+        "file": "C12-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜內凹開窗紙雕"
+      }
+    ]
   },
   "C13": {
     "title": "照片分層解構",
@@ -195,13 +515,22 @@ const previewExamples = {
     "alt": "莓果冰淇淋鬆餅｜照片分層解構",
     "method": "imagegen",
     "file": "C13.webp",
-    "previous": {
-      "file": "C13-bronze-robot.webp",
-      "subject": "機器人雕像",
-      "alt": "機器人的圓肩、胸甲和四肢關節沿原軸線分層懸浮。",
-      "source": "4-Photo-4.jpg",
-      "method": "imagegen"
-    }
+    "alternatives": [
+      {
+        "file": "C13-bronze-robot.webp",
+        "subject": "機器人雕像",
+        "alt": "機器人的圓肩、胸甲和四肢關節沿原軸線分層懸浮。",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen"
+      },
+      {
+        "file": "C13-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜照片分層解構"
+      }
+    ]
   },
   "C14": {
     "title": "網版印刷裝飾海報（加法對照）",
@@ -210,7 +539,23 @@ const previewExamples = {
     "subject": "莓果冰淇淋鬆餅",
     "alt": "莓果冰淇淋鬆餅｜網版印刷裝飾海報（加法對照）",
     "method": "imagegen",
-    "file": "C14.webp"
+    "file": "C14.webp",
+    "alternatives": [
+      {
+        "file": "C14-noodles-ex.webp",
+        "subject": "筷子挑起炒麵",
+        "source": "codex-clipboard-64780ddc-3c6b-4876-bcfd-ac0e128ce6bf.png",
+        "method": "imagegen",
+        "alt": "筷子挑起炒麵｜網版印刷裝飾海報（加法對照）"
+      },
+      {
+        "file": "C14-city-ex.webp",
+        "subject": "台北 101 暮色",
+        "source": "codex-clipboard-d01ed5e9-791e-49df-8263-b8e38f7aeb53.png",
+        "method": "imagegen",
+        "alt": "台北 101 暮色｜網版印刷裝飾海報（加法對照）"
+      }
+    ]
   },
   "C15": {
     "title": "柔和漸變風景海報",
@@ -220,13 +565,22 @@ const previewExamples = {
     "alt": "河道倒映粉紫天色，兩側樹影將視線引向遠方樓群。",
     "method": "imagegen",
     "file": "C15-dusk-river.webp",
-    "previous": {
-      "file": "C15.webp",
-      "subject": "台北 101 暮色",
-      "alt": "台北 101 暮色｜柔和漸變風景海報",
-      "source": "codex-clipboard-d01ed5e9-791e-49df-8263-b8e38f7aeb53.png",
-      "method": "imagegen"
-    }
+    "alternatives": [
+      {
+        "file": "C15.webp",
+        "subject": "台北 101 暮色",
+        "alt": "台北 101 暮色｜柔和漸變風景海報",
+        "source": "codex-clipboard-d01ed5e9-791e-49df-8263-b8e38f7aeb53.png",
+        "method": "imagegen"
+      },
+      {
+        "file": "C15-peak-ex.webp",
+        "subject": "山岳稜線",
+        "source": "codex-clipboard-d72facec-77d3-4ee5-a90e-ac741af20a8d.png",
+        "method": "imagegen",
+        "alt": "山岳稜線｜柔和漸變風景海報"
+      }
+    ]
   },
   "C16": {
     "title": "中古風手繪旅行插畫",
@@ -235,7 +589,23 @@ const previewExamples = {
     "subject": "山岳稜線",
     "alt": "山岳稜線｜中古風手繪旅行插畫",
     "method": "imagegen",
-    "file": "C16.webp"
+    "file": "C16.webp",
+    "alternatives": [
+      {
+        "file": "C16-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen",
+        "alt": "機器人雕像｜中古風手繪旅行插畫"
+      },
+      {
+        "file": "C16-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜中古風手繪旅行插畫"
+      }
+    ]
   },
   "C17": {
     "title": "實景轉立體紙雕",
@@ -244,7 +614,23 @@ const previewExamples = {
     "subject": "綠頂歷史建築",
     "alt": "綠頂歷史建築｜實景轉立體紙雕",
     "method": "imagegen",
-    "file": "C17.webp"
+    "file": "C17.webp",
+    "alternatives": [
+      {
+        "file": "C17-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜實景轉立體紙雕"
+      },
+      {
+        "file": "C17-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜實景轉立體紙雕"
+      }
+    ]
   },
   "C18": {
     "title": "極簡手工層疊剪紙海報",
@@ -253,7 +639,23 @@ const previewExamples = {
     "subject": "白百合",
     "alt": "白百合｜極簡手工層疊剪紙海報",
     "method": "imagegen",
-    "file": "C18.webp"
+    "file": "C18.webp",
+    "alternatives": [
+      {
+        "file": "C18-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜極簡手工層疊剪紙海報"
+      },
+      {
+        "file": "C18-rider-ex.webp",
+        "subject": "騎馬雕像與尖塔",
+        "source": "5-Photo-5.jpg",
+        "method": "imagegen",
+        "alt": "騎馬雕像與尖塔｜極簡手工層疊剪紙海報"
+      }
+    ]
   },
   "C19": {
     "title": "剪紙海報 · 編輯微排版",
@@ -262,7 +664,23 @@ const previewExamples = {
     "subject": "孔廟全臺首學門",
     "alt": "孔廟全臺首學門｜剪紙海報 · 編輯微排版",
     "method": "imagegen",
-    "file": "C19.webp"
+    "file": "C19.webp",
+    "alternatives": [
+      {
+        "file": "C19-dome-ex.webp",
+        "subject": "綠頂歷史建築",
+        "source": "codex-clipboard-49d0a648-6830-4226-b677-23573ad03fd4.png",
+        "method": "imagegen",
+        "alt": "綠頂歷史建築｜剪紙海報 · 編輯微排版"
+      },
+      {
+        "file": "C19-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜剪紙海報 · 編輯微排版"
+      }
+    ]
   },
   "C20": {
     "title": "粗糲剪紙感點狀編輯插畫",
@@ -271,16 +689,48 @@ const previewExamples = {
     "subject": "山岳稜線",
     "alt": "山岳稜線｜粗糲剪紙感點狀編輯插畫",
     "method": "imagegen",
-    "file": "C20.webp"
+    "file": "C20.webp",
+    "alternatives": [
+      {
+        "file": "C20-woods-ex.webp",
+        "subject": "逆光森林",
+        "source": "codex-clipboard-3ccc49d3-b6c1-4506-ab10-5ba91419c096.png",
+        "method": "imagegen",
+        "alt": "逆光森林｜粗糲剪紙感點狀編輯插畫"
+      },
+      {
+        "file": "C20-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "imagegen",
+        "alt": "暮色河岸｜粗糲剪紙感點狀編輯插畫"
+      }
+    ]
   },
   "C21": {
     "title": "極簡手繪紙本封面插圖",
     "prompt": "提取最易辨識的視覺元素，重新詮釋為極簡的手繪紙本封面插圖。保留最易辨識的主體、基本輪廓與比例、關鍵姿勢與核心敘事關係，只保留立即辨識所需的視覺資訊。細膩略帶瑕疵的手繪線條，少量清晰的壓克力風格平面色塊，僅用少數線條暗示周圍環境。",
-    "source": "codex-clipboard-d63e34b3-908f-479a-9257-3ccce553561b.png",
-    "subject": "褐色地面鳥",
-    "alt": "褐色地面鳥｜極簡手繪紙本封面插圖",
+    "source": "4-Photo-4.jpg",
+    "subject": "機器人雕像",
+    "alt": "機器人雕像｜極簡手繪紙本封面插圖",
     "method": "imagegen",
-    "file": "C21.webp"
+    "file": "C21-robot-ex.webp",
+    "alternatives": [
+      {
+        "file": "C21.webp",
+        "subject": "褐色地面鳥",
+        "alt": "褐色地面鳥｜極簡手繪紙本封面插圖",
+        "source": "codex-clipboard-d63e34b3-908f-479a-9257-3ccce553561b.png",
+        "method": "imagegen"
+      },
+      {
+        "file": "C21-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜極簡手繪紙本封面插圖"
+      }
+    ]
   },
   "C22": {
     "title": "旅行扁平向量插畫",
@@ -289,7 +739,23 @@ const previewExamples = {
     "subject": "台北 101 暮色",
     "alt": "台北 101 暮色｜旅行扁平向量插畫",
     "method": "imagegen",
-    "file": "C22.webp"
+    "file": "C22.webp",
+    "alternatives": [
+      {
+        "file": "C22-rider-ex.webp",
+        "subject": "騎馬雕像與尖塔",
+        "source": "5-Photo-5.jpg",
+        "method": "imagegen",
+        "alt": "騎馬雕像與尖塔｜旅行扁平向量插畫"
+      },
+      {
+        "file": "C22-dome-ex.webp",
+        "subject": "綠頂歷史建築",
+        "source": "codex-clipboard-49d0a648-6830-4226-b677-23573ad03fd4.png",
+        "method": "imagegen + layout",
+        "alt": "綠頂歷史建築｜旅行扁平向量插畫"
+      }
+    ]
   },
   "C23": {
     "title": "極簡等距微縮模型",
@@ -298,7 +764,23 @@ const previewExamples = {
     "subject": "綠頂歷史建築",
     "alt": "綠頂歷史建築｜極簡等距微縮模型",
     "method": "imagegen",
-    "file": "C23.webp"
+    "file": "C23.webp",
+    "alternatives": [
+      {
+        "file": "C23-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜極簡等距微縮模型"
+      },
+      {
+        "file": "C23-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜極簡等距微縮模型"
+      }
+    ]
   },
   "C24": {
     "title": "幾何水彩手帳",
@@ -307,7 +789,23 @@ const previewExamples = {
     "subject": "木造老屋門廊",
     "alt": "木造老屋門廊｜幾何水彩手帳",
     "method": "imagegen",
-    "file": "C24.webp"
+    "file": "C24.webp",
+    "alternatives": [
+      {
+        "file": "C24-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜幾何水彩手帳"
+      },
+      {
+        "file": "C24-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜幾何水彩手帳"
+      }
+    ]
   },
   "C25": {
     "title": "立體紙雕雜誌海報",
@@ -316,7 +814,23 @@ const previewExamples = {
     "subject": "綠頂歷史建築",
     "alt": "綠頂歷史建築｜立體紙雕雜誌海報",
     "method": "imagegen",
-    "file": "C25.webp"
+    "file": "C25.webp",
+    "alternatives": [
+      {
+        "file": "C25-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen + layout",
+        "alt": "孔廟全臺首學門｜立體紙雕雜誌海報"
+      },
+      {
+        "file": "C25-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen + layout",
+        "alt": "木造老屋門廊｜立體紙雕雜誌海報"
+      }
+    ]
   },
   "C26": {
     "title": "厚塗微縮裝置",
@@ -325,7 +839,23 @@ const previewExamples = {
     "subject": "莓果冰淇淋鬆餅",
     "alt": "莓果冰淇淋鬆餅｜厚塗微縮裝置",
     "method": "imagegen",
-    "file": "C26.webp"
+    "file": "C26.webp",
+    "alternatives": [
+      {
+        "file": "C26-window-ex.webp",
+        "subject": "窗邊日光",
+        "source": "2-Photo-2.jpg",
+        "method": "imagegen",
+        "alt": "窗邊日光｜厚塗微縮裝置"
+      },
+      {
+        "file": "C26-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜厚塗微縮裝置"
+      }
+    ]
   },
   "C27": {
     "title": "刮刀厚塗浮雕",
@@ -334,7 +864,23 @@ const previewExamples = {
     "subject": "山岳稜線",
     "alt": "山岳稜線｜刮刀厚塗浮雕",
     "method": "imagegen",
-    "file": "C27.webp"
+    "file": "C27.webp",
+    "alternatives": [
+      {
+        "file": "C27-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "imagegen",
+        "alt": "暮色河岸｜刮刀厚塗浮雕"
+      },
+      {
+        "file": "C27-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen",
+        "alt": "機器人雕像｜刮刀厚塗浮雕"
+      }
+    ]
   },
   "C28": {
     "title": "開口紙本浮雕",
@@ -343,7 +889,23 @@ const previewExamples = {
     "subject": "林間瀑布",
     "alt": "林間瀑布｜開口紙本浮雕",
     "method": "imagegen",
-    "file": "C28.webp"
+    "file": "C28.webp",
+    "alternatives": [
+      {
+        "file": "C28-dome-ex.webp",
+        "subject": "綠頂歷史建築",
+        "source": "codex-clipboard-49d0a648-6830-4226-b677-23573ad03fd4.png",
+        "method": "imagegen",
+        "alt": "綠頂歷史建築｜開口紙本浮雕"
+      },
+      {
+        "file": "C28-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜開口紙本浮雕"
+      }
+    ]
   },
   "C29": {
     "title": "寫實輪廓置換",
@@ -352,7 +914,23 @@ const previewExamples = {
     "subject": "逆光森林",
     "alt": "逆光森林｜寫實輪廓置換",
     "method": "imagegen",
-    "file": "C29.webp"
+    "file": "C29.webp",
+    "alternatives": [
+      {
+        "file": "C29-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜寫實輪廓置換"
+      },
+      {
+        "file": "C29-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "imagegen",
+        "alt": "暮色河岸｜寫實輪廓置換"
+      }
+    ]
   },
   "C30": {
     "title": "元素共生（抽象模板）",
@@ -361,7 +939,23 @@ const previewExamples = {
     "subject": "筷子挑起炒麵",
     "alt": "筷子挑起炒麵｜元素共生（抽象模板）",
     "method": "imagegen",
-    "file": "C30.webp"
+    "file": "C30.webp",
+    "alternatives": [
+      {
+        "file": "C30-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜元素共生（抽象模板）"
+      },
+      {
+        "file": "C30-woods-ex.webp",
+        "subject": "逆光森林",
+        "source": "codex-clipboard-3ccc49d3-b6c1-4506-ab10-5ba91419c096.png",
+        "method": "imagegen",
+        "alt": "逆光森林｜元素共生（抽象模板）"
+      }
+    ]
   },
   "D01": {
     "title": "從原照取色 · 限色",
@@ -370,7 +964,23 @@ const previewExamples = {
     "subject": "台灣藍鵲",
     "alt": "台灣藍鵲｜從原照取色 · 限色",
     "method": "imagegen",
-    "file": "D01.webp"
+    "file": "D01.webp",
+    "alternatives": [
+      {
+        "file": "D01-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜從原照取色 · 限色"
+      },
+      {
+        "file": "D01-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜從原照取色 · 限色"
+      }
+    ]
   },
   "D02": {
     "title": "嚴格三色 · 含黑",
@@ -379,7 +989,23 @@ const previewExamples = {
     "subject": "台灣藍鵲",
     "alt": "台灣藍鵲｜嚴格三色 · 含黑",
     "method": "imagegen",
-    "file": "D02.webp"
+    "file": "D02.webp",
+    "alternatives": [
+      {
+        "file": "D02-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen",
+        "alt": "機器人雕像｜嚴格三色 · 含黑"
+      },
+      {
+        "file": "D02-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜嚴格三色 · 含黑"
+      }
+    ]
   },
   "D03": {
     "title": "暖白紙底",
@@ -388,7 +1014,23 @@ const previewExamples = {
     "subject": "白百合",
     "alt": "白百合｜暖白紙底",
     "method": "imagegen",
-    "file": "D03.webp"
+    "file": "D03.webp",
+    "alternatives": [
+      {
+        "file": "D03-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜暖白紙底"
+      },
+      {
+        "file": "D03-rider-ex.webp",
+        "subject": "騎馬雕像與尖塔",
+        "source": "5-Photo-5.jpg",
+        "method": "imagegen",
+        "alt": "騎馬雕像與尖塔｜暖白紙底"
+      }
+    ]
   },
   "D04": {
     "title": "白紙加固有色",
@@ -397,7 +1039,23 @@ const previewExamples = {
     "subject": "台灣藍鵲",
     "alt": "台灣藍鵲｜白紙加固有色",
     "method": "imagegen",
-    "file": "D04.webp"
+    "file": "D04.webp",
+    "alternatives": [
+      {
+        "file": "D04-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen",
+        "alt": "機器人雕像｜白紙加固有色"
+      },
+      {
+        "file": "D04-waffle-ex.webp",
+        "subject": "莓果冰淇淋鬆餅",
+        "source": "codex-clipboard-a1c97f0d-f1f0-4cbd-b13a-cfd61366244f.png",
+        "method": "imagegen",
+        "alt": "莓果冰淇淋鬆餅｜白紙加固有色"
+      }
+    ]
   },
   "E01": {
     "title": "主體 30% 至 45%",
@@ -406,7 +1064,23 @@ const previewExamples = {
     "subject": "褐色地面鳥",
     "alt": "褐色地面鳥｜主體 30% 至 45%",
     "method": "imagegen",
-    "file": "E01.webp"
+    "file": "E01.webp",
+    "alternatives": [
+      {
+        "file": "E01-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen",
+        "alt": "機器人雕像｜主體 30% 至 45%"
+      },
+      {
+        "file": "E01-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜主體 30% 至 45%"
+      }
+    ]
   },
   "E02": {
     "title": "小型視覺島 15% 至 25%",
@@ -415,7 +1089,23 @@ const previewExamples = {
     "subject": "台灣藍鵲",
     "alt": "台灣藍鵲｜小型視覺島 15% 至 25%",
     "method": "imagegen",
-    "file": "E02.webp"
+    "file": "E02.webp",
+    "alternatives": [
+      {
+        "file": "E02-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜小型視覺島 15% 至 25%"
+      },
+      {
+        "file": "E02-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜小型視覺島 15% 至 25%"
+      }
+    ]
   },
   "E03": {
     "title": "置中小圖 10% 至 20%",
@@ -425,13 +1115,22 @@ const previewExamples = {
     "alt": "青銅色機器人雕像完整立於暖白紙面中央，腳邊一抹淺影，四周大片留白。",
     "method": "imagegen",
     "file": "E03-robot-still-life.webp",
-    "previous": {
-      "file": "E03.webp",
-      "alt": "白百合｜置中小圖 10% 至 20%",
-      "subject": "白百合",
-      "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
-      "method": "imagegen"
-    }
+    "alternatives": [
+      {
+        "file": "E03.webp",
+        "alt": "白百合｜置中小圖 10% 至 20%",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen"
+      },
+      {
+        "file": "E03-window-ex.webp",
+        "subject": "窗邊日光",
+        "source": "2-Photo-2.jpg",
+        "method": "imagegen",
+        "alt": "窗邊日光｜置中小圖 10% 至 20%"
+      }
+    ]
   },
   "E04": {
     "title": "留白 40% 至 50%",
@@ -440,7 +1139,23 @@ const previewExamples = {
     "subject": "莓果冰淇淋鬆餅",
     "alt": "莓果冰淇淋鬆餅｜留白 40% 至 50%",
     "method": "imagegen",
-    "file": "E04.webp"
+    "file": "E04.webp",
+    "alternatives": [
+      {
+        "file": "E04-bird-ex.webp",
+        "subject": "褐色地面鳥",
+        "source": "codex-clipboard-d63e34b3-908f-479a-9257-3ccce553561b.png",
+        "method": "imagegen",
+        "alt": "褐色地面鳥｜留白 40% 至 50%"
+      },
+      {
+        "file": "E04-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜留白 40% 至 50%"
+      }
+    ]
   },
   "E05": {
     "title": "中心清晰 · 外圍解構",
@@ -449,7 +1164,23 @@ const previewExamples = {
     "subject": "綠頂歷史建築",
     "alt": "綠頂歷史建築｜中心清晰 · 外圍解構",
     "method": "imagegen",
-    "file": "E05.webp"
+    "file": "E05.webp",
+    "alternatives": [
+      {
+        "file": "E05-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "imagegen",
+        "alt": "機器人雕像｜中心清晰 · 外圍解構"
+      },
+      {
+        "file": "E05-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜中心清晰 · 外圍解構"
+      }
+    ]
   },
   "E06": {
     "title": "三層空間敘事",
@@ -459,13 +1190,22 @@ const previewExamples = {
     "alt": "兩側樹冠框住中景騎馬雕像，伸出的手臂引向遠處的教堂尖塔。",
     "method": "imagegen",
     "file": "E06-rider-steeple.webp",
-    "previous": {
-      "file": "E06.webp",
-      "subject": "林間瀑布",
-      "alt": "林間瀑布｜三層空間敘事",
-      "source": "codex-clipboard-0f7c6a54-1fc7-4526-8dd8-17df60d55d21.png",
-      "method": "imagegen"
-    }
+    "alternatives": [
+      {
+        "file": "E06.webp",
+        "subject": "林間瀑布",
+        "alt": "林間瀑布｜三層空間敘事",
+        "source": "codex-clipboard-0f7c6a54-1fc7-4526-8dd8-17df60d55d21.png",
+        "method": "imagegen"
+      },
+      {
+        "file": "E06-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜三層空間敘事"
+      }
+    ]
   },
   "E07": {
     "title": "東方留白",
@@ -475,13 +1215,22 @@ const previewExamples = {
     "alt": "三花貓側臥於右上方，木紋筆觸漸淡，左側與下方大片露出暖色紙紋。",
     "method": "imagegen",
     "file": "E07-calico.webp",
-    "previous": {
-      "file": "E07.webp",
-      "subject": "林間瀑布",
-      "alt": "林間瀑布｜東方留白",
-      "source": "codex-clipboard-0f7c6a54-1fc7-4526-8dd8-17df60d55d21.png",
-      "method": "imagegen"
-    }
+    "alternatives": [
+      {
+        "file": "E07.webp",
+        "subject": "林間瀑布",
+        "alt": "林間瀑布｜東方留白",
+        "source": "codex-clipboard-0f7c6a54-1fc7-4526-8dd8-17df60d55d21.png",
+        "method": "imagegen"
+      },
+      {
+        "file": "E07-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "imagegen",
+        "alt": "暮色河岸｜東方留白"
+      }
+    ]
   },
   "E08": {
     "title": "比例預算",
@@ -490,7 +1239,23 @@ const previewExamples = {
     "subject": "莓果冰淇淋鬆餅",
     "alt": "莓果冰淇淋鬆餅｜比例預算",
     "method": "imagegen",
-    "file": "E08.webp"
+    "file": "E08.webp",
+    "alternatives": [
+      {
+        "file": "E08-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜比例預算"
+      },
+      {
+        "file": "E08-peak-ex.webp",
+        "subject": "山岳稜線",
+        "source": "codex-clipboard-d72facec-77d3-4ee5-a90e-ac741af20a8d.png",
+        "method": "imagegen",
+        "alt": "山岳稜線｜比例預算"
+      }
+    ]
   },
   "F01": {
     "title": "Risograph 顆粒與錯位",
@@ -499,7 +1264,23 @@ const previewExamples = {
     "subject": "逆光森林",
     "alt": "逆光森林｜Risograph 顆粒與錯位",
     "method": "imagegen",
-    "file": "F01.webp"
+    "file": "F01.webp",
+    "alternatives": [
+      {
+        "file": "F01-magpie-ex.webp",
+        "subject": "台灣藍鵲",
+        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+        "method": "imagegen",
+        "alt": "台灣藍鵲｜Risograph 顆粒與錯位"
+      },
+      {
+        "file": "F01-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜Risograph 顆粒與錯位"
+      }
+    ]
   },
   "F02": {
     "title": "啞光卡紙與接觸陰影",
@@ -508,7 +1289,23 @@ const previewExamples = {
     "subject": "孔廟全臺首學門",
     "alt": "孔廟全臺首學門｜啞光卡紙與接觸陰影",
     "method": "imagegen",
-    "file": "F02.webp"
+    "file": "F02.webp",
+    "alternatives": [
+      {
+        "file": "F02-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜啞光卡紙與接觸陰影"
+      },
+      {
+        "file": "F02-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜啞光卡紙與接觸陰影"
+      }
+    ]
   },
   "F03": {
     "title": "水粉與乾筆刷",
@@ -517,7 +1314,23 @@ const previewExamples = {
     "subject": "山岳稜線",
     "alt": "山岳稜線｜水粉與乾筆刷",
     "method": "imagegen",
-    "file": "F03.webp"
+    "file": "F03.webp",
+    "alternatives": [
+      {
+        "file": "F03-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "imagegen",
+        "alt": "暮色河岸｜水粉與乾筆刷"
+      },
+      {
+        "file": "F03-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜水粉與乾筆刷"
+      }
+    ]
   },
   "F04": {
     "title": "彩鉛顆粒與漏白",
@@ -526,7 +1339,23 @@ const previewExamples = {
     "subject": "白百合",
     "alt": "白百合｜彩鉛顆粒與漏白",
     "method": "imagegen",
-    "file": "F04.webp"
+    "file": "F04.webp",
+    "alternatives": [
+      {
+        "file": "F04-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "imagegen",
+        "alt": "木桌上的三花貓｜彩鉛顆粒與漏白"
+      },
+      {
+        "file": "F04-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜彩鉛顆粒與漏白"
+      }
+    ]
   },
   "F05": {
     "title": "精細墨線與扁平色面",
@@ -535,7 +1364,23 @@ const previewExamples = {
     "subject": "木造老屋門廊",
     "alt": "木造老屋門廊｜精細墨線與扁平色面",
     "method": "imagegen",
-    "file": "F05.webp"
+    "file": "F05.webp",
+    "alternatives": [
+      {
+        "file": "F05-dome-ex.webp",
+        "subject": "綠頂歷史建築",
+        "source": "codex-clipboard-49d0a648-6830-4226-b677-23573ad03fd4.png",
+        "method": "imagegen",
+        "alt": "綠頂歷史建築｜精細墨線與扁平色面"
+      },
+      {
+        "file": "F05-rider-ex.webp",
+        "subject": "騎馬雕像與尖塔",
+        "source": "5-Photo-5.jpg",
+        "method": "imagegen",
+        "alt": "騎馬雕像與尖塔｜精細墨線與扁平色面"
+      }
+    ]
   },
   "F06": {
     "title": "刮刀厚塗",
@@ -544,7 +1389,23 @@ const previewExamples = {
     "subject": "山岳稜線",
     "alt": "山岳稜線｜刮刀厚塗",
     "method": "imagegen",
-    "file": "F06.webp"
+    "file": "F06.webp",
+    "alternatives": [
+      {
+        "file": "F06-falls-ex.webp",
+        "subject": "林間瀑布",
+        "source": "codex-clipboard-0f7c6a54-1fc7-4526-8dd8-17df60d55d21.png",
+        "method": "imagegen",
+        "alt": "林間瀑布｜刮刀厚塗"
+      },
+      {
+        "file": "F06-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "imagegen",
+        "alt": "暮色河岸｜刮刀厚塗"
+      }
+    ]
   },
   "F07": {
     "title": "透明水彩疊染",
@@ -553,7 +1414,23 @@ const previewExamples = {
     "subject": "白百合",
     "alt": "白百合｜透明水彩疊染",
     "method": "imagegen",
-    "file": "F07.webp"
+    "file": "F07.webp",
+    "alternatives": [
+      {
+        "file": "F07-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "imagegen",
+        "alt": "暮色河岸｜透明水彩疊染"
+      },
+      {
+        "file": "F07-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "imagegen",
+        "alt": "木造老屋門廊｜透明水彩疊染"
+      }
+    ]
   },
   "F08": {
     "title": "刀模紙雕",
@@ -562,7 +1439,23 @@ const previewExamples = {
     "subject": "木造老屋門廊",
     "alt": "木造老屋門廊｜刀模紙雕",
     "method": "imagegen",
-    "file": "F08.webp"
+    "file": "F08.webp",
+    "alternatives": [
+      {
+        "file": "F08-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "imagegen",
+        "alt": "白百合｜刀模紙雕"
+      },
+      {
+        "file": "F08-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜刀模紙雕"
+      }
+    ]
   },
   "F09": {
     "title": "撕開捲起的厚紙",
@@ -571,7 +1464,23 @@ const previewExamples = {
     "subject": "林間瀑布",
     "alt": "林間瀑布｜撕開捲起的厚紙",
     "method": "imagegen",
-    "file": "F09.webp"
+    "file": "F09.webp",
+    "alternatives": [
+      {
+        "file": "F09-peak-ex.webp",
+        "subject": "山岳稜線",
+        "source": "codex-clipboard-d72facec-77d3-4ee5-a90e-ac741af20a8d.png",
+        "method": "imagegen",
+        "alt": "山岳稜線｜撕開捲起的厚紙"
+      },
+      {
+        "file": "F09-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜撕開捲起的厚紙"
+      }
+    ]
   },
   "G01": {
     "title": "全圖無字",
@@ -580,7 +1489,23 @@ const previewExamples = {
     "subject": "逆光森林",
     "alt": "逆光森林｜全圖無字",
     "method": "imagegen",
-    "file": "G01.webp"
+    "file": "G01.webp",
+    "alternatives": [
+      {
+        "file": "G01-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "layout",
+        "alt": "木桌上的三花貓｜全圖無字"
+      },
+      {
+        "file": "G01-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "layout",
+        "alt": "暮色河岸｜全圖無字"
+      }
+    ]
   },
   "G02": {
     "title": "僅編號與索引",
@@ -589,7 +1514,23 @@ const previewExamples = {
     "subject": "筷子挑起炒麵",
     "alt": "筷子挑起炒麵｜僅編號與索引",
     "method": "imagegen",
-    "file": "G02.webp"
+    "file": "G02.webp",
+    "alternatives": [
+      {
+        "file": "G02-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "layout",
+        "alt": "白百合｜僅編號與索引"
+      },
+      {
+        "file": "G02-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "layout",
+        "alt": "機器人雕像｜僅編號與索引"
+      }
+    ]
   },
   "G03": {
     "title": "短英文標題加微文本",
@@ -598,7 +1539,23 @@ const previewExamples = {
     "subject": "台北 101 暮色",
     "alt": "台北 101 暮色｜短英文標題加微文本",
     "method": "imagegen",
-    "file": "G03.webp"
+    "file": "G03.webp",
+    "alternatives": [
+      {
+        "file": "G03-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "layout",
+        "alt": "暮色河岸｜短英文標題加微文本"
+      },
+      {
+        "file": "G03-peak-ex.webp",
+        "subject": "山岳稜線",
+        "source": "codex-clipboard-d72facec-77d3-4ee5-a90e-ac741af20a8d.png",
+        "method": "layout",
+        "alt": "山岳稜線｜短英文標題加微文本"
+      }
+    ]
   },
   "G04": {
     "title": "短英文標題加年份",
@@ -607,7 +1564,23 @@ const previewExamples = {
     "subject": "山岳稜線",
     "alt": "山岳稜線｜短英文標題加年份",
     "method": "imagegen",
-    "file": "G04.webp"
+    "file": "G04.webp",
+    "alternatives": [
+      {
+        "file": "G04-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "layout",
+        "alt": "暮色河岸｜短英文標題加年份"
+      },
+      {
+        "file": "G04-house-ex.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "layout",
+        "alt": "木造老屋門廊｜短英文標題加年份"
+      }
+    ]
   },
   "G05": {
     "title": "郵票式文字細節",
@@ -616,7 +1589,23 @@ const previewExamples = {
     "subject": "褐色地面鳥",
     "alt": "褐色地面鳥｜郵票式文字細節",
     "method": "imagegen",
-    "file": "G05.webp"
+    "file": "G05.webp",
+    "alternatives": [
+      {
+        "file": "G05-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "layout",
+        "alt": "木桌上的三花貓｜郵票式文字細節"
+      },
+      {
+        "file": "G05-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "layout",
+        "alt": "孔廟全臺首學門｜郵票式文字細節"
+      }
+    ]
   },
   "G06": {
     "title": "文字介入空間",
@@ -625,7 +1614,23 @@ const previewExamples = {
     "subject": "台北 101 暮色",
     "alt": "台北 101 暮色｜文字介入空間",
     "method": "imagegen",
-    "file": "G06.webp"
+    "file": "G06.webp",
+    "alternatives": [
+      {
+        "file": "G06-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "layout",
+        "alt": "白百合｜文字介入空間"
+      },
+      {
+        "file": "G06-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "layout",
+        "alt": "暮色河岸｜文字介入空間"
+      }
+    ]
   },
   "G07": {
     "title": "色樣與手寫標題",
@@ -634,7 +1639,23 @@ const previewExamples = {
     "subject": "木造老屋門廊",
     "alt": "木造老屋門廊｜色樣與手寫標題",
     "method": "imagegen",
-    "file": "G07.webp"
+    "file": "G07.webp",
+    "alternatives": [
+      {
+        "file": "G07-river-ex.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "layout",
+        "alt": "暮色河岸｜色樣與手寫標題"
+      },
+      {
+        "file": "G07-peak-ex.webp",
+        "subject": "山岳稜線",
+        "source": "codex-clipboard-d72facec-77d3-4ee5-a90e-ac741af20a8d.png",
+        "method": "layout",
+        "alt": "山岳稜線｜色樣與手寫標題"
+      }
+    ]
   },
   "G08": {
     "title": "雜誌字級層級",
@@ -643,7 +1664,23 @@ const previewExamples = {
     "subject": "綠頂歷史建築",
     "alt": "綠頂歷史建築｜雜誌字級層級",
     "method": "imagegen",
-    "file": "G08.webp"
+    "file": "G08.webp",
+    "alternatives": [
+      {
+        "file": "G08-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "layout",
+        "alt": "白百合｜雜誌字級層級"
+      },
+      {
+        "file": "G08-rider-ex.webp",
+        "subject": "騎馬雕像與尖塔",
+        "source": "5-Photo-5.jpg",
+        "method": "layout",
+        "alt": "騎馬雕像與尖塔｜雜誌字級層級"
+      }
+    ]
   },
   "G09": {
     "title": "文字真實性",
@@ -652,7 +1689,23 @@ const previewExamples = {
     "subject": "孔廟全臺首學門",
     "alt": "孔廟全臺首學門｜文字真實性",
     "method": "imagegen",
-    "file": "G09.webp"
+    "file": "G09.webp",
+    "alternatives": [
+      {
+        "file": "G09-city-ex.webp",
+        "subject": "台北 101 暮色",
+        "source": "codex-clipboard-d01ed5e9-791e-49df-8263-b8e38f7aeb53.png",
+        "method": "layout",
+        "alt": "台北 101 暮色｜文字真實性"
+      },
+      {
+        "file": "G09-magpie-ex.webp",
+        "subject": "台灣藍鵲",
+        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+        "method": "layout",
+        "alt": "台灣藍鵲｜文字真實性"
+      }
+    ]
   },
   "G10": {
     "title": "右下角署名",
@@ -661,7 +1714,23 @@ const previewExamples = {
     "subject": "莓果冰淇淋鬆餅",
     "alt": "莓果冰淇淋鬆餅｜右下角署名",
     "method": "imagegen",
-    "file": "G10.webp"
+    "file": "G10.webp",
+    "alternatives": [
+      {
+        "file": "G10-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "layout",
+        "alt": "白百合｜右下角署名"
+      },
+      {
+        "file": "G10-peak-ex.webp",
+        "subject": "山岳稜線",
+        "source": "codex-clipboard-d72facec-77d3-4ee5-a90e-ac741af20a8d.png",
+        "method": "layout",
+        "alt": "山岳稜線｜右下角署名"
+      }
+    ]
   },
   "H01": {
     "title": "通用禁用",
@@ -670,7 +1739,23 @@ const previewExamples = {
     "subject": "台灣藍鵲",
     "alt": "台灣藍鵲｜通用禁用",
     "method": "imagegen",
-    "file": "H01.webp"
+    "file": "H01.webp",
+    "alternatives": [
+      {
+        "file": "C21-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "curated",
+        "alt": "木桌上的三花貓｜通用禁用"
+      },
+      {
+        "file": "C10.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "curated",
+        "alt": "孔廟全臺首學門｜通用禁用"
+      }
+    ]
   },
   "H02": {
     "title": "禁數位光滑感",
@@ -679,7 +1764,23 @@ const previewExamples = {
     "subject": "逆光森林",
     "alt": "逆光森林｜禁數位光滑感",
     "method": "imagegen",
-    "file": "H02.webp"
+    "file": "H02.webp",
+    "alternatives": [
+      {
+        "file": "F04.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "curated",
+        "alt": "白百合｜禁數位光滑感"
+      },
+      {
+        "file": "F05.webp",
+        "subject": "木造老屋門廊",
+        "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
+        "method": "curated",
+        "alt": "木造老屋門廊｜禁數位光滑感"
+      }
+    ]
   },
   "H03": {
     "title": "禁主體失真",
@@ -688,7 +1789,23 @@ const previewExamples = {
     "subject": "褐色地面鳥",
     "alt": "褐色地面鳥｜禁主體失真",
     "method": "imagegen",
-    "file": "H03.webp"
+    "file": "H03.webp",
+    "alternatives": [
+      {
+        "file": "H03-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "layout",
+        "alt": "木桌上的三花貓｜禁主體失真"
+      },
+      {
+        "file": "H03-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "layout",
+        "alt": "機器人雕像｜禁主體失真"
+      }
+    ]
   },
   "H04": {
     "title": "反模板",
@@ -697,7 +1814,23 @@ const previewExamples = {
     "subject": "筷子挑起炒麵",
     "alt": "筷子挑起炒麵｜反模板",
     "method": "imagegen",
-    "file": "H04.webp"
+    "file": "H04.webp",
+    "alternatives": [
+      {
+        "file": "C15-dusk-river.webp",
+        "subject": "暮色河岸",
+        "source": "3-Photo-3.jpg",
+        "method": "curated",
+        "alt": "暮色河岸｜反模板"
+      },
+      {
+        "file": "C13-lily-ex.webp",
+        "subject": "白百合",
+        "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+        "method": "curated",
+        "alt": "白百合｜反模板"
+      }
+    ]
   },
   "H05": {
     "title": "禁粗糙做舊",
@@ -706,7 +1839,23 @@ const previewExamples = {
     "subject": "木造老屋門廊",
     "alt": "木造老屋門廊｜禁粗糙做舊",
     "method": "imagegen",
-    "file": "H05.webp"
+    "file": "H05.webp",
+    "alternatives": [
+      {
+        "file": "E03-robot-still-life.webp",
+        "subject": "機器人雕像",
+        "source": "4-Photo-4.jpg",
+        "method": "curated",
+        "alt": "機器人雕像｜禁粗糙做舊"
+      },
+      {
+        "file": "C18-cat-ex.webp",
+        "subject": "木桌上的三花貓",
+        "source": "1-Photo-1.jpg",
+        "method": "curated",
+        "alt": "木桌上的三花貓｜禁粗糙做舊"
+      }
+    ]
   },
   "T01": {
     "title": "厚塗微縮景觀",
@@ -715,13 +1864,22 @@ const previewExamples = {
     "alt": "窗框與斜射日光延伸成厚油彩堆起的微縮城市。",
     "method": "imagegen",
     "file": "T01-city-window.webp",
-    "previous": {
-      "file": "T01.webp",
-      "subject": "老羅盤與海岸燈塔",
-      "alt": "黃銅羅盤邊緣延伸出厚油彩海岸，一道水路通往遠端燈塔。",
-      "method": "imagegen"
-    },
-    "source": "2-Photo-2.jpg"
+    "source": "2-Photo-2.jpg",
+    "alternatives": [
+      {
+        "file": "T01.webp",
+        "subject": "老羅盤與海岸燈塔",
+        "alt": "黃銅羅盤邊緣延伸出厚油彩海岸，一道水路通往遠端燈塔。",
+        "method": "imagegen"
+      },
+      {
+        "file": "T01-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "imagegen",
+        "alt": "孔廟全臺首學門｜厚塗微縮景觀"
+      }
+    ]
   },
   "T02": {
     "title": "橡皮章旅行紀錄",
@@ -731,13 +1889,22 @@ const previewExamples = {
     "method": "photo + imagegen",
     "file": "T02.webp",
     "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
-    "previous": {
-      "file": "T02-window-nap.webp",
-      "subject": "木桌上的三花貓",
-      "alt": "上半為三花貓靠窗小睡的照片，下半用赭色和炭黑兩色刻出同一隻貓的斑紋。",
-      "source": "1-Photo-1.jpg",
-      "method": "photo + imagegen"
-    }
+    "alternatives": [
+      {
+        "file": "T02-window-nap.webp",
+        "subject": "木桌上的三花貓",
+        "alt": "上半為三花貓靠窗小睡的照片，下半用赭色和炭黑兩色刻出同一隻貓的斑紋。",
+        "source": "1-Photo-1.jpg",
+        "method": "photo + imagegen"
+      },
+      {
+        "file": "T02-bird-ex.webp",
+        "subject": "褐色地面鳥",
+        "source": "codex-clipboard-d63e34b3-908f-479a-9257-3ccce553561b.png",
+        "method": "photo + imagegen",
+        "alt": "褐色地面鳥｜橡皮章旅行紀錄"
+      }
+    ]
   },
   "T03": {
     "title": "磨砂玻璃重構",
@@ -746,6 +1913,22 @@ const previewExamples = {
     "alt": "上半為山坡百合原照，下半以乳白花瓣、淡綠莖葉和淺色玻璃接縫重構花形。",
     "method": "photo + imagegen",
     "file": "T03.webp",
-    "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png"
+    "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+    "alternatives": [
+      {
+        "file": "T03-magpie-ex.webp",
+        "subject": "台灣藍鵲",
+        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+        "method": "photo + imagegen",
+        "alt": "台灣藍鵲｜磨砂玻璃重構"
+      },
+      {
+        "file": "T03-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "method": "photo + imagegen",
+        "alt": "孔廟全臺首學門｜磨砂玻璃重構"
+      }
+    ]
   }
 };

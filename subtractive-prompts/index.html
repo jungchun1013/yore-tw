@@ -21,7 +21,7 @@
 <meta property="og:image" content="https://yore-tw.com/subtractive-prompts/assets/previews/C01.webp" />
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
 <script src="assets/_shared.js"></script>
-<script id="preview-manifest" src="assets/previews/manifest.js?v=robot-still-life-1"></script>
+<script id="preview-manifest" src="assets/previews/manifest.js?v=three-examples-1"></script>
 <style>
 /* Layout idea: Swiss grid, flush left, one hairline rule system; cards left, composition column right (stacks on phone). */
 :root{
@@ -125,7 +125,7 @@ a{color:var(--ink)}
   <header>
     <a class="eyebrow" href="https://yore-tw.com/" style="text-decoration:none">yore.tw</a>
     <h1>Subtractive Aesthetic Prompt Building Block</h1>
-    <p lang="zh">每張卡片是一段 prompt。點卡片可預覽大圖和完整 prompt。按卡片右下角的「加入」放進組合，按「移除」取消。拼好後命名、生成、複製，貼到 ChatGPT 生圖。規則整理在<a href="subtractive-aesthetic.md">減法設計美感</a>一文。</p><p lang="en">Each card is one piece of a prompt, written in Chinese for image models. Select a card to preview its image and full prompt. Use the button at the bottom right of the card to add or remove it. Name the set, generate, copy, and paste it into ChatGPT. The rules behind the cards are in <a href="subtractive-aesthetic.md">the subtractive aesthetic guide</a> (Chinese).</p>
+    <p lang="zh">每張卡片是一段 prompt。點卡片可看完整 prompt，並切換三張不同題材的示意圖。色票卡可預覽完整配色。按卡片右下角的「加入」放進組合，按「移除」取消。拼好後命名、生成、複製，貼到 ChatGPT 生圖。規則整理在<a href="subtractive-aesthetic.md">減法設計美感</a>一文。</p><p lang="en">Each card is one piece of a prompt, written in Chinese for image models. Open a card to read its prompt and compare three subjects. Palette cards show the full set of colors. Use the button at the bottom right of the card to add or remove it. Name the set, generate, copy, and paste it into ChatGPT. The rules behind the cards are in <a href="subtractive-aesthetic.md">the subtractive aesthetic guide</a> (Chinese).</p>
   </header>
 
   <div class="layout">
@@ -173,7 +173,7 @@ a{color:var(--ink)}
 
 <dialog class="art-dialog" id="preview-dialog" aria-labelledby="preview-title">
   <div class="toolbar"><h2 id="preview-title"></h2><button type="button" class="close" aria-label="關閉預覽" autofocus>×</button></div>
-  <div class="versions" role="group" aria-label="示意圖版本" hidden></div>
+  <div class="versions" role="group" aria-label="選擇示意圖" hidden></div>
   <div class="media"></div><p class="detail-text"></p>
 </dialog>
 
@@ -334,10 +334,10 @@ function openPreview(b){
   const versions=dialog.querySelector(".versions");
   const current=previewExamples[b.id];
   versions.replaceChildren();
-  versions.hidden=!current?.previous;
-  if(current?.previous){
-    for(const [label,example] of [["新版",current],["舊版",current.previous]]){
-      const option=el("button",{type:"button",cls:"chip","aria-pressed":String(example===current),text:label+" · "+example.subject});
+  versions.hidden=!current?.alternatives?.length;
+  if(!versions.hidden){
+    for(const example of [current,...current.alternatives]){
+      const option=el("button",{type:"button",cls:"chip","aria-pressed":String(example===current),text:example.subject});
       option.onclick=()=>{
         media.replaceChildren(preview(b,true,example));
         for(const item of versions.children)item.setAttribute("aria-pressed",String(item===option));
@@ -365,10 +365,10 @@ function card(b){
   const pick=el("button",{type:"button",cls:"pick"});
   pick.onclick=()=>toggle(b.id);
   const actions=el("div",{cls:"card-actions"},[pick]);
-  const c=el("article",{cls:"card","data-id":b.id},[
-    el("div",{cls:(b.c==="a"||b.c==="t"||previewExamples[b.id]?.previous)?"ph layout-example":"ph","aria-hidden":"true"},[preview(b)]),
+  const c=el("article",{cls:"card",id:"card-"+b.id,"data-id":b.id},[
+    el("div",{cls:previewExamples[b.id]?"ph layout-example":"ph","aria-hidden":"true"},[preview(b)]),
     el("div",{cls:"body"},[
-      el("div",{cls:"meta"},[el("span",{cls:"sw",style:"background:var(--c-"+b.c+")"}),document.createTextNode(b.id+" · "+b.p.length+" 字")]),
+      el("div",{cls:"meta"},[el("span",{cls:"sw",style:"background:var(--c-"+b.c+")"}),document.createTextNode(b.id+" · "+b.p.length+" 字"+(previewExamples[b.id]?.alternatives?.length?" · 3 幅示意圖":""))]),
       el("h3",{},[open]),el("p",{cls:"prev",text:b.p}),actions
     ])
   ]);
