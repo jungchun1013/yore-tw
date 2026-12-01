@@ -1,39 +1,47 @@
 const previewExamples = {
   "A01": {
     "title": "上下各半 · 直接銜接",
-    "prompt": "3:4 直式構圖，畫面沿水平方向分為上下兩部分，各占 50%，高度完全相等；兩部分以水平邊界直接銜接，無間隙、外框或疊壓。每張照片獨立成圖，不混合不同照片。上下各是一幅可獨立辨讀的畫面，沿用同一參考照片中的主體。若只指定版型，上半呈現原景、下半呈現該主體的近景。",
-    "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
-    "subject": "孔廟全臺首學門",
-    "alt": "孔廟全臺首學門｜上下各半 · 直接銜接",
-    "method": "imagegen",
-    "file": "A01.webp"
+    "prompt": "3:4 直式構圖，畫面沿水平方向分為上下兩部分，各占 50%，高度完全相等；兩部分以水平邊界直接銜接，無間隙、外框或疊壓。每張照片獨立成圖，不混合不同照片。上下各是一幅可獨立辨讀的畫面，沿用同一參考照片中的主體。上半呈現原照，下半呈現同一主體的抽象風格作品。",
+    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+    "subject": "台灣藍鵲",
+    "alt": "台灣藍鵲｜上下各半 · 直接銜接",
+    "method": "layout",
+    "file": "A01.webp",
+    "artwork": "C01.webp",
+    "thumbnail": "A01-card.webp"
   },
   "A02": {
     "title": "上下各半 · 乾淨水平直線",
-    "prompt": "3:4 直式構圖，上下各占一半，以一條乾淨的水平直線分割，兩部分不融合。每張照片獨立成圖。上下兩幅取自同一張參考照，同一主體出現兩次。若只指定版型，上半呈現原景、下半呈現其近景，兩幅沿水平中線清楚切換。",
-    "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
-    "subject": "孔廟全臺首學門",
-    "alt": "孔廟全臺首學門｜上下各半 · 乾淨水平直線",
-    "method": "imagegen",
-    "file": "A02.webp"
+    "prompt": "3:4 直式構圖，上下各占一半，以一條乾淨的水平直線分割，兩部分不融合。每張照片獨立成圖。上下兩幅取自同一張參考照，同一主體出現兩次。上半呈現原照，下半呈現同一主體的抽象風格作品，沿水平中線清楚切換。",
+    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+    "subject": "台灣藍鵲",
+    "alt": "台灣藍鵲｜上下各半 · 乾淨水平直線",
+    "method": "layout",
+    "file": "A02.webp",
+    "artwork": "C01.webp",
+    "thumbnail": "A02-card.webp"
   },
   "A03": {
     "title": "上下各半 · 純白細線",
     "prompt": "3:4 直式構圖，上下各占 50%，中間設一條純白色細分割線。每張照片獨立成圖。",
-    "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
-    "subject": "孔廟全臺首學門",
-    "alt": "孔廟全臺首學門｜上下各半 · 純白細線",
-    "method": "imagegen",
-    "file": "A03.webp"
+    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+    "subject": "台灣藍鵲",
+    "alt": "台灣藍鵲｜上下各半 · 純白細線",
+    "method": "layout",
+    "file": "A03.webp",
+    "artwork": "C01.webp",
+    "thumbnail": "A03-card.webp"
   },
   "A04": {
     "title": "不分割",
     "prompt": "3:4 直式構圖，單一畫面，不做上下分割。",
-    "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
-    "subject": "孔廟全臺首學門",
-    "alt": "孔廟全臺首學門｜不分割",
-    "method": "imagegen",
-    "file": "A04.webp"
+    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+    "subject": "台灣藍鵲",
+    "alt": "台灣藍鵲｜不分割",
+    "method": "layout",
+    "file": "A04.webp",
+    "artwork": "C01.webp",
+    "thumbnail": "C01.webp"
   },
   "B01": {
     "title": "保留原照 · 輕微調色",
