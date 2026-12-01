@@ -21,13 +21,13 @@
 <meta property="og:image" content="https://yore-tw.com/subtractive-prompts/assets/previews/C01.webp" />
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
 <script src="assets/_shared.js"></script>
-<script id="preview-manifest" src="assets/previews/manifest.js"></script>
+<script id="preview-manifest" src="assets/previews/manifest.js?v=templates-1"></script>
 <style>
 /* Layout idea: Swiss grid, flush left, one hairline rule system; cards left, composition column right (stacks on phone). */
 :root{
   color-scheme:light; --paper:#FAF6EA; --surface:#DEDCD6; --sel:#CBD8B9; --ink:#3B3B38; --muted:#86847D; --line:#C9C6BD;
   --accent:#CBD8B9; --accent-ink:#2F332D; --r:12px; --r-s:10px;
-  --c-a:#5F7A8C; --c-b:#9A7B5C; --c-c:#5E8068; --c-d:#B26F62; --c-e:#B0974F; --c-f:#7D6B8E; --c-g:#4F8284; --c-h:#9C5148; --c-u:#6E6C66;
+  --c-a:#5F7A8C; --c-b:#9A7B5C; --c-c:#5E8068; --c-d:#B26F62; --c-e:#B0974F; --c-f:#7D6B8E; --c-g:#4F8284; --c-h:#9C5148; --c-u:#6E6C66; --c-t:#927343;
   --font:"Helvetica Neue",Helvetica,"PingFang TC","Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
@@ -178,6 +178,7 @@ a{color:var(--ink)}
 <script>
 const CATS = [
   {k:"a",name:"分割方式",note:"決定畫面如何分成上圖與下圖。通常只選一種。"},
+  {k:"t",name:"完整海報模板",note:"每張包含構圖、材質與配色，選一張就能生成整幅海報。"},
   {k:"b",name:"上圖：攝影風格",note:"上半部的照片如何處理。不分割時略過。"},
   {k:"c",name:"下圖：抽象風格",note:"三十個風格預設，可依原照主體套用。通常只選一種。"},
   {k:"d",name:"配色",note:"前四張是取色規則，其後是十五組依風格命名的完整色板。"},
@@ -288,6 +289,10 @@ const PALS=[
 ["粉彩混色",[["紙白","#F6F4EF"],["奶油黃","#F3E08A"],["淡鼠尾草","#C9D8B4"],["霧藍","#A9C8EA"],["長春花藍","#A9B2EC"],["薰衣草","#C3A8E6"]]]
 ];
 PALS.forEach(([n,cs])=>{const b=B("d",n,"配色採用「"+n+"」色板："+cs.map(c=>c[0]+" "+c[1]).join("、")+"。以第一色為紙底並占最大面積，其餘依序遞減使用；不加入色板以外的顏色。");b.sw=cs.map(c=>c[1]);BLOCKS.push(b);});
+for(const id of ["T01","T02","T03"]){
+  const template=previewExamples[id];
+  BLOCKS.push(B("t",template.title,template.prompt));
+}
 const SPLIT=["A01","A02","A03"],NOSPLIT=["C14","C22","C26","C27","C28","C29","C30"];
 (function(){const n={};BLOCKS.forEach(b=>{b.p=b.p.replace(/^[上下]半部分：/,"");n[b.c]=(n[b.c]||0)+1;b.id=b.c.toUpperCase()+String(n[b.c]).padStart(2,"0");});})();
 
@@ -346,7 +351,7 @@ function card(b){
   pick.onclick=()=>toggle(b.id);
   const actions=el("div",{cls:"card-actions"},[pick]);
   const c=el("article",{cls:"card","data-id":b.id},[
-    el("div",{cls:b.c==="a"?"ph layout-example":"ph","aria-hidden":"true"},[preview(b)]),
+    el("div",{cls:(b.c==="a"||b.c==="t")?"ph layout-example":"ph","aria-hidden":"true"},[preview(b)]),
     el("div",{cls:"body"},[
       el("div",{cls:"meta"},[el("span",{cls:"sw",style:"background:var(--c-"+b.c+")"}),document.createTextNode(b.id+" · "+b.p.length+" 字")]),
       el("h3",{},[open]),el("p",{cls:"prev",text:b.p}),actions
@@ -371,7 +376,7 @@ function render(){
     if(filter!=="all"&&filter!==c.k)return;
     const items=all().filter(b=>b.c===c.k);
     const grid=el("div",{cls:"grid"},items.map(card));
-    g.appendChild(el("section",{cls:"group"},[
+    g.appendChild(el("section",{cls:"group",id:"group-"+c.k},[
       el("h2",{},[el("span",{cls:"sw",style:"background:var(--c-"+c.k+")"}),document.createTextNode(c.name+"　"+items.length)]),
       el("p",{cls:"note",text:c.note}),grid]));
   });
