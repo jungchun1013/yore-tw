@@ -463,11 +463,18 @@ const previewExamples = {
   "E07": {
     "title": "東方留白",
     "prompt": "溫潤的紙色背景，克制的東方留白：主體偏於一側，另一側與下方保留大片空白，景物邊緣與倒影逐漸淡入紙色。",
-    "source": "codex-clipboard-0f7c6a54-1fc7-4526-8dd8-17df60d55d21.png",
-    "subject": "林間瀑布",
-    "alt": "林間瀑布｜東方留白",
+    "source": "1-Photo-1.jpg",
+    "subject": "木桌上的三花貓",
+    "alt": "三花貓側臥於右上方，木紋筆觸漸淡，左側與下方大片露出暖色紙紋。",
     "method": "imagegen",
-    "file": "E07.webp"
+    "file": "E07-calico.webp",
+    "previous": {
+      "file": "E07.webp",
+      "subject": "林間瀑布",
+      "alt": "林間瀑布｜東方留白",
+      "source": "codex-clipboard-0f7c6a54-1fc7-4526-8dd8-17df60d55d21.png",
+      "method": "imagegen"
+    }
   },
   "E08": {
     "title": "比例預算",
@@ -712,16 +719,16 @@ const previewExamples = {
   "T02": {
     "title": "橡皮章旅行紀錄",
     "prompt": "每張參考照片各做成一張 3:4 直式旅行紀錄，上下等高、直接銜接。上半放原照，保留主體的朝向、比例、姿態與自然光。下半把同一幕刻成一枚旅行紀念章：留下主體外輪廓、一個代表性細節，以及能交代位置的環境線條；用實色墨面與刻去的紙白表現明暗。從照片選少數墨色，讓章框和主體共用印色，邊緣可見手壓不勻的斷墨、輕微暈墨與紙纖維。根據這張照片的動作或場景新寫一句簡短英文，沿章框排入。四周留紙白，完整呈現印跡。",
-    "subject": "木桌上的三花貓",
-    "alt": "上半為三花貓靠窗小睡的照片，下半用赭色和炭黑兩色刻出同一隻貓的斑紋。",
+    "subject": "台灣藍鵲",
+    "alt": "上半為枝上的台灣藍鵲原照，下半以靛藍刻出長尾和斜枝，紅墨點出鳥喙。",
     "method": "photo + imagegen",
-    "file": "T02-window-nap.webp",
-    "source": "1-Photo-1.jpg",
+    "file": "T02.webp",
+    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
     "previous": {
-      "file": "T02.webp",
-      "subject": "台灣藍鵲",
-      "alt": "上半為枝上的台灣藍鵲原照，下半以靛藍刻出長尾和斜枝，紅墨點出鳥喙。",
-      "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+      "file": "T02-window-nap.webp",
+      "subject": "木桌上的三花貓",
+      "alt": "上半為三花貓靠窗小睡的照片，下半用赭色和炭黑兩色刻出同一隻貓的斑紋。",
+      "source": "1-Photo-1.jpg",
       "method": "photo + imagegen"
     }
   },
