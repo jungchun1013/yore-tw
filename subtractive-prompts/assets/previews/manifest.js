@@ -190,11 +190,18 @@ const previewExamples = {
   "C13": {
     "title": "照片分層解構",
     "prompt": "把原圖的核心主體拆解成多個不同大小與層次的立體幾何元素（圓形、曲面、薄片、層疊紙片），呈現懸浮、錯落、逐層展開的空間效果。真實立體投影，現代藝術裝置感。",
-    "source": "codex-clipboard-a1c97f0d-f1f0-4cbd-b13a-cfd61366244f.png",
-    "subject": "莓果冰淇淋鬆餅",
-    "alt": "莓果冰淇淋鬆餅｜照片分層解構",
+    "source": "4-Photo-4.jpg",
+    "subject": "機器人雕像",
+    "alt": "機器人的圓肩、胸甲和四肢關節沿原軸線分層懸浮。",
     "method": "imagegen",
-    "file": "C13.webp"
+    "file": "C13-bronze-robot.webp",
+    "previous": {
+      "file": "C13.webp",
+      "subject": "莓果冰淇淋鬆餅",
+      "alt": "莓果冰淇淋鬆餅｜照片分層解構",
+      "source": "codex-clipboard-a1c97f0d-f1f0-4cbd-b13a-cfd61366244f.png",
+      "method": "imagegen"
+    }
   },
   "C14": {
     "title": "網版印刷裝飾海報（加法對照）",
@@ -208,11 +215,18 @@ const previewExamples = {
   "C15": {
     "title": "柔和漸變風景海報",
     "prompt": "保留原場景的核心建築、地形、主體輪廓與空間關係，以柔和漸層、幾何化造型、流動曲線、半透明疊色、精緻輪廓線與光影倒影重新設計，明亮、通透、優雅。",
-    "source": "codex-clipboard-d01ed5e9-791e-49df-8263-b8e38f7aeb53.png",
-    "subject": "台北 101 暮色",
-    "alt": "台北 101 暮色｜柔和漸變風景海報",
+    "source": "3-Photo-3.jpg",
+    "subject": "暮色河岸",
+    "alt": "河道倒映粉紫天色，兩側樹影將視線引向遠方樓群。",
     "method": "imagegen",
-    "file": "C15.webp"
+    "file": "C15-dusk-river.webp",
+    "previous": {
+      "file": "C15.webp",
+      "subject": "台北 101 暮色",
+      "alt": "台北 101 暮色｜柔和漸變風景海報",
+      "source": "codex-clipboard-d01ed5e9-791e-49df-8263-b8e38f7aeb53.png",
+      "method": "imagegen"
+    }
   },
   "C16": {
     "title": "中古風手繪旅行插畫",
@@ -433,11 +447,18 @@ const previewExamples = {
   "E06": {
     "title": "三層空間敘事",
     "prompt": "依原照安排清楚的三層空間：前景用一個主形體框住視野，中景沿照片原有的動線引導視線，遠景只保留一個可辨認的焦點。利用遮擋與比例交代遠近，輔助細節保持精簡。",
-    "source": "codex-clipboard-0f7c6a54-1fc7-4526-8dd8-17df60d55d21.png",
-    "subject": "林間瀑布",
-    "alt": "林間瀑布｜三層空間敘事",
+    "source": "5-Photo-5.jpg",
+    "subject": "騎馬雕像與尖塔",
+    "alt": "兩側樹冠框住中景騎馬雕像，伸出的手臂引向遠處的教堂尖塔。",
     "method": "imagegen",
-    "file": "E06.webp"
+    "file": "E06-rider-steeple.webp",
+    "previous": {
+      "file": "E06.webp",
+      "subject": "林間瀑布",
+      "alt": "林間瀑布｜三層空間敘事",
+      "source": "codex-clipboard-0f7c6a54-1fc7-4526-8dd8-17df60d55d21.png",
+      "method": "imagegen"
+    }
   },
   "E07": {
     "title": "東方留白",
@@ -675,20 +696,34 @@ const previewExamples = {
   },
   "T01": {
     "title": "厚塗微縮景觀",
-    "prompt": "以一件有開口或邊緣的物件作為微縮景觀的入口，例如從老羅盤的銅圈延伸出海岸。做成一張 3:4 直式海報，裝置略高於中央，四周露出暖白藝術紙。物件約占裝置的三分之一，保留最易辨認的結構。讓一抹厚油彩從左下往右上拖出地形，景觀從物件向外長出，占裝置一半以上。前景用一道弧形地貌帶入，中景以一條水路或小徑引導視線，遠景只留一個小焦點。刮刀堆起顏料脊線，收筆處露出紙纖維。用物件本色、一個筆觸主色與至多一個輔色，側上方柔光照出厚薄與淺投影。畫面無標題、外框或浮水印。",
-    "subject": "老羅盤與海岸燈塔",
-    "alt": "黃銅羅盤邊緣延伸出厚油彩海岸，一道水路通往遠端燈塔。",
+    "prompt": "觀察上傳照片，從畫面裡選一個最能辨認這個場景的形體作為入口。沿它的輪廓、開口或邊緣，聯想一處和原照有關的微縮景觀。把照片中的線條、光影或視線方向化成一條穿過景觀的動線，在遠處的一個小焦點收束。將這個構想做成 3:4 直式厚塗海報，裝置略高於中央，四周露出暖白藝術紙。入口約占裝置三分之一，由入口向外生長的景觀占過半。從原照取一個筆觸主色與至多一個輔色，用刮刀厚堆出地形，收筆處薄到可見紙紋。側上方柔光照出脊線與淺投影，畫面無標題、外框或浮水印。",
+    "subject": "窗邊日光",
+    "alt": "窗框與斜射日光延伸成厚油彩堆起的微縮城市。",
     "method": "imagegen",
-    "file": "T01.webp"
+    "file": "T01-city-window.webp",
+    "previous": {
+      "file": "T01.webp",
+      "subject": "老羅盤與海岸燈塔",
+      "alt": "黃銅羅盤邊緣延伸出厚油彩海岸，一道水路通往遠端燈塔。",
+      "method": "imagegen"
+    },
+    "source": "2-Photo-2.jpg"
   },
   "T02": {
     "title": "橡皮章旅行紀錄",
     "prompt": "每張參考照片各做成一張 3:4 直式旅行紀錄，上下等高、直接銜接。上半放原照，保留主體的朝向、比例、姿態與自然光。下半把同一幕刻成一枚旅行紀念章：留下主體外輪廓、一個代表性細節，以及能交代位置的環境線條；用實色墨面與刻去的紙白表現明暗。從照片選少數墨色，讓章框和主體共用印色，邊緣可見手壓不勻的斷墨、輕微暈墨與紙纖維。根據這張照片的動作或場景新寫一句簡短英文，沿章框排入。四周留紙白，完整呈現印跡。",
-    "subject": "台灣藍鵲",
-    "alt": "上半為枝上的台灣藍鵲原照，下半以靛藍刻出長尾和斜枝，紅墨點出鳥喙。",
+    "subject": "木桌上的三花貓",
+    "alt": "上半為三花貓靠窗小睡的照片，下半用赭色和炭黑兩色刻出同一隻貓的斑紋。",
     "method": "photo + imagegen",
-    "file": "T02.webp",
-    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png"
+    "file": "T02-window-nap.webp",
+    "source": "1-Photo-1.jpg",
+    "previous": {
+      "file": "T02.webp",
+      "subject": "台灣藍鵲",
+      "alt": "上半為枝上的台灣藍鵲原照，下半以靛藍刻出長尾和斜枝，紅墨點出鳥喙。",
+      "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+      "method": "photo + imagegen"
+    }
   },
   "T03": {
     "title": "磨砂玻璃重構",

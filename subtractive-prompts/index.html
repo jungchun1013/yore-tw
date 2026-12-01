@@ -21,7 +21,7 @@
 <meta property="og:image" content="https://yore-tw.com/subtractive-prompts/assets/previews/C01.webp" />
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
 <script src="assets/_shared.js"></script>
-<script id="preview-manifest" src="assets/previews/manifest.js?v=templates-1"></script>
+<script id="preview-manifest" src="assets/previews/manifest.js?v=personal-photos-1"></script>
 <style>
 /* Layout idea: Swiss grid, flush left, one hairline rule system; cards left, composition column right (stacks on phone). */
 :root{
@@ -78,6 +78,7 @@ header p{margin:0;max-width:34em;color:var(--muted)}
 .art-dialog h2{margin:0;font-size:20px}
 .art-dialog .close{border:0;background:transparent;font-size:24px;cursor:pointer;padding:0 8px}
 .art-dialog .media{flex:none;display:grid;place-items:center;background:#eee9df}
+.versions:not([hidden]){display:flex;flex-wrap:wrap;gap:6px 18px;padding:0 18px 10px}
 .art-dialog .example{height:auto;max-height:60dvh;object-fit:contain}
 .art-dialog .sws{height:clamp(90px,25vh,180px)}
 .art-dialog p{padding:15px 18px;margin:0;line-height:1.55;font-size:16px}
@@ -172,6 +173,7 @@ a{color:var(--ink)}
 
 <dialog class="art-dialog" id="preview-dialog" aria-labelledby="preview-title">
   <div class="toolbar"><h2 id="preview-title"></h2><button type="button" class="close" aria-label="關閉預覽" autofocus>×</button></div>
+  <div class="versions" role="group" aria-label="示意圖版本" hidden></div>
   <div class="media"></div><p class="detail-text"></p>
 </dialog>
 
@@ -309,9 +311,8 @@ const byId=id=>all().find(b=>b.id===id);
 
 function el(tag,attrs,kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==="text")e.textContent=attrs[k];else if(k==="cls")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(k=>e.appendChild(k));return e;}
 
-function preview(b,full=false){
+function preview(b,full=false,example=previewExamples[b.id]){
   if(b.sw)return el("span",{cls:"sws"},b.sw.map(h=>el("i",{style:"background:"+h})));
-  const example=previewExamples[b.id];
   const fallback=()=>el("span",{cls:"cap",text:"示意圖"});
   if(!example || !example.file)return fallback();
   const picture=el("img",{cls:"example",src:new URL((!full && example.thumbnail) || example.file,document.getElementById("preview-manifest").src).href,alt:example.alt,loading:"lazy",decoding:"async"});
@@ -330,6 +331,20 @@ dialog.addEventListener("click",event=>{
 function openPreview(b){
   $("preview-title").textContent=b.id+" · "+b.t;
   const media=dialog.querySelector(".media");
+  const versions=dialog.querySelector(".versions");
+  const current=previewExamples[b.id];
+  versions.replaceChildren();
+  versions.hidden=!current?.previous;
+  if(current?.previous){
+    for(const [label,example] of [["新版",current],["舊版",current.previous]]){
+      const option=el("button",{type:"button",cls:"chip","aria-pressed":String(example===current),text:label+" · "+example.subject});
+      option.onclick=()=>{
+        media.replaceChildren(preview(b,true,example));
+        for(const item of versions.children)item.setAttribute("aria-pressed",String(item===option));
+      };
+      versions.append(option);
+    }
+  }
   media.replaceChildren();
   if(b.sw||previewExamples[b.id]?.file)media.append(preview(b,true));
   dialog.querySelector(".detail-text").textContent=b.p;
@@ -351,7 +366,7 @@ function card(b){
   pick.onclick=()=>toggle(b.id);
   const actions=el("div",{cls:"card-actions"},[pick]);
   const c=el("article",{cls:"card","data-id":b.id},[
-    el("div",{cls:(b.c==="a"||b.c==="t")?"ph layout-example":"ph","aria-hidden":"true"},[preview(b)]),
+    el("div",{cls:(b.c==="a"||b.c==="t"||previewExamples[b.id]?.previous)?"ph layout-example":"ph","aria-hidden":"true"},[preview(b)]),
     el("div",{cls:"body"},[
       el("div",{cls:"meta"},[el("span",{cls:"sw",style:"background:var(--c-"+b.c+")"}),document.createTextNode(b.id+" · "+b.p.length+" 字")]),
       el("h3",{},[open]),el("p",{cls:"prev",text:b.p}),actions
