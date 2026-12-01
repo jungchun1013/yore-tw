@@ -41,7 +41,7 @@ const previewExamples = {
     "method": "layout",
     "file": "A04.webp",
     "artwork": "C01.webp",
-    "thumbnail": "C01.webp"
+    "thumbnail": "A04.webp"
   },
   "B01": {
     "title": "保留原照 · 輕微調色",

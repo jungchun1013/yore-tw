@@ -55,7 +55,9 @@ header p{margin:0;max-width:34em;color:var(--muted)}
 .card:hover{background:color-mix(in srgb,var(--surface) 92%,var(--ink))}
 .card.on{background:var(--sel);color:var(--accent-ink)}
 .ph{display:grid;position:relative;aspect-ratio:4/3;overflow:hidden;background:#efe9de}
-.example{width:100%;height:100%;display:block;object-fit:cover}
+.example{width:100%;height:100%;display:block;object-fit:cover;object-position:center}
+.ph.layout-example{padding:8px;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.layout-example .example{object-fit:contain}
 .sws{display:flex;width:100%;height:100%}
 .sws i{flex:1}
 .cap{place-self:center;color:var(--muted);font-size:.85rem}
@@ -344,7 +346,7 @@ function card(b){
   pick.onclick=()=>toggle(b.id);
   const actions=el("div",{cls:"card-actions"},[pick]);
   const c=el("article",{cls:"card","data-id":b.id},[
-    el("div",{cls:"ph","aria-hidden":"true"},[preview(b)]),
+    el("div",{cls:b.c==="a"?"ph layout-example":"ph","aria-hidden":"true"},[preview(b)]),
     el("div",{cls:"body"},[
       el("div",{cls:"meta"},[el("span",{cls:"sw",style:"background:var(--c-"+b.c+")"}),document.createTextNode(b.id+" · "+b.p.length+" 字")]),
       el("h3",{},[open]),el("p",{cls:"prev",text:b.p}),actions
