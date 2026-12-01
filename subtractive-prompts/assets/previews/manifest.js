@@ -190,16 +190,16 @@ const previewExamples = {
   "C13": {
     "title": "照片分層解構",
     "prompt": "把原圖的核心主體拆解成多個不同大小與層次的立體幾何元素（圓形、曲面、薄片、層疊紙片），呈現懸浮、錯落、逐層展開的空間效果。真實立體投影，現代藝術裝置感。",
-    "source": "4-Photo-4.jpg",
-    "subject": "機器人雕像",
-    "alt": "機器人的圓肩、胸甲和四肢關節沿原軸線分層懸浮。",
+    "source": "codex-clipboard-a1c97f0d-f1f0-4cbd-b13a-cfd61366244f.png",
+    "subject": "莓果冰淇淋鬆餅",
+    "alt": "莓果冰淇淋鬆餅｜照片分層解構",
     "method": "imagegen",
-    "file": "C13-bronze-robot.webp",
+    "file": "C13.webp",
     "previous": {
-      "file": "C13.webp",
-      "subject": "莓果冰淇淋鬆餅",
-      "alt": "莓果冰淇淋鬆餅｜照片分層解構",
-      "source": "codex-clipboard-a1c97f0d-f1f0-4cbd-b13a-cfd61366244f.png",
+      "file": "C13-bronze-robot.webp",
+      "subject": "機器人雕像",
+      "alt": "機器人的圓肩、胸甲和四肢關節沿原軸線分層懸浮。",
+      "source": "4-Photo-4.jpg",
       "method": "imagegen"
     }
   },
@@ -420,11 +420,18 @@ const previewExamples = {
   "E03": {
     "title": "置中小圖 10% 至 20%",
     "prompt": "插圖主體小巧、置中，占畫面約 10% 至 20% 的空間，周圍留出大量負空間。",
-    "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
-    "subject": "白百合",
-    "alt": "白百合｜置中小圖 10% 至 20%",
+    "source": "4-Photo-4.jpg",
+    "subject": "機器人雕像靜物",
+    "alt": "青銅色機器人雕像完整立於暖白紙面中央，腳邊一抹淺影，四周大片留白。",
     "method": "imagegen",
-    "file": "E03.webp"
+    "file": "E03-robot-still-life.webp",
+    "previous": {
+      "file": "E03.webp",
+      "alt": "白百合｜置中小圖 10% 至 20%",
+      "subject": "白百合",
+      "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+      "method": "imagegen"
+    }
   },
   "E04": {
     "title": "留白 40% 至 50%",
