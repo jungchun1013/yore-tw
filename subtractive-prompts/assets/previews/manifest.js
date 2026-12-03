@@ -1365,6 +1365,78 @@ const previewExamples = {
       }
     ]
   },
+  "C35": {
+    "file": "C35-bowl-ex.webp",
+    "subject": "海鮮丼",
+    "source": "bowl.jpg",
+    "method": "photo + imagegen",
+    "alt": "海鮮丼｜和紋木刻版畫",
+    "title": "和紋木刻版畫",
+    "prompt": "同一主體的木刻版畫，融入日式紋樣。以粗細有變化的深色主版線勾出輪廓，線內平塗少數幾個沉靜的染料色，色塊之間不混色；只在天空或水面的邊緣做一道由濃到淡的拭版漸層。把水、雲、地面歸納成青海波、雲紋等重複的裝飾性線紋，取代寫實細節。紙張纖維與木紋壓印隱約可見，套色略有錯位。配色從原照提取並限色。",
+    "alternatives": [
+      {
+        "file": "C35-skyline-ex.webp",
+        "subject": "河岸天際線",
+        "source": "skyline.jpg",
+        "method": "photo + imagegen",
+        "alt": "河岸天際線｜和紋木刻版畫"
+      }
+    ]
+  },
+  "C36": {
+    "file": "C36-skyline-ex.webp",
+    "subject": "河岸天際線",
+    "source": "skyline.jpg",
+    "method": "photo + imagegen",
+    "alt": "河岸天際線｜單色線刻版畫",
+    "title": "單色線刻版畫",
+    "prompt": "同一主體的單色線刻版畫。整張只用一種顏色，從原照的主色提取，靠三到四階濃淡分出遠近，不加第二種顏色；輪廓線同色，細而果斷，暗部以細密排線堆出。留白就是紙色，雲、霧、水光、高光都用不印色的空白表示。天際或畫面底部一道由深到淺的漸層，紙張纖維可見。",
+    "alternatives": [
+      {
+        "file": "C36-bowl-ex.webp",
+        "subject": "海鮮丼",
+        "source": "bowl.jpg",
+        "method": "photo + imagegen",
+        "alt": "海鮮丼｜單色線刻版畫"
+      }
+    ]
+  },
+  "C37": {
+    "file": "C37-skyline-ex.webp",
+    "subject": "河岸天際線",
+    "source": "skyline.jpg",
+    "method": "photo + imagegen",
+    "alt": "河岸天際線｜暮色版畫",
+    "title": "暮色版畫",
+    "prompt": "同一主體的暮色版畫。保留版畫的輪廓線與平塗分版，但線條更細、色階更多，重點放在某一刻的光：黃昏、雨後或月夜擇一，從原照判斷。大面積天空或水面做柔和的漸層，暗部壓成成片的深色剪影，只留一兩處暖色小亮點作視線落點。安靜、無人、空氣感重。",
+    "alternatives": [
+      {
+        "file": "C37-bowl-ex.webp",
+        "subject": "海鮮丼",
+        "source": "bowl.jpg",
+        "method": "photo + imagegen",
+        "alt": "海鮮丼｜暮色版畫"
+      }
+    ]
+  },
+  "C38": {
+    "file": "C38-bowl-ex.webp",
+    "subject": "海鮮丼",
+    "source": "bowl.jpg",
+    "method": "photo + imagegen",
+    "alt": "海鮮丼｜粗線平塗特寫",
+    "title": "粗線平塗特寫",
+    "prompt": "同一主體的粗線平塗特寫。主體大幅放大並被畫面邊緣裁切，只留最有辨識度的局部；背景是一整片不帶任何景物的平塗底色，帶細微的啞光顆粒。主體以流暢的深色粗線勾勒，線內平塗少數幾色，細節用少量平行線與點紋帶過。配色從原照提取並限色。",
+    "alternatives": [
+      {
+        "file": "C38-skyline-ex.webp",
+        "subject": "河岸天際線",
+        "source": "skyline.jpg",
+        "method": "photo + imagegen",
+        "alt": "河岸天際線｜粗線平塗特寫"
+      }
+    ]
+  },
   "D01": {
     "file": "D01-aurora-ex.webp",
     "subject": "極光湖面",
