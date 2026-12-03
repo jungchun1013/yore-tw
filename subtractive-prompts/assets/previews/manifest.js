@@ -197,27 +197,27 @@ const previewExamples = {
     ]
   },
   "B04": {
-    "file": "B04-leaves-ex.webp",
-    "subject": "夜燈下的枝葉",
-    "source": "leaves.jpg",
-    "method": "photo + imagegen",
-    "alt": "夜燈下的枝葉｜新生成 · 微距攝影",
+    "file": "B04-cat-ex.webp",
+    "subject": "木桌上的三花貓",
+    "source": "1-Photo-1.jpg",
+    "method": "imagegen",
+    "alt": "木桌上的三花貓｜新生成 · 微距攝影",
     "title": "新生成 · 微距攝影",
     "prompt": "可信的微距攝影，真實自然光與合理的主體結構，背景柔和失焦。沒有任何文字。將鏡頭靠近主體的一個細部，放大到足以看清其表面結構，使該細部成為畫面主角。",
     "alternatives": [
+      {
+        "file": "B04-leaves-ex.webp",
+        "subject": "夜燈下的枝葉",
+        "source": "leaves.jpg",
+        "method": "photo + imagegen",
+        "alt": "夜燈下的枝葉｜新生成 · 微距攝影"
+      },
       {
         "file": "B04.webp",
         "subject": "白百合",
         "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
         "method": "imagegen",
         "alt": "白百合｜新生成 · 微距攝影"
-      },
-      {
-        "file": "B04-cat-ex.webp",
-        "subject": "木桌上的三花貓",
-        "source": "1-Photo-1.jpg",
-        "method": "imagegen",
-        "alt": "木桌上的三花貓｜新生成 · 微距攝影"
       },
       {
         "file": "B04-robot-ex.webp",
@@ -744,27 +744,27 @@ const previewExamples = {
     ]
   },
   "C16": {
-    "file": "C16-halfdome-ex.webp",
-    "subject": "半圓頂山谷",
-    "source": "halfdome.jpg",
-    "method": "photo + imagegen",
-    "alt": "半圓頂山谷｜中古風手繪旅行插畫",
+    "file": "C16-robot-ex.webp",
+    "subject": "機器人雕像",
+    "source": "4-Photo-4.jpg",
+    "method": "imagegen",
+    "alt": "機器人雕像｜中古風手繪旅行插畫",
     "title": "中古風手繪旅行插畫",
     "prompt": "寬幅手繪風景插圖，融合二十世紀中期旅行海報美學與當代地域性插畫。主體略偏離中心作為視覺錨點，保留最具辨識度的輪廓與結構，以簡化形體、流暢筆觸與抽象色塊暗示，不刻畫每個細節。原照若有人物，簡化為小剪影，加入一個極簡的小型環境元素，不新增與參考圖無關的主體。",
     "alternatives": [
+      {
+        "file": "C16-halfdome-ex.webp",
+        "subject": "半圓頂山谷",
+        "source": "halfdome.jpg",
+        "method": "photo + imagegen",
+        "alt": "半圓頂山谷｜中古風手繪旅行插畫"
+      },
       {
         "file": "C16.webp",
         "subject": "山岳稜線",
         "source": "codex-clipboard-d72facec-77d3-4ee5-a90e-ac741af20a8d.png",
         "method": "imagegen",
         "alt": "山岳稜線｜中古風手繪旅行插畫"
-      },
-      {
-        "file": "C16-robot-ex.webp",
-        "subject": "機器人雕像",
-        "source": "4-Photo-4.jpg",
-        "method": "imagegen",
-        "alt": "機器人雕像｜中古風手繪旅行插畫"
       },
       {
         "file": "C16-house-ex.webp",
@@ -1725,27 +1725,27 @@ const previewExamples = {
     ]
   },
   "F01": {
-    "file": "F01-pond-ex.webp",
-    "subject": "秋日池畔",
-    "source": "pond.jpg",
-    "method": "photo + imagegen",
-    "alt": "秋日池畔｜Risograph 顆粒與錯位",
+    "file": "F01-magpie-ex.webp",
+    "subject": "台灣藍鵲",
+    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+    "method": "imagegen",
+    "alt": "台灣藍鵲｜Risograph 顆粒與錯位",
     "title": "Risograph 顆粒與錯位",
     "prompt": "保留極輕的 Risograph 顆粒、紙纖維與局部印刷錯位，墨色邊緣略不完美；不添加厚重汙漬或統一做舊。",
     "alternatives": [
+      {
+        "file": "F01-pond-ex.webp",
+        "subject": "秋日池畔",
+        "source": "pond.jpg",
+        "method": "photo + imagegen",
+        "alt": "秋日池畔｜Risograph 顆粒與錯位"
+      },
       {
         "file": "F01.webp",
         "subject": "逆光森林",
         "source": "codex-clipboard-3ccc49d3-b6c1-4506-ab10-5ba91419c096.png",
         "method": "imagegen",
         "alt": "逆光森林｜Risograph 顆粒與錯位"
-      },
-      {
-        "file": "F01-magpie-ex.webp",
-        "subject": "台灣藍鵲",
-        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
-        "method": "imagegen",
-        "alt": "台灣藍鵲｜Risograph 顆粒與錯位"
       },
       {
         "file": "F01-gate-ex.webp",
@@ -2319,27 +2319,27 @@ const previewExamples = {
     ]
   },
   "H01": {
-    "file": "H01.webp",
-    "subject": "台灣藍鵲",
-    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
-    "method": "imagegen",
-    "alt": "台灣藍鵲｜通用禁用",
+    "file": "C21-cat-ex.webp",
+    "subject": "木桌上的三花貓",
+    "source": "1-Photo-1.jpg",
+    "method": "curated",
+    "alt": "木桌上的三花貓｜通用禁用",
     "title": "通用禁用",
     "prompt": "避免：浮水印、亂碼與偽英文、品牌 Logo、霓虹色、廉價漸層、塑膠 3D 感、高飽和雜亂配色、畫面過滿、多餘裝飾、密集說明文字。",
     "alternatives": [
+      {
+        "file": "H01.webp",
+        "subject": "台灣藍鵲",
+        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+        "method": "imagegen",
+        "alt": "台灣藍鵲｜通用禁用"
+      },
       {
         "file": "H01-aloe-ex.webp",
         "subject": "火紅蘆薈花序",
         "source": "aloe.jpg",
         "method": "photo + imagegen",
         "alt": "火紅蘆薈花序｜通用禁用"
-      },
-      {
-        "file": "C21-cat-ex.webp",
-        "subject": "木桌上的三花貓",
-        "source": "1-Photo-1.jpg",
-        "method": "curated",
-        "alt": "木桌上的三花貓｜通用禁用"
       },
       {
         "file": "C10.webp",
