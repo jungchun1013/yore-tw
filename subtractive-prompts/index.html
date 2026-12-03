@@ -21,7 +21,7 @@
 <meta property="og:image" content="https://yore-tw.com/subtractive-prompts/assets/previews/C01.webp" />
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
 <script src="assets/_shared.js"></script>
-<script id="preview-manifest" src="assets/previews/manifest.js?v=three-examples-1"></script>
+<script id="preview-manifest" src="assets/previews/manifest.js?v=c31-1"></script>
 <style>
 /* Layout idea: Swiss grid, flush left, one hairline rule system; cards left, composition column right (stacks on phone). */
 :root{
@@ -184,7 +184,7 @@ const CATS = [
   {k:"a",name:"分割方式",note:"決定畫面如何分成上圖與下圖。通常只選一種。"},
   {k:"t",name:"完整海報模板",note:"每張包含構圖、材質與配色，選一張就能生成整幅海報。"},
   {k:"b",name:"上圖：攝影風格",note:"上半部的照片如何處理。不分割時略過。"},
-  {k:"c",name:"下圖：抽象風格",note:"三十個風格預設，可依原照主體套用。通常只選一種。"},
+  {k:"c",name:"下圖：抽象風格",note:"三十一個風格預設，可依原照主體套用。通常只選一種。"},
   {k:"d",name:"配色",note:"取色規則從原照推導顏色；色板是十五組依風格命名的完整配色。"},
   {k:"e",name:"留白與構圖",note:"主體占比與位置。"},
   {k:"f",name:"材質",note:"印刷與手工的不完美。"},
@@ -233,6 +233,7 @@ B("c","刮刀厚塗浮雕","以帶纖維的白紙為底，用真實油畫刮刀�
 B("c","開口紙本浮雕","用厚象牙白紋理紙重構原照。沿主體的識別輪廓開出一道切口，將厚紙向外捲起，露出帶毛邊與刮刀紋理的弧面。從內側延伸出取自照片的微縮形體，和外側紙面銜接。色彩、遮擋與視線方向依原照，柔和側上光照出內外兩層深度，大面積留白，無文字、無邊框。"),
 B("c","寫實輪廓置換","以寫實攝影呈現局部輪廓置換。從原照選一個輪廓清楚的主體，再取照片中另一種可辨識的紋理或光影，沿主體構造取代局部表面。置換只發生在該輪廓之內，與原有遮擋、方向和光源精確銜接；邊界以外維持原照的空間與光線。保留攝影的細節與曝光，避免插畫感與過度 HDR。"),
 B("c","元素共生（抽象模板）","請先分析我上傳的照片，辨識畫面中實際存在的【元素類別】，不得預設使用【常見模板】。以原圖中最具辨識度的【元素】作為主要藝術元素，嚴格參考其真實的【形態特徵】；不引入原圖沒有的【元素】。在保留其形態邏輯的前提下進行放大、繁衍、重組與空間延伸，讓它與原照的【主體】穿插、纏繞、交織，形成不可分割的結構。核心區域繁複密集，外圍逐漸輕盈稀疏並消散。禁止固定配色模板，提取原照最具代表性的 2 至 4 色為主色系。整體組織為不規則的懸浮式景觀，沿對角線或自然生長方向展開，保留約 40% 至 55% 的乾淨留白。"),
+B("c","孟菲斯圖案填面","下半部分：同一主體的孟菲斯圖案插畫。先把主體歸納為四到六塊平面剪影，每塊只填一種圖案：圓點、斜條紋、波浪短線、方格或磨石子碎點擇一，以圖案的疏密與尺度取代明暗和質感。區塊之間留細縫或輕微錯位，邊緣俐落，無漸層、無立體陰影；背景保持素面，圖案只出現在主體之內。"),
 
 B("d","從原照取色 · 限色","配色完全從原照提取，優先保留最具辨識度的顏色，歸納為數量有限的色板，最多 4 種協調主色；保留原圖的冷暖關係，不加入與原圖無關的固定色系。讓主體和背景本身都由這組有限色彩構成，一眼就能看出整張圖的限色效果。畫面僅呈現套色作品，省略色票、色碼及說明欄。"),
 B("d","嚴格三色 · 含黑","嚴格限制為 2 至 3 種顏色：一個從原照提取的鮮明主色、紙張色、極簡的黑。"),
@@ -303,7 +304,7 @@ const SPLIT=["A01","A02","A03"],NOSPLIT=["C14","C22","C26","C27","C28","C29","C3
 // Display order and sub-groups. Ids above stay positional (the preview manifest is keyed by them),
 // so new blocks are appended to BLOCKS and then placed here; an id missing from this table falls to the end of its category.
 const SUBS={
-  c:[["幾何與符號",["C01","C02","C06","C05","C03","C04","C08","C07","C15"]],
+  c:[["幾何與符號",["C01","C02","C06","C05","C31","C03","C04","C08","C07","C15"]],
      ["紙藝",["C10","C17","C25","C11","C18","C19","C12","C28","C13"]],
      ["手繪與印刷",["C21","C20","C09","C16","C24","C22","C14"]],
      ["厚塗與微縮",["C26","C27","C23"]],

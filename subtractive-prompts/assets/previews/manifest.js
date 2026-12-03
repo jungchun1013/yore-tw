@@ -1930,5 +1930,30 @@ const previewExamples = {
         "alt": "孔廟全臺首學門｜磨砂玻璃重構"
       }
     ]
+  },
+  "C31": {
+    "title": "孟菲斯圖案填面",
+    "prompt": "同一主體的孟菲斯圖案插畫。先把主體歸納為四到六塊平面剪影，每塊只填一種圖案：圓點、斜條紋、波浪短線、方格或磨石子碎點擇一，以圖案的疏密與尺度取代明暗和質感。區塊之間留細縫或輕微錯位，邊緣俐落，無漸層、無立體陰影；背景保持素面，圖案只出現在主體之內。",
+    "source": "seafood-bowl.jpg",
+    "subject": "海鮮丼",
+    "alt": "海鮮丼｜孟菲斯圖案填面",
+    "method": "photo + imagegen",
+    "file": "C31.webp",
+    "alternatives": [
+      {
+        "file": "C31-atrium-ex.webp",
+        "subject": "中庭建築",
+        "source": "atrium.jpg",
+        "method": "photo + imagegen",
+        "alt": "中庭建築｜孟菲斯圖案填面"
+      },
+      {
+        "file": "C31-brick-ex.webp",
+        "subject": "彩虹與磚樓",
+        "source": "brick-rainbow.jpg",
+        "method": "photo + imagegen",
+        "alt": "彩虹與磚樓｜孟菲斯圖案填面"
+      }
+    ]
   }
 };
