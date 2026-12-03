@@ -1366,20 +1366,34 @@ const previewExamples = {
     ]
   },
   "C35": {
-    "file": "C35-bowl-ex.webp",
-    "subject": "海鮮丼",
-    "source": "bowl.jpg",
+    "file": "C35-halfdome-ex.webp",
+    "subject": "半圓頂山谷",
+    "source": "halfdome.jpg",
     "method": "photo + imagegen",
-    "alt": "海鮮丼｜和紋木刻版畫",
+    "alt": "半圓頂山谷｜和紋木刻版畫",
     "title": "和紋木刻版畫",
     "prompt": "同一主體的木刻版畫，融入日式紋樣。以粗細有變化的深色主版線勾出輪廓，線內平塗少數幾個沉靜的染料色，色塊之間不混色；只在天空或水面的邊緣做一道由濃到淡的拭版漸層。把水、雲、地面歸納成青海波、雲紋等重複的裝飾性線紋，取代寫實細節。紙張纖維與木紋壓印隱約可見，套色略有錯位。配色從原照提取並限色。",
     "alternatives": [
+      {
+        "file": "C35-bowl-ex.webp",
+        "subject": "海鮮丼",
+        "source": "bowl.jpg",
+        "method": "photo + imagegen",
+        "alt": "海鮮丼｜和紋木刻版畫"
+      },
       {
         "file": "C35-skyline-ex.webp",
         "subject": "河岸天際線",
         "source": "skyline.jpg",
         "method": "photo + imagegen",
         "alt": "河岸天際線｜和紋木刻版畫"
+      },
+      {
+        "file": "C35-aloe-ex.webp",
+        "subject": "火紅蘆薈花序",
+        "source": "aloe.jpg",
+        "method": "photo + imagegen",
+        "alt": "火紅蘆薈花序｜和紋木刻版畫"
       }
     ]
   },
@@ -1398,24 +1412,52 @@ const previewExamples = {
         "source": "bowl.jpg",
         "method": "photo + imagegen",
         "alt": "海鮮丼｜單色線刻版畫"
+      },
+      {
+        "file": "C36-halfdome-ex.webp",
+        "subject": "半圓頂山谷",
+        "source": "halfdome.jpg",
+        "method": "photo + imagegen",
+        "alt": "半圓頂山谷｜單色線刻版畫"
+      },
+      {
+        "file": "C36-cafe-ex.webp",
+        "subject": "咖啡店鬆餅與玩偶",
+        "source": "cafe.jpg",
+        "method": "photo + imagegen",
+        "alt": "咖啡店鬆餅與玩偶｜單色線刻版畫"
       }
     ]
   },
   "C37": {
-    "file": "C37-skyline-ex.webp",
-    "subject": "河岸天際線",
-    "source": "skyline.jpg",
+    "file": "C37-halfdome-ex.webp",
+    "subject": "半圓頂山谷",
+    "source": "halfdome.jpg",
     "method": "photo + imagegen",
-    "alt": "河岸天際線｜暮色版畫",
+    "alt": "半圓頂山谷｜暮色版畫",
     "title": "暮色版畫",
     "prompt": "同一主體的暮色版畫。保留版畫的輪廓線與平塗分版，但線條更細、色階更多，重點放在某一刻的光：黃昏、雨後或月夜擇一，從原照判斷。大面積天空或水面做柔和的漸層，暗部壓成成片的深色剪影，只留一兩處暖色小亮點作視線落點。安靜、無人、空氣感重。不添加原照沒有的景物，只改變光線與氣氛。",
     "alternatives": [
+      {
+        "file": "C37-skyline-ex.webp",
+        "subject": "河岸天際線",
+        "source": "skyline.jpg",
+        "method": "photo + imagegen",
+        "alt": "河岸天際線｜暮色版畫"
+      },
       {
         "file": "C37-bowl-ex.webp",
         "subject": "海鮮丼",
         "source": "bowl.jpg",
         "method": "photo + imagegen",
         "alt": "海鮮丼｜暮色版畫"
+      },
+      {
+        "file": "C37-pond-ex.webp",
+        "subject": "秋日池畔",
+        "source": "pond.jpg",
+        "method": "photo + imagegen",
+        "alt": "秋日池畔｜暮色版畫"
       }
     ]
   },
@@ -1434,6 +1476,20 @@ const previewExamples = {
         "source": "skyline.jpg",
         "method": "photo + imagegen",
         "alt": "河岸天際線｜粗線平塗特寫"
+      },
+      {
+        "file": "C38-aloe-ex.webp",
+        "subject": "火紅蘆薈花序",
+        "source": "aloe.jpg",
+        "method": "photo + imagegen",
+        "alt": "火紅蘆薈花序｜粗線平塗特寫"
+      },
+      {
+        "file": "C38-cafe-ex.webp",
+        "subject": "咖啡店鬆餅與玩偶",
+        "source": "cafe.jpg",
+        "method": "photo + imagegen",
+        "alt": "咖啡店鬆餅與玩偶｜粗線平塗特寫"
       }
     ]
   },
