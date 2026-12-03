@@ -1340,6 +1340,31 @@ const previewExamples = {
       }
     ]
   },
+  "C34": {
+    "file": "C34-cafe-ex.webp",
+    "subject": "咖啡店鬆餅與玩偶",
+    "source": "cafe.jpg",
+    "method": "photo + imagegen",
+    "alt": "咖啡店鬆餅與玩偶｜法式復古絲網",
+    "title": "法式復古絲網",
+    "prompt": "同一主體的法式復古絲網版畫。用鬆弛的手繪筆線勾出主體，線條粗細不一、不必閉合；只用兩個專色平塗疊印在奶油色紙上，一深一亮形成復古撞色，預設酒紅配鈷藍，選了配色則跟隨配色。色塊不完全對準線稿，留出套色錯位與露白；油墨厚實啞光如絲絨，邊緣略毛。細節以條紋、格線、小點等簡筆帶過，畫面留有空氣，像街角咖啡館的舊海報。無漸層、無立體陰影。",
+    "alternatives": [
+      {
+        "file": "C34-brick-ex.webp",
+        "subject": "彩虹與磚樓",
+        "source": "brick.jpg",
+        "method": "photo + imagegen",
+        "alt": "彩虹與磚樓｜法式復古絲網"
+      },
+      {
+        "file": "C34-sushi-ex.webp",
+        "subject": "炙燒鮭魚握壽司",
+        "source": "sushi.jpg",
+        "method": "photo + imagegen",
+        "alt": "炙燒鮭魚握壽司｜法式復古絲網"
+      }
+    ]
+  },
   "D01": {
     "file": "D01-aurora-ex.webp",
     "subject": "極光湖面",
