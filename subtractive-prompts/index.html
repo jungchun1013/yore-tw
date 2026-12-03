@@ -50,6 +50,8 @@ header p{margin:0;max-width:34em;color:var(--muted)}
 .group{padding:8px 0 40px}
 .group h2{font-size:18.5px;font-weight:700;letter-spacing:.08em;margin:0 0 4px;display:flex;align-items:center;gap:8px}
 .group .note{color:var(--muted);font-size:15.5px;margin:0 0 16px}
+.group .sub{font-size:15.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);margin:28px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+.group .note + .sub{margin-top:0}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 .card{position:relative;min-width:0;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border-radius:var(--r);transition:background .15s}
 .card:hover{background:color-mix(in srgb,var(--surface) 92%,var(--ink))}
@@ -183,7 +185,7 @@ const CATS = [
   {k:"t",name:"完整海報模板",note:"每張包含構圖、材質與配色，選一張就能生成整幅海報。"},
   {k:"b",name:"上圖：攝影風格",note:"上半部的照片如何處理。不分割時略過。"},
   {k:"c",name:"下圖：抽象風格",note:"三十個風格預設，可依原照主體套用。通常只選一種。"},
-  {k:"d",name:"配色",note:"前四張是取色規則，其後是十五組依風格命名的完整色板。"},
+  {k:"d",name:"配色",note:"取色規則從原照推導顏色；色板是十五組依風格命名的完整配色。"},
   {k:"e",name:"留白與構圖",note:"主體占比與位置。"},
   {k:"f",name:"材質",note:"印刷與手工的不完美。"},
   {k:"g",name:"文字",note:"文字在畫面中的角色。"},
@@ -298,6 +300,32 @@ for(const id of ["T01","T02","T03"]){
 const SPLIT=["A01","A02","A03"],NOSPLIT=["C14","C22","C26","C27","C28","C29","C30"];
 (function(){const n={};BLOCKS.forEach(b=>{b.p=b.p.replace(/^[上下]半部分：/,"");n[b.c]=(n[b.c]||0)+1;b.id=b.c.toUpperCase()+String(n[b.c]).padStart(2,"0");});})();
 
+// Display order and sub-groups. Ids above stay positional (the preview manifest is keyed by them),
+// so new blocks are appended to BLOCKS and then placed here; an id missing from this table falls to the end of its category.
+const SUBS={
+  c:[["幾何與符號",["C01","C02","C06","C05","C03","C04","C08","C07","C15"]],
+     ["紙藝",["C10","C17","C25","C11","C18","C19","C12","C28","C13"]],
+     ["手繪與印刷",["C21","C20","C09","C16","C24","C22","C14"]],
+     ["厚塗與微縮",["C26","C27","C23"]],
+     ["攝影與通用模板",["C29","C30"]]],
+  d:[["取色規則",["D01","D04","D02","D03"]],
+     ["色板 · 印刷與設計史",["D06","D07","D08","D09","D10"]],
+     ["色板 · 地景與題材",["D16","D18","D12","D13","D15","D11","D17"]],
+     ["色板 · 柔和粉彩",["D05","D14","D19"]]],
+  e:[["主體占比",["E03","E02","E01","E04"]],
+     ["位置與結構",["E07","E05","E06","E08"]]],
+  f:[["印刷",["F01","F05"]],
+     ["紙",["F02","F08","F09"]],
+     ["顏料",["F03","F04","F07","F06"]]],
+  g:[["無字與最少文字",["G01","G02","G05"]],
+     ["標題",["G03","G04","G08","G07"]],
+     ["排法與規範",["G06","G10","G09"]]],
+  h:[["",["H01","H02","H05","H03","H04"]]]
+};
+(function(){const pos={};for(const k in SUBS)SUBS[k].forEach(([name,ids],gi)=>ids.forEach((id,i)=>pos[id]=[gi,i,name]));
+  BLOCKS.forEach((b,i)=>{const q=pos[b.id];b.s=q?q[2]:"";b.o=q?q[0]*1000+q[1]:1e6+i;});
+  BLOCKS.sort((x,y)=>x.o-y.o);})();
+
 const KEY="subtractive-blocks-v3";
 let state={on:[],text:"",name:"",custom:[],saved:[],shut:null};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)state=Object.assign(state,s);else{const o=JSON.parse(localStorage.getItem("subtractive-blocks-v2")||localStorage.getItem("subtractive-blocks-v1")||"null");if(o){state.custom=o.custom||[];state.saved=(o.saved||[]).map(x=>({name:x.name,text:x.text,on:(x.on||[]).filter(i=>i[0]!=="D")}));}}}catch(e){}
@@ -390,10 +418,13 @@ function render(){
   cats.forEach(c=>{
     if(filter!=="all"&&filter!==c.k)return;
     const items=all().filter(b=>b.c===c.k);
-    const grid=el("div",{cls:"grid"},items.map(card));
+    const parts=[];
+    items.forEach(b=>{const last=parts[parts.length-1];if(last&&last[0]===(b.s||""))last[1].push(b);else parts.push([b.s||"",[b]]);});
+    const body=[];
+    parts.forEach(([name,list])=>{if(name)body.push(el("h3",{cls:"sub",text:name+"　"+list.length}));body.push(el("div",{cls:"grid"},list.map(card)));});
     g.appendChild(el("section",{cls:"group",id:"group-"+c.k},[
       el("h2",{},[el("span",{cls:"sw",style:"background:var(--c-"+c.k+")"}),document.createTextNode(c.name+"　"+items.length)]),
-      el("p",{cls:"note",text:c.note}),grid]));
+      el("p",{cls:"note",text:c.note})].concat(body)));
   });
   count();savedList();
 }
