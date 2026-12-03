@@ -300,20 +300,20 @@ const previewExamples = {
     ]
   },
   "C03": {
-    "file": "C03.webp",
-    "subject": "筷子挑起炒麵",
-    "source": "codex-clipboard-64780ddc-3c6b-4876-bcfd-ac0e128ce6bf.png",
+    "file": "C03-magpie-ex.webp",
+    "subject": "台灣藍鵲",
+    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
     "method": "imagegen",
-    "alt": "筷子挑起炒麵｜極簡版畫與動態場",
+    "alt": "台灣藍鵲｜極簡版畫與動態場",
     "title": "極簡版畫與動態場",
     "prompt": "主體壓縮為小尺度的視覺錨點，置於廣闊負空間。把原照的動作、方向與光影轉為圍繞主體的動態場，只選一種運動邏輯（下降、上升、定向流動、自核心擴散或漣漪），以細線、破碎軌跡、半色調點與粒子密度表達，核心密集、邊緣稀疏並消失於留白。",
     "alternatives": [
       {
-        "file": "C03-magpie-ex.webp",
-        "subject": "台灣藍鵲",
-        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+        "file": "C03.webp",
+        "subject": "筷子挑起炒麵",
+        "source": "codex-clipboard-64780ddc-3c6b-4876-bcfd-ac0e128ce6bf.png",
         "method": "imagegen",
-        "alt": "台灣藍鵲｜極簡版畫與動態場"
+        "alt": "筷子挑起炒麵｜極簡版畫與動態場"
       },
       {
         "file": "C03-river-ex.webp",
@@ -499,20 +499,20 @@ const previewExamples = {
     ]
   },
   "C09": {
-    "file": "C09.webp",
-    "subject": "褐色地面鳥",
-    "source": "codex-clipboard-d63e34b3-908f-479a-9257-3ccce553561b.png",
+    "file": "C09-cat-ex.webp",
+    "subject": "木桌上的三花貓",
+    "source": "1-Photo-1.jpg",
     "method": "imagegen",
-    "alt": "褐色地面鳥｜復古手工郵票",
+    "alt": "木桌上的三花貓｜復古手工郵票",
     "title": "復古手工郵票",
     "prompt": "把場景重新設計成一枚小尺寸的收藏級郵票，放在大面積暖色紙張上，是唯一的視覺焦點，可置中、輕微偏移或局部超出邊緣。手繪線條、彩色鉛筆、蠟筆筆觸、壓克力色塊，顏料輕微溢出輪廓。",
     "alternatives": [
       {
-        "file": "C09-cat-ex.webp",
-        "subject": "木桌上的三花貓",
-        "source": "1-Photo-1.jpg",
+        "file": "C09.webp",
+        "subject": "褐色地面鳥",
+        "source": "codex-clipboard-d63e34b3-908f-479a-9257-3ccce553561b.png",
         "method": "imagegen",
-        "alt": "木桌上的三花貓｜復古手工郵票"
+        "alt": "褐色地面鳥｜復古手工郵票"
       },
       {
         "file": "C09-house-ex.webp",
@@ -822,27 +822,27 @@ const previewExamples = {
     ]
   },
   "C18": {
-    "file": "C18-cafe-ex.webp",
-    "subject": "咖啡店鬆餅與玩偶",
-    "source": "cafe.jpg",
-    "method": "photo + imagegen",
-    "alt": "咖啡店鬆餅與玩偶｜極簡手工層疊剪紙海報",
+    "file": "C18-cat-ex.webp",
+    "subject": "木桌上的三花貓",
+    "source": "1-Photo-1.jpg",
+    "method": "imagegen",
+    "alt": "木桌上的三花貓｜極簡手工層疊剪紙海報",
     "title": "極簡手工層疊剪紙海報",
     "prompt": "提取最具辨識度的主題、輪廓、姿勢與敘事關係，重構為極簡手工層疊剪紙。以一個核心主題作為視覺錨點，透過折疊、切割、疊加與遮罩重新詮釋其關鍵輪廓、比例與結構，不機械地複製細節；再挑幾個環境關係轉為前景、中景、背景紙層。",
     "alternatives": [
+      {
+        "file": "C18-cafe-ex.webp",
+        "subject": "咖啡店鬆餅與玩偶",
+        "source": "cafe.jpg",
+        "method": "photo + imagegen",
+        "alt": "咖啡店鬆餅與玩偶｜極簡手工層疊剪紙海報"
+      },
       {
         "file": "C18.webp",
         "subject": "白百合",
         "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
         "method": "imagegen",
         "alt": "白百合｜極簡手工層疊剪紙海報"
-      },
-      {
-        "file": "C18-cat-ex.webp",
-        "subject": "木桌上的三花貓",
-        "source": "1-Photo-1.jpg",
-        "method": "imagegen",
-        "alt": "木桌上的三花貓｜極簡手工層疊剪紙海報"
       },
       {
         "file": "C18-rider-ex.webp",
@@ -932,20 +932,20 @@ const previewExamples = {
     ]
   },
   "C21": {
-    "file": "C21-atrium-ex.webp",
-    "subject": "中庭建築",
-    "source": "atrium.jpg",
-    "method": "photo + imagegen",
-    "alt": "中庭建築｜極簡手繪紙本封面插圖",
+    "file": "C21-robot-ex.webp",
+    "subject": "機器人雕像",
+    "source": "4-Photo-4.jpg",
+    "method": "imagegen",
+    "alt": "機器人雕像｜極簡手繪紙本封面插圖",
     "title": "極簡手繪紙本封面插圖",
     "prompt": "提取最易辨識的視覺元素，重新詮釋為極簡的手繪紙本封面插圖。保留最易辨識的主體、基本輪廓與比例、關鍵姿勢與核心敘事關係，只保留立即辨識所需的視覺資訊。細膩略帶瑕疵的手繪線條，少量清晰的壓克力風格平面色塊，僅用少數線條暗示周圍環境。",
     "alternatives": [
       {
-        "file": "C21-robot-ex.webp",
-        "subject": "機器人雕像",
-        "source": "4-Photo-4.jpg",
-        "method": "imagegen",
-        "alt": "機器人雕像｜極簡手繪紙本封面插圖"
+        "file": "C21-atrium-ex.webp",
+        "subject": "中庭建築",
+        "source": "atrium.jpg",
+        "method": "photo + imagegen",
+        "alt": "中庭建築｜極簡手繪紙本封面插圖"
       },
       {
         "file": "C21.webp",
@@ -1373,27 +1373,27 @@ const previewExamples = {
     ]
   },
   "D02": {
-    "file": "D02-brick-ex.webp",
-    "subject": "彩虹與磚樓",
-    "source": "brick.jpg",
-    "method": "photo + imagegen",
-    "alt": "彩虹與磚樓｜嚴格三色 · 含黑",
+    "file": "D02-robot-ex.webp",
+    "subject": "機器人雕像",
+    "source": "4-Photo-4.jpg",
+    "method": "imagegen",
+    "alt": "機器人雕像｜嚴格三色 · 含黑",
     "title": "嚴格三色 · 含黑",
     "prompt": "嚴格限制為 2 至 3 種顏色：一個從原照提取的鮮明主色、紙張色、極簡的黑。",
     "alternatives": [
+      {
+        "file": "D02-brick-ex.webp",
+        "subject": "彩虹與磚樓",
+        "source": "brick.jpg",
+        "method": "photo + imagegen",
+        "alt": "彩虹與磚樓｜嚴格三色 · 含黑"
+      },
       {
         "file": "D02.webp",
         "subject": "台灣藍鵲",
         "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
         "method": "imagegen",
         "alt": "台灣藍鵲｜嚴格三色 · 含黑"
-      },
-      {
-        "file": "D02-robot-ex.webp",
-        "subject": "機器人雕像",
-        "source": "4-Photo-4.jpg",
-        "method": "imagegen",
-        "alt": "機器人雕像｜嚴格三色 · 含黑"
       },
       {
         "file": "D02-gate-ex.webp",
@@ -1757,14 +1757,21 @@ const previewExamples = {
     ]
   },
   "F02": {
-    "file": "F02-salmon-ex.webp",
-    "subject": "鮭魚丼與手卷",
-    "source": "salmon.jpg",
-    "method": "photo + imagegen",
-    "alt": "鮭魚丼與手卷｜啞光卡紙與接觸陰影",
+    "file": "F02-cat-ex.webp",
+    "subject": "木桌上的三花貓",
+    "source": "1-Photo-1.jpg",
+    "method": "imagegen",
+    "alt": "木桌上的三花貓｜啞光卡紙與接觸陰影",
     "title": "啞光卡紙與接觸陰影",
     "prompt": "細膩啞光卡紙材質，可見的紙纖維，利落的裁切邊緣，柔和的接觸陰影，漫射自然光，突出紙層厚度與手工質感。",
     "alternatives": [
+      {
+        "file": "F02-salmon-ex.webp",
+        "subject": "鮭魚丼與手卷",
+        "source": "salmon.jpg",
+        "method": "photo + imagegen",
+        "alt": "鮭魚丼與手卷｜啞光卡紙與接觸陰影"
+      },
       {
         "file": "F02.webp",
         "subject": "孔廟全臺首學門",
@@ -1778,13 +1785,6 @@ const previewExamples = {
         "source": "codex-clipboard-3f3ea269-75b3-48ab-9783-6dd992ffb53d.png",
         "method": "imagegen",
         "alt": "木造老屋門廊｜啞光卡紙與接觸陰影"
-      },
-      {
-        "file": "F02-cat-ex.webp",
-        "subject": "木桌上的三花貓",
-        "source": "1-Photo-1.jpg",
-        "method": "imagegen",
-        "alt": "木桌上的三花貓｜啞光卡紙與接觸陰影"
       }
     ]
   },
