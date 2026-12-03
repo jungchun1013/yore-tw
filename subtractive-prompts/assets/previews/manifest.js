@@ -1341,27 +1341,27 @@ const previewExamples = {
     ]
   },
   "C34": {
-    "file": "C34-cafe-ex.webp",
-    "subject": "咖啡店鬆餅與玩偶",
-    "source": "cafe.jpg",
+    "file": "C34-halfdome-v2.webp",
+    "subject": "半圓頂山谷",
+    "source": "halfdome.jpg",
     "method": "photo + imagegen",
-    "alt": "咖啡店鬆餅與玩偶｜法式復古絲網",
+    "alt": "半圓頂山谷｜法式復古絲網",
     "title": "法式復古絲網",
-    "prompt": "同一主體的法式復古絲網版畫。用鬆弛的手繪筆線勾出主體，線條粗細不一、不必閉合；只用兩個專色平塗疊印，顏色從原照提取，一深一亮形成復古撞色。色塊不完全對準線稿，留出套色錯位與露白；油墨厚實啞光如絲絨，邊緣略毛。細節以條紋、格線、小點等簡筆帶過，畫面留有空氣，像街角咖啡館的舊海報。無漸層、無立體陰影。",
+    "prompt": "同一主體的法式復古絲網版畫。用鬆弛的手繪筆線勾出主體，線條粗細不一、不必閉合；只用兩個專色平塗疊印。先從原照提取兩個主色的色相，再各自換成復古絲網油墨裡同色系的代表色：彩度高但偏深沉，略帶灰度，像舊海報上曬過的專色，不用螢光或粉嫩色；例如藍取鈷藍、紅取酒紅、黃取芥末黃、綠取瓶綠、橘取赭橘。兩色一深一亮形成撞色。色塊不完全對準線稿，留出套色錯位與露白；油墨厚實啞光如絲絨，邊緣略毛。細節以條紋、格線、小點等簡筆帶過，畫面留有空氣，像街角咖啡館的舊海報。無漸層、無立體陰影。",
     "alternatives": [
       {
-        "file": "C34-brick-ex.webp",
-        "subject": "彩虹與磚樓",
-        "source": "brick.jpg",
+        "file": "C34-aloe-v2.webp",
+        "subject": "火紅蘆薈花序",
+        "source": "aloe.jpg",
         "method": "photo + imagegen",
-        "alt": "彩虹與磚樓｜法式復古絲網"
+        "alt": "火紅蘆薈花序｜法式復古絲網"
       },
       {
-        "file": "C34-sushi-ex.webp",
-        "subject": "炙燒鮭魚握壽司",
-        "source": "sushi.jpg",
+        "file": "C34-leaves-v2.webp",
+        "subject": "夜燈下的枝葉",
+        "source": "leaves.jpg",
         "method": "photo + imagegen",
-        "alt": "炙燒鮭魚握壽司｜法式復古絲網"
+        "alt": "夜燈下的枝葉｜法式復古絲網"
       }
     ]
   },
@@ -2607,66 +2607,52 @@ const previewExamples = {
     ]
   },
   "T02": {
-    "file": "T02.webp",
-    "subject": "台灣藍鵲",
-    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+    "file": "T02-skyline-v2.webp",
+    "subject": "河岸天際線",
+    "source": "skyline.jpg",
     "method": "photo + imagegen",
-    "alt": "上半為枝上的台灣藍鵲原照，下半以靛藍刻出長尾和斜枝，紅墨點出鳥喙。",
+    "alt": "河岸天際線｜橡皮章旅行紀錄",
     "title": "橡皮章旅行紀錄",
-    "prompt": "每張參考照片各做成一張 3:4 直式旅行紀錄，上下等高、直接銜接。上半放原照，保留主體的朝向、比例、姿態與自然光。下半把同一幕刻成一枚旅行紀念章：留下主體外輪廓、一個代表性細節，以及能交代位置的環境線條；用實色墨面與刻去的紙白表現明暗。從照片選少數墨色，讓章框和主體共用印色，邊緣可見手壓不勻的斷墨、輕微暈墨與紙纖維。根據這張照片的動作或場景新寫一句簡短英文，沿章框排入。四周留紙白，完整呈現印跡。",
+    "prompt": "把參考照片做成一張 3:4 直式旅行紀錄海報，單一畫面，不放原照。把這一幕刻成一枚旅行紀念章，置於畫面中央略偏上：留下主體外輪廓、一個代表性細節，以及能交代位置的環境線條；用實色墨面與刻去的紙白表現明暗。從照片選少數墨色，讓章框和主體共用印色，邊緣可見手壓不勻的斷墨、輕微暈墨與紙纖維。根據這張照片的動作或場景新寫一句簡短英文，沿章框排入。四周留大片紙白，完整呈現印跡。",
     "alternatives": [
       {
-        "file": "T02-window-nap.webp",
-        "subject": "木桌上的三花貓",
-        "alt": "上半為三花貓靠窗小睡的照片，下半用赭色和炭黑兩色刻出同一隻貓的斑紋。",
-        "source": "1-Photo-1.jpg",
-        "method": "photo + imagegen"
+        "file": "T02-cafe-v2.webp",
+        "subject": "咖啡店鬆餅與玩偶",
+        "source": "cafe.jpg",
+        "method": "photo + imagegen",
+        "alt": "咖啡店鬆餅與玩偶｜橡皮章旅行紀錄"
       },
       {
-        "file": "T02-bird-ex.webp",
-        "subject": "褐色地面鳥",
-        "source": "codex-clipboard-d63e34b3-908f-479a-9257-3ccce553561b.png",
+        "file": "T02-aloe-v2.webp",
+        "subject": "火紅蘆薈花序",
+        "source": "aloe.jpg",
         "method": "photo + imagegen",
-        "alt": "褐色地面鳥｜橡皮章旅行紀錄"
-      },
-      {
-        "file": "T02-bowl-ex.webp",
-        "subject": "海鮮丼",
-        "source": "bowl.jpg",
-        "method": "photo + imagegen",
-        "alt": "海鮮丼｜橡皮章旅行紀錄"
+        "alt": "火紅蘆薈花序｜橡皮章旅行紀錄"
       }
     ]
   },
   "T03": {
-    "file": "T03.webp",
-    "subject": "山坡上的白百合",
-    "source": "codex-clipboard-2b9f5f2e-f705-4589-aa39-c1544b25e571.png",
+    "file": "T03-aloe-v2.webp",
+    "subject": "火紅蘆薈花序",
+    "source": "aloe.jpg",
     "method": "photo + imagegen",
-    "alt": "上半為山坡百合原照，下半以乳白花瓣、淡綠莖葉和淺色玻璃接縫重構花形。",
+    "alt": "火紅蘆薈花序｜磨砂玻璃重構",
     "title": "磨砂玻璃重構",
-    "prompt": "以一張參考照製作 3:4 直式海報，上下各占一半，沿中線無縫銜接。上半保留照片中的主體、姿態、數量與光影。下半選一至三個辨識度最高的主體，留住輪廓與相對位置，只保留一至兩處環境線索。在暖白底上用半透明幾何玻璃片重組輪廓。從照片取三至五色，調成明亮低彩度粉彩，交疊處自然混色；每一片有細微磨砂顆粒、淡色金屬接縫與柔和透光陰影。保留充足留白，點入二至四個大小不同的半透明圓形。依主體擬兩個英文單字，與年份用小號灰色襯線字疏排於留白處。",
+    "prompt": "以一張參考照製作 3:4 直式海報，單一畫面，不放原照。選一至三個辨識度最高的主體，保留姿態、輪廓與相對位置，只保留一至兩處環境線索。在暖白底上用半透明幾何玻璃片重組輪廓。從照片取三至五色，調成明亮低彩度粉彩，交疊處自然混色；每一片有細微磨砂顆粒、淡色金屬接縫與柔和透光陰影。保留充足留白，點入二至四個大小不同的半透明圓形。依主體擬兩個英文單字，與年份用小號灰色襯線字疏排於留白處。",
     "alternatives": [
       {
-        "file": "T03-magpie-ex.webp",
-        "subject": "台灣藍鵲",
-        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+        "file": "T03-halfdome-v2.webp",
+        "subject": "半圓頂山谷",
+        "source": "halfdome.jpg",
         "method": "photo + imagegen",
-        "alt": "台灣藍鵲｜磨砂玻璃重構"
+        "alt": "半圓頂山谷｜磨砂玻璃重構"
       },
       {
-        "file": "T03-gate-ex.webp",
-        "subject": "孔廟全臺首學門",
-        "source": "codex-clipboard-c16c002f-ee5b-4cfc-bb1d-ac1ade0f1131.png",
+        "file": "T03-salmon-v2.webp",
+        "subject": "鮭魚丼與手卷",
+        "source": "salmon.jpg",
         "method": "photo + imagegen",
-        "alt": "孔廟全臺首學門｜磨砂玻璃重構"
-      },
-      {
-        "file": "T03-aurora-ex.webp",
-        "subject": "極光湖面",
-        "source": "aurora.jpg",
-        "method": "photo + imagegen",
-        "alt": "極光湖面｜磨砂玻璃重構"
+        "alt": "鮭魚丼與手卷｜磨砂玻璃重構"
       }
     ]
   }
