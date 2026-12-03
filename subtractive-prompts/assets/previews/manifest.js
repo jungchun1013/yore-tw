@@ -229,20 +229,20 @@ const previewExamples = {
     ]
   },
   "C01": {
-    "file": "C01-aurora-ex.webp",
-    "subject": "極光湖面",
-    "source": "aurora.jpg",
-    "method": "photo + imagegen",
-    "alt": "極光湖面｜抽象視覺標識",
+    "file": "C01.webp",
+    "subject": "台灣藍鵲",
+    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+    "method": "imagegen",
+    "alt": "台灣藍鵲｜抽象視覺標識",
     "title": "抽象視覺標識",
     "prompt": "抓住主體最有辨識度的兩到三個特徵，以少量幾何模組、線條、切割、重疊和負空間壓縮表達，不複刻完整物象。獨立平塗印色與克制疊印，極微弱孔版顆粒與局部印刷錯位。僅在有結構意義時加入圓弧軌跡、局部構造網格、細線、節點。",
     "alternatives": [
       {
-        "file": "C01.webp",
-        "subject": "台灣藍鵲",
-        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
-        "method": "imagegen",
-        "alt": "台灣藍鵲｜抽象視覺標識"
+        "file": "C01-aurora-ex.webp",
+        "subject": "極光湖面",
+        "source": "aurora.jpg",
+        "method": "photo + imagegen",
+        "alt": "極光湖面｜抽象視覺標識"
       },
       {
         "file": "C01-cat-ex.webp",
@@ -460,20 +460,20 @@ const previewExamples = {
     ]
   },
   "C08": {
-    "file": "C08-aloe-ex.webp",
-    "subject": "火紅蘆薈花序",
-    "source": "aloe.jpg",
-    "method": "photo + imagegen",
-    "alt": "火紅蘆薈花序｜柔焦螢光顆粒符號",
+    "file": "C08.webp",
+    "subject": "台灣藍鵲",
+    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+    "method": "imagegen",
+    "alt": "台灣藍鵲｜柔焦螢光顆粒符號",
     "title": "柔焦螢光顆粒符號",
     "prompt": "低對比冷紫底的柔焦符號插畫。以少量獨立、圓鈍、比例略顯幼態的簡化形體概括內容，只保留平滑外輪廓、基礎姿態與極少數深色識別標記；刪除寫實體積、毛髮、紋理、反光、高光、投影與背景細節。邊緣柔化擴散、輕微失焦，表面有細密低對比的亮點顆粒。",
     "alternatives": [
       {
-        "file": "C08.webp",
-        "subject": "台灣藍鵲",
-        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
-        "method": "imagegen",
-        "alt": "台灣藍鵲｜柔焦螢光顆粒符號"
+        "file": "C08-aloe-ex.webp",
+        "subject": "火紅蘆薈花序",
+        "source": "aloe.jpg",
+        "method": "photo + imagegen",
+        "alt": "火紅蘆薈花序｜柔焦螢光顆粒符號"
       },
       {
         "file": "C08-cat-ex.webp",
@@ -2319,20 +2319,20 @@ const previewExamples = {
     ]
   },
   "H01": {
-    "file": "H01-aloe-ex.webp",
-    "subject": "火紅蘆薈花序",
-    "source": "aloe.jpg",
-    "method": "photo + imagegen",
-    "alt": "火紅蘆薈花序｜通用禁用",
+    "file": "H01.webp",
+    "subject": "台灣藍鵲",
+    "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
+    "method": "imagegen",
+    "alt": "台灣藍鵲｜通用禁用",
     "title": "通用禁用",
     "prompt": "避免：浮水印、亂碼與偽英文、品牌 Logo、霓虹色、廉價漸層、塑膠 3D 感、高飽和雜亂配色、畫面過滿、多餘裝飾、密集說明文字。",
     "alternatives": [
       {
-        "file": "H01.webp",
-        "subject": "台灣藍鵲",
-        "source": "codex-clipboard-7c756ef5-71f2-4b8d-978b-34d201d37f8d.png",
-        "method": "imagegen",
-        "alt": "台灣藍鵲｜通用禁用"
+        "file": "H01-aloe-ex.webp",
+        "subject": "火紅蘆薈花序",
+        "source": "aloe.jpg",
+        "method": "photo + imagegen",
+        "alt": "火紅蘆薈花序｜通用禁用"
       },
       {
         "file": "C21-cat-ex.webp",
