@@ -1675,6 +1675,70 @@ const previewExamples = {
       }
     ]
   },
+  "C39": {
+    "file": "C39-taipei101-ex.webp",
+    "subject": "台北 101 暮色",
+    "source": "taipei101.jpg",
+    "method": "photo + imagegen",
+    "alt": "台北 101 暮色｜莫內 · 乾草堆式光色",
+    "title": "莫內 · 乾草堆式光色",
+    "prompt": "同一主體的莫內乾草堆連作式油畫，分兩步完成。第一步先調光：時刻跟隨所選的光線時刻，未指定時依原照的光線判斷；把整張照片的顏色重新調到這個時刻，定出光從哪裡來、受光面的暖色與陰影的冷色，陰影是有顏色的而不是暗的，全畫統一在同一層空氣的光色裡。第二步再用畫法渲染：主體簡化成結實的大色塊，邊緣被光暈吃掉；乾而厚的顏料在粗畫布上拖擦，筆觸短、斷續、像逗點，一層蓋一層而不抹勻，受光處冷暖小筆觸交錯閃動，畫布顆粒從顏料間露出。明度高、對比低，沒有清楚的輪廓和細節，不銳利、不寫實。不添加原照沒有的景物。",
+    "alternatives": [
+      {
+        "file": "C39-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "robot.jpg",
+        "method": "photo + imagegen",
+        "alt": "機器人雕像｜莫內 · 乾草堆式光色"
+      },
+      {
+        "file": "C39-pond-ex.webp",
+        "subject": "秋日池畔",
+        "source": "pond.jpg",
+        "method": "photo + imagegen",
+        "alt": "秋日池畔｜莫內 · 乾草堆式光色"
+      },
+      {
+        "file": "C39-halfdome-ex.webp",
+        "subject": "半圓頂山谷",
+        "source": "halfdome.jpg",
+        "method": "photo + imagegen",
+        "alt": "半圓頂山谷｜莫內 · 乾草堆式光色"
+      },
+      {
+        "file": "C39-pond2-ex.webp",
+        "subject": "秋日池畔",
+        "source": "pond.jpg",
+        "method": "photo + imagegen",
+        "alt": "秋日池畔｜莫內 · 乾草堆式光色"
+      }
+    ]
+  },
+  "C40": {
+    "file": "C40-pond-ex.webp",
+    "subject": "秋日池畔",
+    "source": "pond.jpg",
+    "method": "photo + imagegen",
+    "alt": "秋日池畔｜莫內 · 睡蓮式水面",
+    "title": "莫內 · 睡蓮式水面",
+    "prompt": "同一主體的莫內睡蓮式油畫，分兩步完成。第一步先調光：讓陽光從上方或側後方斜照進來，把照片調成有明有暗的斑駁光色，亮處帶暖、暗處帶冷，天光與周圍景物的顏色落進水面或畫面最大的一片平面裡。第二步再渲染：取景壓低並裁近，不留地平線或只留極窄一線，讓那片平面占滿畫幅；主體以倒影或局部出現，水面上只有光斑與原照既有的漂浮物。筆觸有兩個方向，倒影垂直拖長，光斑與漂浮物橫向短筆，兩者交織出深度；亮處厚塗、暗處薄塗，光斑處顏色鮮明，其餘柔霧。邊界全部化開，不勾輪廓，不添加原照沒有的景物。",
+    "alternatives": [
+      {
+        "file": "C40-skyline-ex.webp",
+        "subject": "河岸天際線",
+        "source": "skyline.jpg",
+        "method": "photo + imagegen",
+        "alt": "河岸天際線｜莫內 · 睡蓮式水面"
+      },
+      {
+        "file": "C40-aurora-ex.webp",
+        "subject": "極光湖面",
+        "source": "aurora.jpg",
+        "method": "photo + imagegen",
+        "alt": "極光湖面｜莫內 · 睡蓮式水面"
+      }
+    ]
+  },
   "D01": {
     "file": "D01-aurora-ex.webp",
     "subject": "極光湖面",
@@ -1800,6 +1864,78 @@ const previewExamples = {
         "source": "codex-clipboard-a1c97f0d-f1f0-4cbd-b13a-cfd61366244f.png",
         "method": "imagegen",
         "alt": "莓果冰淇淋鬆餅｜白紙加固有色"
+      }
+    ]
+  },
+  "D20": {
+    "file": "D20-skyline-ex.webp",
+    "subject": "河岸天際線",
+    "source": "skyline.jpg",
+    "method": "photo + imagegen",
+    "alt": "河岸天際線｜清晨薄霧",
+    "title": "清晨薄霧",
+    "prompt": "光線時刻定為清晨薄霧，先把原照調成這個時刻的光，再套用所選風格。太陽剛升、位置低，光線柔而偏冷，遠處罩一層薄霧，對比降低、輪廓變軟；受光面只帶一點暖，陰影偏冷而透明。不添加原照沒有的景物，只改變光線與氣氛。",
+    "alternatives": [
+      {
+        "file": "D20-halfdome-ex.webp",
+        "subject": "半圓頂山谷",
+        "source": "halfdome.jpg",
+        "method": "photo + imagegen",
+        "alt": "半圓頂山谷｜清晨薄霧"
+      }
+    ]
+  },
+  "D21": {
+    "file": "D21-greenroof-ex.webp",
+    "subject": "綠頂歷史建築",
+    "source": "greenroof.jpg",
+    "method": "photo + imagegen",
+    "alt": "綠頂歷史建築｜正午白光",
+    "title": "正午白光",
+    "prompt": "光線時刻定為正午白光，先把原照調成這個時刻的光，再套用所選風格。太陽高掛，光線強而接近白色，固有色最清楚、最飽和；影子短而邊緣清楚，落在物體正下方，天空明亮。不添加原照沒有的景物，只改變光線與氣氛。",
+    "alternatives": [
+      {
+        "file": "D21-gate-ex.webp",
+        "subject": "孔廟全臺首學門",
+        "source": "gate.jpg",
+        "method": "photo + imagegen",
+        "alt": "孔廟全臺首學門｜正午白光"
+      }
+    ]
+  },
+  "D22": {
+    "file": "D22-porch-ex.webp",
+    "subject": "木造老屋門廊",
+    "source": "porch.jpg",
+    "method": "photo + imagegen",
+    "alt": "木造老屋門廊｜午後斜陽",
+    "title": "午後斜陽",
+    "prompt": "光線時刻定為午後斜陽，先把原照調成這個時刻的光，再套用所選風格。太陽偏低，光從側面斜射，受光面明顯偏暖，影子拉長並帶冷色；亮暗兩面的冷暖對比是畫面重點，空氣通透。不添加原照沒有的景物，只改變光線與氣氛。",
+    "alternatives": [
+      {
+        "file": "D22-robot-ex.webp",
+        "subject": "機器人雕像",
+        "source": "robot.jpg",
+        "method": "photo + imagegen",
+        "alt": "機器人雕像｜午後斜陽"
+      }
+    ]
+  },
+  "D23": {
+    "file": "D23-ridge-ex.webp",
+    "subject": "山岳稜線",
+    "source": "ridge.jpg",
+    "method": "photo + imagegen",
+    "alt": "山岳稜線｜夕照逆光",
+    "title": "夕照逆光",
+    "prompt": "光線時刻定為夕照逆光，先把原照調成這個時刻的光，再套用所選風格。太陽貼近地平線並位於主體後方，天空由暖轉冷；主體背光成為剪影或半剪影，邊緣鑲一圈暖色亮邊，水面與亮面反射天光。不添加原照沒有的景物，只改變光線與氣氛。",
+    "alternatives": [
+      {
+        "file": "D23-magpie-ex.webp",
+        "subject": "台灣藍鵲",
+        "source": "magpie.jpg",
+        "method": "photo + imagegen",
+        "alt": "台灣藍鵲｜夕照逆光"
       }
     ]
   },
