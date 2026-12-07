@@ -128,7 +128,8 @@ for (const rel of files) {
   }
 }
 
-// sitemap: one entry per page per language, each listing both alternates; game roots once
+// sitemap: one entry per page per language, each listing both alternates. The game roots are left out:
+// they are app shells with almost no HTML text, and their /games/<name> pages are the ones meant for search.
 const urls = [];
 for (const rel of [...pages].sort()) {
   const lastmod = gitDate(path.join('site', rel));
@@ -140,7 +141,6 @@ for (const rel of [...pages].sort()) {
     urls.push(`  <url>\n    <loc>${HOST + pageUrl('/' + rel, l)}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alts}\n  </url>`);
   }
 }
-for (const g of GAMES) urls.push(`  <url>\n    <loc>${HOST}/${g}/</loc>\n    <lastmod>${gitDate(g)}</lastmod>\n  </url>`);
 fs.writeFileSync(
   path.join(OUT, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`,
@@ -152,6 +152,8 @@ for (const rel of [...pages].sort()) {
   if (rel === 'index.html') continue;
   const to = pageUrl('/' + rel, 'zh');
   redirects.push(`${to.replace(/^\/zh/, '')} ${to} 301`, `/${rel} ${to} 301`);
+  // a folder page is also reachable without the trailing slash (/devlog), which used to 404
+  if (to.endsWith('/')) redirects.push(`${to.replace(/^\/zh/, '').slice(0, -1)} ${to} 301`);
 }
 fs.writeFileSync(path.join(OUT, '_redirects'), redirects.join('\n') + '\n');
 
