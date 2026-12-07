@@ -1,7 +1,8 @@
 // Builds dist-site/ from site/: a Traditional Chinese tree at /zh/ and an English tree at /en/,
+// except the English home page, which is the site root (/) so the bare domain answers 200 instead of redirecting,
 // generated from the same bilingual sources (elements carrying lang="zh" / lang="en").
 // Adds canonical + hreflang links, rewrites links to extensionless same-language URLs,
-// writes sitemap.xml and _redirects (/ goes to /en/, the old unprefixed URLs to /zh/), then copies
+// writes sitemap.xml and _redirects (/en/ goes to /, the old unprefixed URLs to /zh/), then copies
 // the three game builds in. SITE_ONLY=1 skips the games.
 const fs = require('fs');
 const path = require('path');
@@ -34,9 +35,10 @@ function walk(dir, rel = '') {
 const files = walk(SRC).filter((f) => !SKIP.has(f));
 const pages = new Set(files.filter((f) => f.endsWith('.html')));
 
-// '/games/x.html' -> '/games/x', '/index.html' -> '/', with the language prefix
+// '/games/x.html' -> '/games/x', '/index.html' -> '/', with the language prefix; the English home is the bare root
 function pageUrl(rootPath, lang) {
   const p = rootPath.replace(/index\.html$/, '').replace(/\.html$/, '');
+  if (lang === 'en' && p === '/') return '/';
   return LANGS[lang].prefix + (p || '/');
 }
 
@@ -122,7 +124,7 @@ for (const rel of files) {
   }
   const src = fs.readFileSync(from, 'utf8');
   for (const lang of Object.keys(LANGS)) {
-    const to = path.join(OUT, LANGS[lang].prefix.slice(1), rel);
+    const to = lang === 'en' && rel === 'index.html' ? path.join(OUT, rel) : path.join(OUT, LANGS[lang].prefix.slice(1), rel);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, render(src, rel, lang));
   }
@@ -146,8 +148,8 @@ fs.writeFileSync(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`,
 );
 
-// Cloudflare assets _redirects: the root goes to English (the default language); the old unprefixed page URLs keep their Chinese content
-const redirects = ['/ /en/ 302', '/index.html /en/ 301'];
+// Cloudflare assets _redirects: the root is the English home itself, so its old address /en/ moves there; the old unprefixed page URLs keep their Chinese content
+const redirects = ['/en/ / 301', '/en / 301', '/index.html / 301'];
 for (const rel of [...pages].sort()) {
   if (rel === 'index.html') continue;
   const to = pageUrl('/' + rel, 'zh');
