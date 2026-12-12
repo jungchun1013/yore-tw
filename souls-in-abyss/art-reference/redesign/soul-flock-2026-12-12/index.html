@@ -1,0 +1,55 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星熠與北冥 · Souls in Abyss</title>
+<style>
+*{box-sizing:border-box}body{background:#101a2b;color:#c7e2dc;max-width:1060px;margin:auto;padding:4vh 5vw;font:15px/1.6 system-ui,sans-serif}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}small{color:#94b6d5;letter-spacing:.22em;font:12px monospace;letter-spacing:.18em}h1{font-size:23px;margin:0;font-weight:500;letter-spacing:.14em}figure{margin:1vh 0}canvas,img{display:block;width:100%;aspect-ratio:900/510;object-fit:contain}img{padding:2%}button,a{font:inherit;background:none;color:#94b6d5;border:1px solid transparent;padding:6px 12px;cursor:pointer;text-decoration:none;border-radius:4px}button:hover,a:hover{color:white}button[aria-pressed=true]{color:#e4f4f3;border-color:#506885;background:#1d2c41}footer{color:#94b6d5;font-size:13px;border-top:1px solid #293b4f;margin-top:22px;padding-top:12px}button:disabled{opacity:.35} [hidden]{display:none} @media(max-width:600px){button{padding:5px 8px}nav{gap:7px}}
+</style>
+<header><h1>星熠與北冥</h1><small>SOULS IN ABYSS</small></header>
+<figure><canvas width="900" height="510" aria-label="星點靈魂聚散動畫"></canvas></figure>
+<nav><div id="pick"></div><button id="play"></button></nav>
+<footer><span id="desc"></span><a id="save" target="_blank" rel="noopener">開啟透明圖 ↗</a></footer>
+<script src="flock.js"></script>
+<script>
+const animals = [
+ ['whale','星熠鯨'], ['bird','星熠翎'], ['deer','星熠鹿'], ['fox','星熠玄狐'], ['beiming','北冥']
+]
+const id = name => document.getElementById(name)
+const ctx = document.querySelector('canvas').getContext('2d')
+const tabs = animals.map(([name, label],i) => {
+  const button = document.createElement('button')
+  button.textContent = label
+  button.onclick = () => { selected = i; time = 0; refresh() }
+  id('pick').append(button)
+  return button
+})
+let selected = 4, time = 0, last = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches
+function render(){
+  const name = animals[selected][0]
+  Flock.paintFlock(ctx, name === 'beiming' ? name : 'star-' + name, time)
+}
+function refresh(){
+  tabs.forEach((button,i) => button.setAttribute('aria-pressed',i === selected))
+  id('play').textContent = playing ? '暫停' : '播放'
+  id('save').href = animals[selected][0] + '-souls.png'
+  id('desc').textContent = selected === 4 ? '深淵迴廊　／　北冥化為鯨、翎、鹿、玄狐，循環往復。' : '天空遺跡・古龍之巢　／　星點隨風散開，再聚回原形。'
+  render()
+}
+id('play').onclick = () => { playing = !playing; refresh() }
+function frame(ms){
+  if (playing) {
+    time += Math.min(.06,(ms-last)/1000)
+    render()
+  }
+  last = ms
+  requestAnimationFrame(frame)
+}
+refresh()
+// Warm all four poses before playback, including when motion is reduced.
+function start(){
+  const ready = animals.slice(0,4).map(([name]) => Flock.paintFlock(ctx, 'star-' + name, 0))
+  if (!ready.every(Boolean)) return requestAnimationFrame(start)
+  window.artLoaded = true
+  refresh()
+  requestAnimationFrame(frame)
+}
+start()
+</script></html>

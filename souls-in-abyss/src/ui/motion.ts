@@ -1,3 +1,11 @@
+const IDLE_BPM = 90;
+
+/** One symmetric half-wave per beat, in physical pixels on the 2× strip. */
+export function idleHop(seconds: number): number {
+  const beats = seconds * IDLE_BPM / 60;
+  return Math.round(2 * Math.abs(Math.sin(Math.PI * beats)));
+}
+
 /** Presentation clock follows engine events; it never pauses or advances combat. */
 export class BattleMotion {
   travel = 0;

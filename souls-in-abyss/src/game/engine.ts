@@ -1,4 +1,6 @@
-import { PRIMARY, type Item, type L, type Save } from './types';
+import { fogLevel, fogText } from './veil';
+import { petSkills, rollPetSkills, canAutoCast, skillPower } from '../data/pet-skills';
+import { PRIMARY, type Item, type L, type Save, type PetState } from './types';
 import { cpOf, derive, xpNeed, type Derived } from './stats';
 import { difficulty, spawn, type Monster } from './monsters';
 import { AREAS, areaOf } from '../data/areas';
@@ -21,15 +23,15 @@ export type Part = string | { text: string; cls?: string; color?: string };
 export type GameEvent =
   | { t: 'log'; parts: Part[]; cls?: string }
   | { t: 'hit'; from: 'hero' | 'mon' | 'pet'; dmg: number; crit?: boolean; skill?: string; blocked?: boolean; target?: 'pet' }
-  | { t: 'spawn' } | { t: 'kill' } | { t: 'death' } | { t: 'level' } | { t: 'heal'; amt: number }
+  | { t: 'spawn' } | { t: 'kill' } | { t: 'death' } | { t: 'level' } | { t: 'heal'; amt: number; target?: 'pet' }
   | { t: 'collapse' } | { t: 'wake' };
 
 /** Running tally shown as "Loot in current map"; resets when you move. */
 export interface MapLoot { sec: number; kills: number; deaths: number; gold: number; xp: number; items: number[] }
 
 const KILL_PAUSE = 0.6, RESPAWN = 5, PET_INTERVAL = 2.2;
-/** Pals: a quarter of the monster's blows land on the pal; a downed pal rests this long; with full MP it goes all out, spending this share. */
-const PET_TARGET = 0.25, PET_REST = 20, PET_SKILL_COST = 0.3;
+/** Pals: a quarter of the monster's blows land on the pal; a downed pal rests this long. */
+const PET_TARGET = 0.25, PET_REST = 20;
 const ATTACKS = SKILLS.filter(s => s.act?.on === 'attack');
 const DEFENDS = SKILLS.filter(s => s.act?.on === 'defend');
 
@@ -44,6 +46,11 @@ export class Game {
   quiet = false;
   private heroT = 0; private monT = 0; private petT = 0;
   private pause = 0; private down = 0;
+  private readonly petMana = new WeakMap<PetState, number>();
+  private readonly spellTimes = new WeakMap<PetState, Record<string, number>>();
+  petCooldown(p: PetState, id: string): number {
+    return Math.max(0, (this.spellTimes.get(p)?.[id] ?? 0) - this.s.counters.playSec);
+  }
   private petDown = 0; private petKey: number | null = null;
   private madT = 0;
   /** True while the screen is black after SAN hit 0. */
@@ -71,11 +78,15 @@ export class Game {
     });
     this.emit({ t: 'log', parts, cls });
   }
+  get fog(): number { return fogLevel(this.mon.cp, this.d.cp); }
+  private damagePart(x: number, cls = 'num'): Part {
+    return this.fog ? { text: fogText(this.fog, ''), cls } : this.n(x, cls);
+  }
   private monPart(): Part {
     // when mad, names sometimes come out wrong
     const base = sanTier(this.s.san) === 2 && chance(0.3) ? tr(pick(GLITCH)) : tr(this.mon.name);
     const name = this.mon.label === 'friendly' ? tr(FRIENDLY) + base : base;
-    return { text: name, color: this.monColor };
+    return { text: fogText(this.fog, name, true), color: this.monColor };
   }
   private n(x: number, cls = 'num'): Part { return { text: String(Math.max(0, Math.round(x))), cls }; }
 
@@ -124,7 +135,12 @@ export class Game {
     this.ageTick(dt);
     this.petBondTick(dt);
     this.mp = Math.min(this.d.mp, this.mp + this.d.mp * 0.01 * dt);
-    if (s.activePet !== this.petKey) { this.petKey = s.activePet; this.petHp = this.petMaxHp; this.petMp = this.petMaxMp; this.petDown = 0; }
+    if (s.activePet !== this.petKey) {
+      const old = s.pets.find(p => p.uid === this.petKey), pal = s.pets.find(p => p.uid === s.activePet);
+      if (old) this.petMana.set(old, this.petMp);
+      this.petKey = s.activePet; this.petHp = this.petMaxHp; this.petDown = this.petT = 0;
+      this.petMp = pal ? this.petMana.get(pal) ?? this.petMaxMp : 0;
+    }
     if (s.activePet) {
       this.petMp = Math.min(this.petMaxMp, this.petMp + this.petMaxMp * 0.01 * dt);
       if (this.petDown > 0) {
@@ -182,34 +198,53 @@ export class Game {
       if (crit) dmg *= this.d.critDmg;
       dmg *= range(0.95, 1.05);
       if (a.effect === 'slow') this.monT -= this.mon.interval * 0.5;
-      this.say({ zh: '你使用 {0}，對 {1} 造成 {2} 傷害', en: 'You use {0}, cause {1} {2} damage.' }, [{ text: tr(sk.name), cls: 'skname' }, this.monPart(), this.n(dmg, crit ? 'num crit' : 'num')]);
+      this.say({ zh: '你使用 {0}，對 {1} 造成 {2} 傷害', en: 'You use {0}, cause {1} {2} damage.' }, [{ text: tr(sk.name), cls: 'skname' }, this.monPart(), this.damagePart(dmg, crit ? 'num crit' : 'num')]);
       this.damageMon(dmg, 'hero', crit, sk.key);
       return;
     }
     const crit = chance(this.d.crit);
     let dmg = this.vsArmor(this.roll());
     if (crit) dmg *= this.d.critDmg;
-    this.say({ zh: '你對 {0} 造成 {1} 傷害', en: 'You cause {1} damage to {0}' }, [this.monPart(), this.n(dmg, crit ? 'num crit' : 'num')]);
+    this.say({ zh: '你對 {0} 造成 {1} 傷害', en: 'You cause {1} damage to {0}' }, [this.monPart(), this.damagePart(dmg, crit ? 'num crit' : 'num')]);
     this.damageMon(dmg, 'hero', crit);
   }
 
   private petAttack(): void {
     const st = this.s.pets.find(p => p.uid === this.s.activePet);
     if (!st) return;
-    const d = petOf(st.key)!, stage = stageOf(st.lvl);
-    const avg = this.d.atkMin + (this.d.atkMax - this.d.atkMin) * this.d.bal;
-    let dmg = this.vsArmor(avg * (0.12 + st.lvl * 0.006) * [1, 1.5, 2.2][stage] * this.d.petPower * range(0.9, 1.1));
-    if (this.d.petHeal > 0 && this.hp < this.d.hp) {
-      const amt = Math.min(this.d.hp - this.hp, this.d.hp * this.d.petHeal);
-      this.hp += amt; this.emit({ t: 'heal', amt });
+    const maxMp = this.petMaxMp, maxHp = this.petMaxHp;
+    const available = petSkills(st).filter(sk =>
+      canAutoCast(st, sk) && this.petCooldown(st, sk.id) === 0 &&
+      maxMp > 0 && this.petMp + 1e-6 >= maxMp * sk.mp / 100 &&
+      (sk.effect !== 'heal' || this.hp < this.d.hp || this.petHp < maxHp));
+    const spell = available.length ? pick(available) : undefined;
+    const name = this.petPart();
+    const power = spell ? skillPower(spell, st.lvl) : 1;
+    if (spell) {
+      const times = this.spellTimes.get(st) ?? {};
+      times[spell.id] = this.s.counters.playSec + spell.cooldown;
+      this.spellTimes.set(st, times);
+      this.petMp = Math.max(0, this.petMp - maxMp * spell.mp / 100);
     }
-    // with a full MP bar the pal puts everything into one blow, then charges back up (~30s)
-    const cost = this.petMaxMp * PET_SKILL_COST, allOut = cost > 0 && this.petMp >= this.petMaxMp - 1e-6;
-    if (allOut) { this.petMp -= cost; dmg *= 2; }
-    const name: Part = { text: tr(d.stages[stage].name), cls: 'pet' };
-    if (allOut) this.say({ zh: '{0} 使出全力一擊，對 {1} 造成 {2} 傷害', en: '{0} goes all out, {2} damage to {1}' }, [name, this.monPart(), this.n(dmg)]);
-    else this.say({ zh: '{0} 對 {1} 造成 {2} 傷害', en: '{0} causes {2} damage to {1}' }, [name, this.monPart(), this.n(dmg)]);
-    this.damageMon(dmg, 'pet', false);
+    const healing = spell && spell.effect === 'heal' ? power / 100 : 0;
+    const recovered = Math.min(this.d.hp - this.hp, this.d.hp * (this.d.petHeal + healing));
+    if (recovered > 0) { this.hp += recovered; this.emit({ t: 'heal', amt: recovered }); }
+    if (spell && healing) {
+      const self = Math.min(maxHp - this.petHp, maxHp * healing);
+      if (self > 0) { this.petHp += self; this.emit({ t:'heal', amt:self, target:'pet' }); }
+      this.say({zh:'{0} 施放 {1}，你回復 {2} HP，夥伴回復 {3} HP',en:'{0} casts {1}. You recover {2} HP, your pal recovers {3} HP.'},
+        [name, {text:tr(spell.name),cls:'skname'}, this.n(recovered), this.n(self)]);
+      return;
+    }
+    const avg = this.d.atkMin + (this.d.atkMax - this.d.atkMin) * this.d.bal;
+    const roll = (0.12 + st.lvl * 0.006) * [1, 1.5, 2.2][stageOf(st.lvl)] * this.d.petPower * range(0.9, 1.1);
+    const dmg = spell && spell.effect === 'magic'
+      ? Math.max(1, this.d.magic * roll * power) * (1 - this.mon.prt)
+      : this.vsArmor(avg * roll * power);
+    if (spell) this.say({zh:'{0} 使用 {1}，對 {2} 造成 {3} 傷害',en:'{0} uses {1} on {2} for {3} damage.'},
+      [name, {text:tr(spell.name),cls:'skname'}, this.monPart(), this.damagePart(dmg)]);
+    else this.say({zh:'{0} 對 {1} 造成 {2} 傷害',en:'{0} causes {2} damage to {1}'}, [name, this.monPart(), this.damagePart(dmg)]);
+    this.damageMon(dmg, 'pet', false, spell ? spell.id : undefined);
   }
 
   private damageMon(dmg: number, from: 'hero' | 'pet', crit: boolean, skill?: string): void {
@@ -224,7 +259,7 @@ export class Game {
     const dmg = Math.max(1, raw - this.d.def) * (1 - this.d.prt) * this.d.dmgTaken;
     this.petHp -= dmg;
     this.emit({ t: 'hit', from: 'mon', dmg, target: 'pet' });
-    this.say({ zh: '{0} 對 {1} 造成 {2} 傷害', en: '{0} causes {2} damage to {1}' }, [this.monPart(), this.petPart(), this.n(dmg)]);
+    this.say({ zh: '{0} 對 {1} 造成 {2} 傷害', en: '{0} causes {2} damage to {1}' }, [this.monPart(), this.petPart(), this.damagePart(dmg)]);
     if (this.petHp <= 0) {
       this.petHp = 0; this.petDown = PET_REST;
       this.say({ zh: '{0} 倒下了，先休息一下', en: '{0} is down and needs a rest' }, [this.petPart()], 'bad');
@@ -239,7 +274,7 @@ export class Game {
       if (!r || !chance(a.chance(r))) continue;
       if (a.effect === 'counter') {
         const dmg = this.vsArmor(this.roll() * a.power(r));
-        this.say({ zh: '你使用 {0}，對 {1} 造成 {2} 傷害', en: 'You use {0}, cause {1} {2} damage.' }, [{ text: tr(sk.name), cls: 'skname' }, this.monPart(), this.n(dmg)]);
+        this.say({ zh: '你使用 {0}，對 {1} 造成 {2} 傷害', en: 'You use {0}, cause {1} {2} damage.' }, [{ text: tr(sk.name), cls: 'skname' }, this.monPart(), this.damagePart(dmg)]);
         this.emit({ t: 'hit', from: 'mon', dmg: 0, blocked: true });
         this.damageMon(dmg, 'hero', false, sk.key);
         return;
@@ -252,7 +287,7 @@ export class Game {
     const dmg = Math.max(1, raw - this.d.def) * (1 - this.d.prt) * (1 - this.d.guard) * this.d.dmgTaken * mult;
     this.hp -= dmg;
     this.emit({ t: 'hit', from: 'mon', dmg, blocked: mult < 1 });
-    this.say({ zh: '{0} 對你造成 {1} 傷害', en: '{0} cause {1} damage to You' }, [this.monPart(), this.n(dmg, 'num big')]);
+    this.say({ zh: '{0} 對你造成 {1} 傷害', en: '{0} cause {1} damage to You' }, [this.monPart(), this.damagePart(dmg, 'num big')]);
     if (this.hp <= 0) {
       this.hp = 0; this.down = RESPAWN; this.s.counters.deaths++; this.loot.deaths++;
       this.say({ zh: '你倒下了！', en: 'You die!' }, [], 'bad'); // the Abyss answers once the revive animation is over
@@ -436,7 +471,10 @@ export class Game {
       const before = stageOf(st.lvl);
       st.lvl++;
       const after = stageOf(st.lvl);
-      if (after > before) this.say({ zh: '{0} 進化成 {1}！', en: '{0} grew into {1}!' }, [{ text: tr(d.stages[before].name), cls: 'pet' }, { text: tr(d.stages[after].name), cls: 'pet' }], 'pet');
+      if (after > before) {
+        if (after === 1) this.say({zh:'{0} 學會了 {1}！',en:'{0} learned {1}!'}, [this.petPart(), tr(petSkills(st)[1].name)], 'pet');
+        else this.say({zh:'{0} 的技能效果提升了 25%！',en:'{0} gained 25% skill power!'}, [this.petPart()], 'pet');
+      }
       this.refresh();
     }
     if (chance(0.02)) this.say(pick(d.quips), [], 'pet');
@@ -454,11 +492,11 @@ export class Game {
   befriend(key: string, dye?: string): void {
     const s = this.s, d = petOf(key);
     if (!d || s.pets.length >= PAL_SIZE) return;
-    const p = { uid: s.nextUid++, key, lvl: 1, xp: 0, bond: 0, bondT: 0, dye: dye || randomDye(d.art) };
+    const p = { uid: s.nextUid++, key, skillIds: rollPetSkills(), lvl: 1, xp: 0, bond: 0, bondT: 0, dye: dye || randomDye(d.art) };
     s.pets.push(p);
     if (s.activePet === null) s.activePet = p.uid;
     this.refresh();
-    this.say({ zh: '{0} 想跟著你走！', en: '{0} wants to come with you!' }, [{ text: tr(d.stages[0].name), cls: 'pet' }], 'pet');
+    this.say({ zh: '{0} 想跟著你走！學會了 {1}。', en: '{0} joins you with {1}!' }, [{ text: tr(d.stages[0].name), cls: 'pet' }, tr(petSkills(p)[0].name)], 'pet');
     this.checkTitles();
   }
 

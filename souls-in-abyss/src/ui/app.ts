@@ -1,3 +1,6 @@
+import { itemIconKey } from './item-icons';
+import { fogText, fogHealth } from '../game/veil';
+import { petSkills, canAutoCast, skillPower } from '../data/pet-skills';
 import type { Game, Part } from '../game/engine';
 import { PRIMARY, SLOTS, SLOT_OF, twoHanded, type BagSort, type Item, type L, type PetState, type Slot } from '../game/types';
 import { lang, setLang, t, tr, UI, DEFAULT_NAME, heroName } from '../core/i18n';
@@ -128,7 +131,7 @@ export class App {
             <div class="side-pal" id="palbars"></div>
             <div class="vsep" aria-hidden="true"></div>
             <div class="side-mon">
-              <div class="kv fname"><span><span id="m-label" class="mlabel"></span><span id="m-name"></span></span><span id="m-diff" class="diff"></span></div>
+              <div class="kv fname"><span><span id="m-pal" hidden role="img" aria-label="${tr({zh:'可招募',en:'Recruitable'})}" title="${tr({zh:'擊敗後有機會成為夥伴',en:'May join you after defeat'})}">${icon('pets','gi sm')}</span><span id="m-label"' class="mlabel"></span><span id="m-name"></span></span><span id="m-diff" class="diff"></span></div>
               <div class="kv cp"><span class="lbl">${t('cp')}</span><span id="m-cp" class="v"></span></div>
               ${bar('m-hp', 'red', t('hp'))}
             </div>
@@ -194,6 +197,14 @@ export class App {
         // on a touch screen the first tap on a map node only shows its tooltip; the second tap goes
         if (this.lastPointer === 'touch' && el.classList.contains('node') && this.tipFor !== el) { this.showTip(el); this.tipByTap = true; return; }
         A.goArea(g, k); break;
+      case 'petSkill': {
+        const pet = g.s.pets.find(p => p.uid === uid);
+        if (!pet || !petSkills(pet).some(sk => sk.id === k && pet.lvl >= sk.level)) return;
+        const off = new Set(pet.disabledSkills);
+        if (off.has(k)) off.delete(k); else off.add(k);
+        pet.disabledSkills = [...off];
+        break;
+      }
       case 'pet': A.setPet(g, uid); this.palArmed = 0; break;
       case 'palPart': this.palArmed = uid; break;
       case 'palPartYes': A.releasePet(g, uid); this.palArmed = 0; break;
@@ -251,11 +262,19 @@ export class App {
     const g = this.g, m = g.mon;
     const dif = difficulty(m.cp, g.d.cp);
     this.text('h-name', heroName(g.s.name));
-    this.text('m-label', m.label === 'friendly' ? tr(FRIENDLY) : '');
-    this.text('m-name', tr(m.name)); (document.getElementById('m-name') as HTMLElement).style.color = g.monColor;
-    this.text('m-diff', tr(dif.name)); (document.getElementById('m-diff') as HTMLElement).style.color = dif.color;
-    this.text('m-cp', num(m.cp)); this.text('s-cp', num(g.d.cp));
-    this.width('m-hp', m.hp / m.maxHp);
+    const fog = g.fog;
+    const recruitable = m.label === 'friendly' && g.s.pets.length < PAL_SIZE;
+    document.getElementById('m-pal')!.hidden = !recruitable;
+    this.text('m-label', !fog && recruitable ? tr(FRIENDLY) : '');
+    this.text('m-name', fogText(fog, tr(m.name), true));
+    document.getElementById('m-name')!.style.color = fog ? '#585868' : g.monColor;
+    this.text('m-diff', fog ? tr({zh:'不可知迷霧', en:'Unknown Mist'}) : tr(dif.name));
+    const label = document.getElementById('m-diff')!;
+    label.classList.toggle('fog', !!fog);
+    label.style.color = fog ? '' : dif.color;
+    this.text('m-cp', fogText(fog, num(m.cp))); this.text('s-cp', num(g.d.cp));
+    document.getElementById('m-hp')!.classList.toggle('obscured', fog > 1);
+    this.width('m-hp', fogHealth(fog, m.hp / m.maxHp));
     this.width('s-hp', g.hp / g.d.hp); this.width('s-mp', g.mp / g.d.mp);
     if (g.petMaxHp > 0) { this.width('p-hp', g.petHp / g.petMaxHp); this.width('p-mp', g.petMp / g.petMaxMp); }
     this.syncSheetBars();
@@ -407,7 +426,7 @@ export class App {
   private itemHtml(it: Item): string {
     const r = RARITY[it.rarity];
     // weight lives in the tooltip (rarity · weight), not in front of the name
-    return `<div class="iname" style="color:${r.color}">${icon('slot-' + it.kind, 'gi sm item-icon')}${tr(nameOf(it))}${it.plus ? `<span class="plusn"> +${it.plus}</span>` : ''}</div>`;
+    return `<div class="iname" style="color:${r.color}">${icon(itemIconKey(it), 'gi sm item-icon')}${tr(nameOf(it))}${it.plus ? `<span class="plusn"> +${it.plus}</span>` : ''}</div>`;
   }
   private itemTip(it: Item): string {
     const r = RARITY[it.rarity];
@@ -465,7 +484,7 @@ export class App {
       const x0 = x - CELL / 2, y0 = y - CELL / 2;
       const cross = locked ? `<line x1="${x0 + 6}" y1="${y0 + 6}" x2="${x0 + CELL - 6}" y2="${y0 + CELL - 6}"/><line x1="${x0 + CELL - 6}" y1="${y0 + 6}" x2="${x0 + 6}" y2="${y0 + CELL - 6}"/>` : '';
       return `<g class="slot ${on ? 'on' : ''} ${it ? 'full' : ''} ${locked ? 'locked' : ''}" data-a="slot" data-k="${k}" ${it ? `data-tip="item:${it.uid}"` : ''}><title>${locked ? t('twoHanded') : tr(SLOT_NAME[k])}</title>
-        <path class="cell" d="${cellPath(x0, y0)}"${it ? ` style="fill:${RARITY[it.rarity].color}"` : ''}/>${locked ? cross : ico('slot-' + k, x, y, 24, it ? null : SILVER)}</g>`;
+        <path class="cell" d="${cellPath(x0, y0)}"${it ? ` style="fill:${RARITY[it.rarity].color}"` : ''}/>${locked ? cross : ico(it ? itemIconKey(it) : 'slot-' + k, x, y, 24, it ? null : SILVER)}</g>`;
     }).join('');
     // the pal is not a cell: it stands at its master's feet
     const pet = s.pets.find(p => p.uid === s.activePet);
@@ -656,6 +675,20 @@ export class App {
       <h4>${t('bag')}</h4>${s.bag.map(row).join('') || empty}`;
   }
 
+  private petSkills(p: PetState): string {
+    return petSkills(p).map(sk => {
+      const locked = p.lvl < sk.level, active = canAutoCast(p, sk);
+      const power = skillPower(sk, p.lvl);
+      const desc = sk.effect === 'heal'
+        ? tr({zh:`雙方各回復 ${power}% HP`, en:`Both recover ${power}% HP`})
+        : (sk.effect === 'magic' ? tr({zh:'魔攻，無視防禦',en:'Magic, ignores DEF'}) : tr({zh:'物攻',en:'Physical'})) + ' ×' + power;
+      const status = locked ? 'Lv ' + sk.level : active ? tr({zh:'自動',en:'Auto'}) : tr({zh:'關閉',en:'Off'});
+      return `<div class="pal-spell"><div><b>${tr(sk.name)}${p.lvl >= 30 ? '⁺' : ''}</b> · ${sk.mp}% MP · ${sk.cooldown}s
+        <div class="istat">${desc}</div></div>
+        <button data-a="petSkill" data-uid="${p.uid}" data-k="${sk.id}" aria-pressed="${active}" aria-label="${tr(sk.name)} ${status}" ${locked ? 'disabled' : ''}>${status}</button></div>`;
+    }).join('');
+  }
+
   private petsHtml(): string {
     const s = this.g.s;
     // like the bag: only the pals you have picked up, each its own row; bring one along or part with it
@@ -668,9 +701,9 @@ export class App {
       return `<div class="item ${on ? 'here' : ''}"><div class="dot art" data-tip="pet:${p.uid}"><img src="${petSrc(p)}" alt=""></div>
         <div class="grow"><div class="iname">${tr(d.stages[st].name)} <small class="dim">Lv ${p.lvl}${next ? ` → Lv ${next}` : ''}</small></div>
         <div class="istat">${this.palArmed === p.uid ? t('palPartAsk') : `${tr(d.ability)}<br><span class="hearts">${hearts(p.bond)}</span>`}</div></div>
-        <div class="acts">${acts}</div></div>`;
+        <div class="acts">${acts}</div></div><div class="pal-spells">${this.petSkills(p)}</div>`;
     }).join('') || `<p class="dim">${t('palHint').replace(' {i}', '')}</p>`;
-    return `<div class="row between baghead"><b>${t('navPets')} ${s.pets.length}/${PAL_SIZE}</b></div>${owned}`;
+    return `<div class="row between baghead"><b>${t('navPets')} ${s.pets.length}/${PAL_SIZE}</b></div>${s.pets.length ? `<p class="istat">${tr({zh:'每隻夥伴隨機獲得兩招，出手時隨機施放可用技能。Lv 30 效果提升 25%。',en:'Each pal rolls two skills and randomly casts a ready skill. +25% power at Lv 30.'})}</p>` : ''}${owned}`;
   }
 
   private titlesHtml(): string {
@@ -757,7 +790,7 @@ export class App {
       try {
         const r = await fetch(new URL('/api/feedback', location.origin.startsWith('http') ? location.origin : 'https://yore-tw.com').toString(), {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ game: 'souls-in-abyss', lang, msg, contact: (box.querySelector('#rp-contact') as HTMLInputElement).value.trim(), hp: (box.querySelector('#rp-hp') as HTMLInputElement).value, page: location.href.slice(0, 300), meta }),
+          body: JSON.stringify({ game: 'souls-in-abyss', lang, msg, contact: (box.querySelector('#rp-contact') as HTMLInputElement).value.trim(), hp: (box.querySelector('#rp-hp') as HTMLInputElement).value, page: location.pathname.slice(0, 300), meta }),
         });
         if (r.status === 429) { status.textContent = t('reportRate'); btn.disabled = false; return; }
         if (!r.ok) throw new Error(String(r.status));

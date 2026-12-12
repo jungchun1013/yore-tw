@@ -36,3 +36,23 @@ export function preloadArt(first?: string): void {
   if (first) sprite(first);
   for (const key of Object.keys(ART)) sprite(key);
 }
+
+/** A little of the cave light falls on the foreground. Keep the source pixel grid and alpha. */
+const lit = new WeakMap<HTMLImageElement, { tint: string; canvas: HTMLCanvasElement }>();
+export function inAreaLight(img: HTMLImageElement, shade: [number, number, number, number]): HTMLImageElement | HTMLCanvasElement {
+  const [r, g, b, a] = shade;
+  if (!a) return img;
+  const tint = `rgba(${r},${g},${b},${a * .23})`;
+  const cached = lit.get(img);
+  if (cached?.tint === tint) return cached.canvas;
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(img, 0, 0);
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = tint;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  lit.set(img, { tint, canvas });
+  return canvas;
+}

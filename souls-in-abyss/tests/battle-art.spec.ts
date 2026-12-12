@@ -4,8 +4,20 @@ import fs from 'node:fs';
 const ART = path.resolve(__dirname, '../../docs/art-preview');
 import { avatarPixels } from '../src/ui/avatar';
 import { pixels } from '../src/ui/icons';
-import { BattleMotion } from '../src/ui/motion';
+import { BattleMotion, idleHop } from '../src/ui/motion';
 import { LANDSCAPE_KEYS } from '../src/ui/landscape';
+
+test('idle hops repeat at 90 BPM with symmetric takeoff and landing', () => {
+  // At 60 fps each beat takes 40 frames, including a brief rest on the ground.
+  for (let beat = 0; beat < 6; beat++) {
+    const frames = Array.from({ length: 41 }, (_, i) => idleHop((beat * 40 + i) / 60));
+    expect(frames[0]).toBe(0);
+    expect(frames[20]).toBe(2);
+    expect(frames).toEqual([...frames].reverse());
+    expect(frames.filter((h, i) => h > 0 && frames[i-1] === 0)).toHaveLength(1);
+    expect(frames.every(h => Number.isInteger(h) && h >= 0 && h <= 2)).toBe(true);
+  }
+});
 
 test('art stays inside the finer grids and motion completes one step per victory', () => {
   for (const key of ['slot-weapon', 'pet-pudding', 'pet-potcat', 'pet-nameless']) {

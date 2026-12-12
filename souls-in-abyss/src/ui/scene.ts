@@ -1,15 +1,18 @@
+import { drawSoul } from './soul';
 import type { Game, GameEvent } from '../game/engine';
 import { areaOf } from '../data/areas';
 import { pixels } from './icons';
-import { heroPixels } from './hero';
+import { fogText } from '../game/veil';
+import { drawFog } from './veil';
 import { petOf, stageOf } from '../data/pets';
-import { image, sprite } from './sprites';
+import { image, inAreaLight, sprite } from './sprites';
 import { heroArtUrl, heroFacesLeft } from './hero-art';
-import { CREATURE_DYES, creatureUrl, glows } from '../data/creatures';
+import { canHop, CREATURE_DYES, creatureUrl, GLOW_ART, glows } from '../data/creatures';
+import { flockFrame } from './star-flock';
 import { num } from '../core/fmt';
 import { drawLandscape, drawPaintedBattle } from './landscape';
 import { areaShade, rgba } from './world-map';
-import { BattleMotion } from './motion';
+import { BattleMotion, idleHop } from './motion';
 
 /**
  * Battle strip with shared pixel avatars and companion artwork.
@@ -43,16 +46,17 @@ export class Scene {
 
   private onEvent(e: GameEvent): void {
     if (e.t === 'hit') {
+      const damage = fogText(this.g.fog, num(e.dmg));
       if (e.from === 'mon') {
         this.monLunge = 1;
-        this.float(e.target === 'pet' ? 46 : 78, 52, e.blocked && !e.dmg ? 'BLOCK' : num(e.dmg), e.blocked ? '#9fb3c8' : '#ff6b6b');
+        this.float(e.target === 'pet' ? 46 : 78, 52, e.blocked && !e.dmg ? 'BLOCK' : damage, e.blocked ? '#9fb3c8' : '#ff6b6b');
       } else {
         if (e.from === 'hero') this.heroLunge = 1; else this.petLunge = 1;
         this.monFlash = 1;
         const col = e.skill === 'firebolt' ? '#ff9f43' : e.skill === 'icebolt' ? '#8fd3ff' : e.skill === 'lightning' ? '#fff27a' : e.crit ? '#ffd166' : e.from === 'pet' ? '#b8f2a0' : '#ffffff';
-        this.float(238 + (e.from === 'pet' ? -10 : 0), 46, num(e.dmg) + (e.crit ? '!' : ''), col);
+        this.float(238 + (e.from === 'pet' ? -10 : 0), 46, damage + (e.crit ? '!' : ''), col);
       }
-    } else if (e.t === 'heal') this.float(70, 40, '+' + num(e.amt), '#7ee081');
+    } else if (e.t === 'heal') this.float(e.target === 'pet' ? 38 : 70, 40, '+' + num(e.amt), '#7ee081');
     else if (e.t === 'kill') this.motion.kill();
     else if (e.t === 'spawn') this.motion.spawn();
     else if (e.t === 'death') this.motion.death();
@@ -94,9 +98,10 @@ export class Scene {
 
     const walking = motion.phase === 'advance' && motion.killAge > .12;
     const stride = walking && !reduced ? Math.sin(motion.killAge * 36) : 0;
-    const bob = reduced ? 0 : Math.round(Math.sin(this.t * 4));
+    const beatHeight = reduced ? 0 : idleHop(this.t) / S;
     // hero
     const down = g.downFor > 0;
+    const hop = down || motion.phase === 'rebirth' ? 0 : beatHeight;
     const hx = 70 + (reduced ? 0 : this.heroLunge * 14 + stride * 2), hy = 88;
     c.fillStyle = '#30383c'; c.globalAlpha = .25; c.fillRect(hx - 12, hy - 1, 26, 3);
     c.globalAlpha = 1;
@@ -104,12 +109,9 @@ export class Scene {
     c.globalAlpha = down ? Math.max(0, 1 - motion.deathAge / .65) : Math.min(1, motion.reviveAge / .65);
     if (hs) {
       // character art is stored at the canvas's 2x scale like the creatures, so it draws pixel for pixel; it faces right toward the monster
-      const w = Math.round(hs.naturalWidth / S), h = Math.round(hs.naturalHeight / S);
+      const w = hs.naturalWidth / S, h = hs.naturalHeight / S;
       c.save(); c.translate(Math.round(hx), 0); if (heroFacesLeft(s.race)) c.scale(-1, 1);
-      c.drawImage(hs, -w / 2, hy + 2 - h + bob, w, h); c.restore();
-    }
-    else for (const p of heroPixels(s.race, s.equip)) { // the B-original 24×32 hero, wearing what is equipped
-      c.fillStyle = p.color; c.fillRect(Math.round(hx - 12 + p.x), Math.round(hy - 32 + bob) + p.y, 1, 1);
+      c.drawImage(inAreaLight(hs, shade), -Math.round(hs.naturalWidth / 2) / S, hy + 2 - h - hop, w, h); c.restore();
     }
     c.globalAlpha = 1;
 
@@ -120,16 +122,17 @@ export class Scene {
       const px = 40 + (reduced ? 0 : this.petLunge * 20 + stride), py = 88;
       c.globalAlpha = g.petDownFor > 0 ? .3 : 1; // a resting pal fades
       const pd = petOf(ps.key), img = pd && image(creatureUrl(pd.art, ps.dye || CREATURE_DYES[pd.art][0]));
+      const petHop = g.petDownFor > 0 || !pd || !canHop(pd.art) ? 0 : hop;
       if (img) {
         // creature art faces left; a pal stands on the hero's side, so it is mirrored to face right
-        const h = Math.round((24 + st * 4) * 0.8), w = Math.round(img.naturalWidth / img.naturalHeight * h), hop = reduced ? 0 : Math.round(Math.abs(Math.sin(this.t * 5)) * 2);
-        c.save(); c.imageSmoothingEnabled = true; c.translate(Math.round(px), 0); c.scale(-1, 1);
-        c.drawImage(img, -Math.round(w / 2), py + 2 - h - hop, w, h); c.restore();
+        const h = Math.round((24 + st * 4) * 0.8), w = Math.round(img.naturalWidth / img.naturalHeight * h);
+        c.save(); c.translate(Math.round(px), 0); c.scale(-1, 1);
+        c.drawImage(inAreaLight(img, shade), -Math.round(w / 2), py + 2 - h - petHop, w, h); c.restore();
       }
       else for (const p of pixels('pet-' + ps.key)) {
         c.fillStyle = p.color;
         const scale = st === 2 ? 2 : 1;
-        c.fillRect(Math.round(px - 8 * scale + p.x * scale), Math.round(py - 16 * scale - (reduced ? 0 : Math.round(Math.abs(Math.sin(this.t * 5)) * 3)) + p.y * scale), Math.ceil(scale), Math.ceil(scale));
+        c.fillRect(Math.round(px - 8 * scale + p.x * scale), py - 16 * scale + p.y * scale - petHop, Math.ceil(scale), Math.ceil(scale));
       }
       c.globalAlpha = 1;
     }
@@ -137,30 +140,40 @@ export class Scene {
     // monster
     const m = g.mon;
     if (m) {
+      const monHop = m.hp > 0 && canHop(m.def.art) ? beatHeight : 0;
       const alpha = m.hp > 0 ? Math.min(1, motion.spawnAge / .2) : Math.max(0, 1 - motion.killAge / .25);
       c.globalAlpha = alpha;
       const sz = 22 * m.def.size, mx = 245 - (reduced ? 0 : this.monLunge * 14) + (reduced ? 0 : Math.max(0, 1 - motion.spawnAge / .3) * 20), my = 88;
-      const img = image(creatureUrl(m.def.art, m.dye));
+      const flock = GLOW_ART.has(m.def.art);
+      const img = flock && !reduced ? flockFrame(m.def.art, motion.spawnAge)
+        : image(creatureUrl(m.def.art === 'beiming' ? 'star-whale' : m.def.art, m.dye));
       if (img) {
         // art is stored at the canvas's 2x scale, so it draws pixel for pixel; it already faces left, toward the hero
-        const w = img.naturalWidth / S, h = img.naturalHeight / S;
-        const dx = Math.round(mx - w / 2), dy = Math.round(my + 2 - h + (reduced ? 0 : bob * 0.5));
-        if (glows(m.def.art, m.dye)) {
+        const w = img.width / S, h = img.height / S;
+        const dx = Math.round(mx - w / 2), dy = Math.round(my + 2 - h) - monHop;
+        if (!flock && glows(m.def.art, m.dye)) {
           // a creature made of starlight: a soft pale halo behind it, breathing slowly
           const pulse = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(this.t * 1.6);
           c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = alpha * (0.18 + 0.14 * pulse);
           c.shadowColor = '#e3ddc9'; c.shadowBlur = 10 + 6 * pulse; c.drawImage(img, dx, dy, w, h); c.drawImage(img, dx, dy, w, h); c.restore();
         }
         if (this.monFlash > 0.5) c.globalAlpha = alpha * 0.55;
-        c.drawImage(img, dx, dy, w, h);
+        c.drawImage(img instanceof HTMLCanvasElement || glows(m.def.art, m.dye) ? img : inAreaLight(img, shade), dx, dy, w, h);
+        if (flock) {
+          // Keep the faint trailing strands legible over bright scenery.
+          c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= .36;
+          c.drawImage(img, dx, dy, w, h); c.restore();
+        }
       }
       else {
         c.fillStyle = this.monFlash > 0.5 ? '#ffffff' : m.def.color;
-        c.fillRect(mx - sz / 2, my - sz + bob * 0.5, sz, sz);
-        c.fillStyle = '#111'; c.fillRect(mx - sz / 4 - 2, my - sz * 0.7, 3, 3);
+        c.fillRect(mx - sz / 2, my - sz - monHop, sz, sz);
+        c.fillStyle = '#111'; c.fillRect(mx - sz / 4 - 2, my - sz * 0.7 - monHop, 3, 3);
       }
       c.globalAlpha = 1;
     }
+
+    drawFog(c, g.fog, reduced ? null : this.t);
 
     // Death: body dissolves, soul rises, then returns before the engine revives.
     if (down || motion.reviveAge < .8) {
@@ -171,14 +184,7 @@ export class Scene {
         const rise = reduced ? 0 : returning ? g.downFor * 27 : Math.min(27, motion.deathAge * 12);
         const sy = Math.round(56 - rise), sx = Math.round(hx);
         c.globalAlpha = Math.min(1, motion.deathAge * 2);
-        c.fillStyle = '#839da5'; c.fillRect(sx - 5, sy - 2, 10, 10); c.fillRect(sx - 3, sy - 4, 6, 2);
-        c.fillStyle = '#d9ded0'; c.fillRect(sx - 3, sy - 1, 6, 6); c.fillRect(sx - 2, sy - 3, 4, 2);
-        c.fillRect(sx - 3, sy + 5, 2, 3); c.fillRect(sx + 1, sy + 5, 2, 2);
-        c.fillStyle = '#536773'; c.fillRect(sx - 2, sy + 1, 1, 2); c.fillRect(sx + 1, sy + 1, 1, 2);
-        if (!reduced) for (let i = 0; i < 5; i++) {
-          c.globalAlpha = .45 * (1 - i / 5);
-          c.fillStyle = '#bcc5bd'; c.fillRect(sx + Math.round(Math.sin(this.t * 3 + i) * 7), sy + 11 + i * 3, 1, 2);
-        }
+        drawSoul(c, sx, sy, motion.deathAge, reduced, returning);
         c.globalAlpha = 1;
       } else {
         // A contracting ring anchors the returned soul to the feet.

@@ -1,10 +1,11 @@
+import { rollPetSkills } from '../data/pet-skills';
 import { OLD_PETS, petOf } from '../data/pets';
 import { randomDye } from '../data/creatures';
 import { PRIMARY, type Save, type StatKey } from './types';
 import { makeItem } from './loot';
 
 export const SAVE_KEY = 'soulsinabyss.save';
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const YEAR_SEC = 20 * 60;     // one year of age per 20 real minutes
 export const REBIRTH_AGE = 20;
 export const LEGACY_RATE = 0.1;
@@ -45,6 +46,7 @@ MIGRATIONS[3] = s => { // v3 -> v4: accessories become rings and necklaces in th
     if (s.equip[it.kind]) s.bag.push(it); else s.equip[it.kind] = it;
   }
 };
+MIGRATIONS[7] = s => { for (const p of s.pets) p.skillIds = rollPetSkills(); };
 MIGRATIONS[6] = s => { // v6 -> v7: pals are picked up like loot, several of a kind allowed; each gets its own uid and the active one is named by it
   s.nextUid = s.nextUid || 1;
   for (const p of (s.pets = s.pets || [])) p.uid = s.nextUid++;

@@ -56,5 +56,5 @@ test('an older save keeps its pals: each gets its own uid and the one along stay
   const got = await page.evaluate(() => { const s = (window as any).__game.s;
     return { v: s.v, keys: s.pets.map((p: any) => p.key), uids: s.pets.map((p: any) => typeof p.uid), distinct: new Set(s.pets.map((p: any) => p.uid)).size,
       active: s.pets.find((p: any) => p.uid === s.activePet)?.key, fresh: s.nextUid > Math.max(...s.pets.map((p: any) => p.uid)) }; });
-  expect(got).toEqual({ v: 7, keys: ['owl', 'bloom'], uids: ['number', 'number'], distinct: 2, active: 'bloom', fresh: true });
+  expect(got).toEqual({ v: 8, keys: ['owl', 'bloom'], uids: ['number', 'number'], distinct: 2, active: 'bloom', fresh: true });
 });

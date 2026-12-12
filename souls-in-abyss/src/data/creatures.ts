@@ -1,9 +1,9 @@
 import { pick } from '../core/rng';
 
 /**
- * Creature art (Codex handoff 2026-11-13, background removed, stored at 2x the battle strip).
+ * Field palette applied to preserved source sprites at the battle canvas density.
  * Every creature comes in several dyes; a monster or pal takes one at random.
- * Files: public/sprites/mon/<creature>/<dye>.png. Art faces left (toward the hero).
+ * Files: public/sprites/field/mon/<creature>/<dye>.png. Art faces left (toward the hero).
  */
 export const CREATURE_DYES: Record<string, string[]> = {
   'sprout': ["sage", "blue", "lavender", "terracotta", "earth", "gold"],
@@ -40,6 +40,8 @@ export const CREATURE_DYES: Record<string, string[]> = {
   'hand': ["sage", "blue", "lavender", "terracotta", "earth", "gold", "cream", "rose", "silver", "midnight"],
   'seat': ["sage", "blue", "lavender", "terracotta", "earth", "gold", "cream", "rose", "silver", "midnight"],
   'scales': ["sage", "blue", "lavender", "terracotta", "earth", "gold", "cream", "rose", "silver", "midnight"],
+  'star-bird': ["blue"],
+  'beiming': ["blue"],
   'star-whale': ["blue"],
   'gap': ["blue"],
   'bat': ["sage", "blue", "lavender", "terracotta", "earth", "gold", "cream", "rose", "silver", "midnight"],
@@ -49,8 +51,13 @@ export const CREATURE_DYES: Record<string, string[]> = {
   'fire-fox': ["terracotta", "gold", "cream", "silver", "midnight"],
 };
 
-/** The star-swarm creatures are made of light, and so is the gold spirit (光靈): the battle strip draws a soft pulsing glow behind them. */
-export const GLOW_ART = new Set(['star-whale', 'star-deer', 'star-fox']);
+/** Fixed forms also define the order of Kun's transformations. */
+export const STAR_FORMS = ['star-whale', 'star-bird', 'star-deer', 'star-fox'] as const;
+export const GLOW_ART = new Set<string>([...STAR_FORMS, 'beiming']);
+// The pose in the sprite determines ground contact, including for recruited pals.
+const suspended = new Set(['flower-spirit', 'flame-spirit', 'wisp', 'faceless',
+  'jelly', 'book', 'bell', 'bat', 'gap']);
+export const canHop = (art: string): boolean => !GLOW_ART.has(art) && !suspended.has(art);
 export const glows = (art: string, dye: string): boolean => GLOW_ART.has(art) || (art === 'flame-spirit' && dye === 'gold');
 
 /** The colour word a dye puts in front of a monster's name (user rule 2026-11-15: 藍花鹿, 綠色大蠍 …). */
@@ -63,5 +70,5 @@ export const DYE_WORD: Record<string, { zh: string; en: string }> = {
 /** Monsters without their own art yet show the flame spirit, the Abyss's stray soul. */
 export const SOUL_ART = 'flame-spirit';
 
-export const creatureUrl = (art: string, dye: string): string => `./sprites/mon/${art}/${dye}.png`;
+export const creatureUrl = (art: string, dye: string): string => `./sprites/field/mon/${art}/${dye}.png`;
 export const randomDye = (art: string): string => pick(CREATURE_DYES[art] || CREATURE_DYES[SOUL_ART]);

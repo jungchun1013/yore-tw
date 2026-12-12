@@ -1,3 +1,4 @@
+import { registerItems } from './item-icons';
 import { ICON_PX } from './icon-px';
 /**
  * B-style redraw, authored directly on a 16×16 grid.
@@ -13,7 +14,7 @@ export const PALETTE: Record<string, string> = {
 export const ICON_SIZE = 16;
 export interface Pixel { x: number; y: number; color: string }
 /** Small drawing surface: only flat, palette-indexed marks at native resolution. */
-class Grid {
+export class Grid {
   private cells = new Map<string, Pixel>();
   dot(x: number, y: number, c: string): this {
     if (!PALETTE[c]) throw new Error(`Unknown art colour: ${c}`);
@@ -40,6 +41,13 @@ class Grid {
       }); hits.sort((a, b) => a - b);
       for (let i = 0; i + 1 < hits.length; i += 2) this.rect(Math.ceil(hits[i]), y, Math.floor(hits[i + 1]) - Math.ceil(hits[i]) + 1, 1, c);
     } return this;
+  }
+  outline(): void {
+    for (const {x,y} of this.result()) {
+      for (const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        if (!this.cells.has(`${x+dx},${y+dy}`)) this.dot(x+dx,y+dy,'o');
+      }
+    }
   }
   result(): Pixel[] { return [...this.cells.values()]; }
 }
@@ -208,6 +216,7 @@ for (const [key, rows] of Object.entries(ICON_PX)) {
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') px.push({ x, y, color: PALETTE[ch] }); }));
   art[key] = px;
 }
+registerItems(draw);
 export const ICON_NAMES = Object.keys(art);
 export function pixels(name: string): Pixel[] { return art[name] || art.unknown; }
 export function pixelMarkup(name: string): string {

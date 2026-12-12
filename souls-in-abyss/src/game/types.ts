@@ -39,7 +39,7 @@ export interface Item {
 
 /** dye: the colour of the monster that joined you (data/creatures.ts). */
 /** one pal you picked up; `uid` tells apart two of the same kind */
-export interface PetState { uid: number; key: string; lvl: number; xp: number; bond: number; bondT: number; dye?: string }
+export interface PetState { uid: number; key: string; lvl: number; xp: number; bond: number; bondT: number; dye?: string; skillIds: string[]; disabledSkills?: string[] }
 
 export interface Counters {
   kills: number; deaths: number; rebirths: number; bestPlus: number;

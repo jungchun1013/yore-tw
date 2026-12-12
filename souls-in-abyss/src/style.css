@@ -505,9 +505,9 @@ button:not(.ico):not(.ttab):not(.cog):not(.rrow):not(.fig):not(.agearr):not(.nod
 
 /* pal list: the pal's own art, mirrored to face right as in battle */
 .dot.art { background: none !important; width: 44px; height: 44px; padding: 0; clip-path: none; }
-.dot.art img { max-width: 100%; max-height: 100%; transform: scaleX(-1); image-rendering: auto; }
+.dot.art img { max-width: 100%; max-height: 100%; transform: scaleX(-1); image-rendering: pixelated; }
 /* creation / rebirth: the race's character art, drawn as stored (pixel for pixel at 2x) */
-.fig .pict.art { width: auto; max-width: none; image-rendering: auto; }
+.fig .pict.art { width: auto; max-width: none; image-rendering: pixelated; }
 .fig .pict.art.flip { transform: scaleX(-1); }
 /* the narrowest phones (≤ 360px): tighter boxes and label columns so the sheet's two columns fit */
 @media (max-width: 360px) {
@@ -582,3 +582,13 @@ button:not(.ico):not(.ttab):not(.cog):not(.rrow):not(.fig):not(.agearr):not(.nod
 /* smith rows: the same row as the bag; the chance and the cost button sit together on the right; the price button is wider for 5-digit sums */
 .view.v-smith .item .acts button { width: 80px; }
 .view.v-smith .item .acts { display: inline-flex; align-items: center; gap: 10px; }
+
+/* A solid bar would wrongly suggest full health. */
+#m-hp.obscured { transition: none; background: repeating-linear-gradient(120deg,#363544 0 5px,#585868 5px 8px,#45485b 8px 14px); }
+.fight .side-mon .fname .fog { color: #897391; flex-shrink: 0; }
+.view.v-pets .pal-spells { margin: -8px 0 14px; padding: 0 14px 4px; background: #f5f2eb; }
+.pal-spell { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 9px 0; border-top: 1px solid #dedbd2; font-size: var(--fs-xs); line-height: 20px; }
+.pal-spell b { color: #625575; }
+.pal-spell button { flex: none; min-width: 54px; font-size: var(--fs-xs); padding: 6px; }
+.pal-spell button[aria-pressed=true] { background: #53695e; color: #fff; }
+.pal-spell button[aria-pressed=false] { background: #dfdcd5; color: #585868; }
