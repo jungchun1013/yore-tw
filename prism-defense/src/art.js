@@ -1,4 +1,5 @@
-import { TOWERS, CELL, COLS, ROWS, position, goalCourt } from './engine.mjs';
+import {drawOverlays} from './overlays.js';
+import { TOWERS, CELL, COLS, ROWS, position, goalCourt, towerForm } from './engine.mjs';
 import { VIEW, project, cellCenter, groundRadius } from './projection.mjs';
 import { GEM_MASKS, GEM_LIGHTS } from './boss-lighting.mjs';
 
@@ -210,6 +211,19 @@ function terrain(game) {
   polygon(c, [base[3], base[2], raised[2], raised[3]], '#898e8e');
   polygon(c, [base[1], base[2], raised[2], raised[1]], '#777f81');
   polygon(c, raised, '#c5c2ba'); c.strokeStyle = '#989e9b'; c.lineWidth = .7; c.stroke();
+  // Grade only the painted ground, once per map. Cool the sunlit greens,
+  // compress the lightest tiles and keep the warm road readable.
+  const pixels = c.getImageData(0,0,cv.width,cv.height);
+  const d=pixels.data;
+  for(let i=0;i<d.length;i+=4) {
+    if(!d[i+3]) continue;
+    const luma=.213*d[i]+.715*d[i+1]+.072*d[i+2];
+    const base=luma*.75;
+    d[i]=base+.74*(d[i]-luma)+2;
+    d[i+1]=base+.74*(d[i+1]-luma)+6;
+    d[i+2]=base+.74*(d[i+2]-luma)+12;
+  }
+  c.putImageData(pixels,0,0);
   terrainCache.set(key, cv);
   return cv;
 }
@@ -225,6 +239,20 @@ function nightTerrain(game) {
   return nightTerrainCache.get(original);
 }
 
+function drawPad(c,x,y,night) {
+  const diamond=(w,dy,color)=>polygon(c,[
+    {x:x-w,y:y+dy},{x,y:y+dy-w/2},{x:x+w,y:y+dy},{x,y:y+dy+w/2}
+  ],color);
+  diamond(12,2,'#484151');
+  diamond(12,1,'#9a7856');
+  diamond(12,0,night?'#dbaf70':'#f1cc88');
+  diamond(10,0,night?'#48465a':'#71615a');
+  diamond(8,0,night?'#575468':'#8e7867');
+  const gold=night?'#ffe9a8':'#fff0bd';
+  fill(c,x-3.5,y-.5,7,1.5,gold);
+  fill(c,x-1,y-2.5,2,5,gold);
+}
+
 export function drawScene(c, game, selected, hover, buildType, flashes, particles, time, lighting = {}) {
   const night = lighting.strength || 0;
   const shimmer = lighting.reducedEffects ? 1 : .96 + Math.sin(game.time * 1.6) * .04;
@@ -236,6 +264,11 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
   c.save();
   polygon(c, [project(0, 0), project(COLS * CELL, 0), project(COLS * CELL, ROWS * CELL), project(0, ROWS * CELL)]);
   c.clip();
+  for(const [x,y] of game.map.pads) {
+    if(!game.canBuild(x,y))continue;
+    const p=cellCenter(x,y);
+    drawPad(c,p.x,p.y,night>.5);
+  }
   const rangeT = selected || hover && game.canBuild(hover.x, hover.y) && { type: buildType, x: hover.x, y: hover.y, level: 1 };
   if (rangeT) {
     const s = game.stats(rangeT);
@@ -268,27 +301,27 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
       c.save(); c.globalAlpha = .5; object(c, 'towers', indexes[buildType], a.x, a.y, 35, night, towerDrop(buildType)); c.restore();
     } else if (a.t) {
       const t = a.t;
-      shadow(c, a.x, a.y, 35);
-      if (!night) gemLight(c, a.x, a.y, TOWERS[t.type].color);
-      object(c, 'towers', indexes[t.type], a.x, a.y, 35, night, towerDrop(t.type));
-      gemEmission(c, 'towers', indexes[t.type], t.type, a.x, a.y, 35, night, false, shimmer);
+      drawTower(c,t,a.x,a.y,night,shimmer);
       if (!lighting.reducedEffects) gemSpark(c, a.x, a.y, t, time);
       if (selected === t) polygon(c, [{ x: a.x - 3, y: a.y - 35 }, { x: a.x + 3, y: a.y - 35 }, { x: a.x, y: a.y - 31 }], '#72866a');
-      for (let i = 0; i < t.level; i++) fill(c, a.x - 5 + i * 3, a.y + 4, 2, 1, '#a28b5d');
+
     } else {
       const e = a.e, size = e.kind === 'boss' ? 39 : e.kind === 'swarm' ? 19 : 26;
+      a.size=size;
       shadow(c, a.x, a.y, size);
+      if(game.shielded(e)){
+        c.save();
+        c.strokeStyle='#ffe2a1'; c.lineWidth=1; c.setLineDash([4,2]);
+        c.beginPath();c.ellipse(a.x,a.y-14,21,22,0,0,Math.PI*2);c.stroke();c.restore();
+      }
       c.save(); c.translate(a.x, a.y + Math.round(Math.sin(time * 8 + e.id)));
       const breath = Math.sin(game.time * 4 + e.id) * (e.kind === 'boss' ? .025 : .045);
       c.scale(1 + breath, 1 - breath); object(c, 'enemies', indexes[e.kind], 0, 0, size, night);
-      gemEmission(c, 'enemies', indexes[e.kind], e.kind, 0, 0, size, night, true); c.restore();
-      if (e.slowUntil > game.time) {
-        fill(c, a.x - 6, a.y + 1, 2, 2, '#87bbbf'); fill(c, a.x + 4, a.y, 2, 2, '#87bbbf');
+      gemEmission(c, 'enemies', indexes[e.kind], e.kind, 0, 0, size, night, true);
+      if (!lighting.reducedEffects && game.time-e.hitAt < .105) {
+        hitFlash(c,e,size,1-(game.time-e.hitAt)/.105);
       }
-      if (e.hp < e.maxHp) {
-        fill(c, a.x - 8, a.y - size * .83, 16, 2, '#3a3d44');
-        fill(c, a.x - 8, a.y - size * .83, 16 * Math.max(0, e.hp / e.maxHp), 2, e.kind === 'boss' ? '#9690c5' : '#6b9f9d');
-      }
+      c.restore();
     }
   }
   for (const f of flashes) {
@@ -311,17 +344,22 @@ export function drawScene(c, game, selected, hover, buildType, flashes, particle
   c.globalAlpha = 1;
   for (const p of particles) {
     const q = project(p.x, p.y);
-    c.globalAlpha = Math.max(0, 1 - p.age / p.life) * (1 - night * .75); fill(c, q.x, q.y + p.z, p.size, p.size, p.color);
+    c.globalAlpha = Math.max(0, 1 - p.age / p.life);
+    if (p.shard) shard(c, q.x, q.y+p.z, p.size, p.color);
+    else fill(c, q.x, q.y + p.z, p.size, p.size, p.color);
   }
   c.globalAlpha = 1;
+  drawOverlays(c,game,actors,lighting);
 }
 
 function flashPath(c, f) {
   if (f.kind === 'shot' || f.kind === 'blast') {
     const a = project(f.x, f.y), b = project(f.tx, f.ty);
     const gem = GEM_LIGHTS[f.sourceType]?.[0];
-    const sx = gem ? a.x - 21.5 + gem[0] / 512 * 43 : a.x;
-    const sy = gem ? a.y - 38.7 + gem[1] / 512 * 43 : a.y - 6;
+    const source = gem && sprite('towers',indexes[f.sourceType]);
+    const origin = source && ready(source.im) && anchor(source,indexes[f.sourceType],a.x,a.y,35,towerDrop(f.sourceType));
+    const sx = origin ? origin.dx + gem[0] / 512 * 35 : a.x;
+    const sy = origin ? origin.dy + gem[1] / 512 * 35 : a.y - 6;
     c.beginPath(); c.moveTo(Math.round(sx), Math.round(sy)); c.lineTo(Math.round(b.x), Math.round(b.y - 6));
     if (f.kind !== 'blast') return;
     c.stroke();
@@ -330,7 +368,7 @@ function flashPath(c, f) {
 }
 
 function shadow(c, x, y, size) {
-  c.fillStyle = '#455b4530'; c.beginPath(); c.ellipse(x, y + 1, size * .25, size * .08, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#31253557'; c.beginPath(); c.ellipse(x + 1, y + 2, size * .34, size * .115, 0, 0, Math.PI * 2); c.fill();
 }
 function gemLight(c, x, y, color) {
   c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = color;
@@ -349,4 +387,69 @@ function gemSpark(c, x, y, t, time) {
   const dx = t.type === 'chain' ? 5 : 0, dy = t.type === 'frost' ? -24 : t.type === 'bloom' ? -22 : -30;
   c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = firing ? .95 : .65;
   fill(c, x + dx - 1, y + dy - 2, 2, 5, '#fff2cf'); fill(c, x + dx - 3, y + dy, 6, 1, '#fff2cf'); c.restore();
+}
+
+const hitMasks = new Map();
+function hitFlash(c,e,size,strength) {
+  const index=indexes[e.kind], source=sprite('enemies',index);
+  if(!ready(source.im)) return;
+  if(!hitMasks.has(index)) {
+    const cv=document.createElement('canvas');
+    cv.width=cv.height=source.cell;
+    const b=cv.getContext('2d'), n=source.cell;
+    b.drawImage(source.im,index%3*n,Math.floor(index/3)*n,n,n,0,0,n,n);
+    b.globalCompositeOperation='source-in';
+    b.fillStyle='#fff9ea'; b.fillRect(0,0,n,n);
+    hitMasks.set(index,cv);
+  }
+  const {dx,dy}=anchor(source,index,0,0,size);
+  c.globalAlpha=.75*strength;
+  c.drawImage(hitMasks.get(index),dx,dy,size,size);
+}
+
+function shard(c,x,y,r,color) {
+  x=Math.round(x); y=Math.round(y);
+  polygon(c,[{x,y:y-r},{x:x+r*.75,y},{x,y:y+r},{x:x-r*.75,y}],color);
+  polygon(c,[{x,y:y-r},{x,y:y+r*.4},{x:x-r*.75,y}],'#fff1ca');
+}
+
+const facets={pulse:'#5ccfcb',cannon:'#fd907a',frost:'#92d9ff',beam:'#ffbe56',chain:'#b8a2f8',bloom:'#bce792'};
+function drawTower(c,t,x,y,night,shimmer) {
+  const {type}=t, form=towerForm(t.level), index=indexes[type], drop=towerDrop(type);
+  const color=facets[type];
+  shadow(c,x,y,35);
+  if(!night) gemLight(c,x,y,color);
+  // The stone foot stays centred on the build tile at every tier.
+  if(form>=2) {
+    const width=form===3?15:13;
+    for(const [dy,paint] of [[3,'#453b48'],[1,'#c79d65'],[0,'#5b5053']]) {
+      polygon(c,[{x:x-width,y:y+dy},{x,y:y+dy-6},{x:x+width,y:y+dy},{x,y:y+dy+6}],paint);
+    }
+  }
+  object(c,'towers',index,x,y,35,night,drop);
+  const source=sprite('towers',index);
+  if(!ready(source.im)) return;
+  const {dx,dy}=anchor(source,index,x,y,35,drop);
+  const [gx,gy]=GEM_LIGHTS[type][0];
+  const cx=dx+gx*35/512, cy=dy+gy*35/512;
+  // Magnify the existing jewel cutout around its own anchor, including emission.
+  c.save();
+  if(form>1) {
+    const k=1+(form-1)*.15;
+    c.translate(cx,cy); c.scale(k,k); c.translate(-cx,-cy);
+    const mask=emission('towers',index,type);
+    if(mask) c.drawImage(mask,dx,dy,35,35);
+  }
+  gemEmission(c,'towers',index,type,x,y,35,.26+.74*night,false,shimmer);
+  c.restore();
+  if(form>=2) {
+    for(const side of [-1,1]) {
+      const px=x+side*11, py=y-6;
+      fill(c,px-2,py+2,5,3,'#534356');
+      fill(c,px-2,py+2,5,1,'#ddad6a');
+      halo(c,px,py,8,color,.55);
+      shard(c,px,py,form===3?4:3,color);
+      if(form===3) shard(c,px,py-8,2.5,color);
+    }
+  }
 }
