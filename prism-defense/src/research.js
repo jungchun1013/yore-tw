@@ -1,5 +1,5 @@
 import iconAtlas from './research-icon-bounds.json';
-export const RESEARCH_ART={dormant:'/art/research-tree-dormant-v5.png',awake:'/art/research-tree-v4.png',icons:iconAtlas.atlas};
+export const RESEARCH_ART={dormant:import.meta.env.BASE_URL+'art/research-tree-dormant-v5.png',awake:import.meta.env.BASE_URL+'art/research-tree-v4.png',icons:import.meta.env.BASE_URL+iconAtlas.atlas.slice(1)};
 // Keep decoded images alive and share in-flight work across restarts and modal opens.
 const researchImages=new Map(),researchLoads=new Map();
 export function preloadResearchArt(){
@@ -15,7 +15,7 @@ export function preloadResearchArt(){
 // Flat skill sprites and the painted tree are independent assets. Coordinates track branch tips.
 export const BRANCHES={power:{name:'火力',tone:'#d5a08e',points:[[28.5,75.7],[21.1,60.9],[24.7,46.2],[12.4,30],[24.7,15.7]]},control:{name:'控制',tone:'#a4c6c7',points:[[48.5,68.3],[42,54],[53.2,39],[44.3,25],[52.9,9.7]]},economy:{name:'經濟',tone:'#d4be8a',points:[[68.9,75.6],[77.9,60.3],[73.4,45.7],[85.4,30.9],[74.7,16]]}};
 const HEX='<svg class="skill-hex" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path class="skill-edge" transform="translate(0 3)" d="M14 1H18V2H20V3H22V4H24V5H26V6H28V7H30V25H28V26H26V27H24V28H22V29H20V30H18V31H14V30H12V29H10V28H8V27H6V26H4V25H2V7H4V6H6V5H8V4H10V3H12V2H14Z"/><path class="skill-face" d="M14 1H18V2H20V3H22V4H24V5H26V6H28V7H30V25H28V26H26V27H24V28H22V29H20V30H18V31H14V30H12V29H10V28H8V27H6V26H4V25H2V7H4V6H6V5H8V4H10V3H12V2H14Z"/></svg>';
-export function researchIcon(node){const viewBox=iconAtlas.icons[node.id].viewBox.join(' ');return `<svg class="skill-icon" viewBox="${viewBox}" data-icon="${node.id}" aria-hidden="true"><image href="${iconAtlas.atlas}" width="${iconAtlas.width}" height="${iconAtlas.height}"/></svg>`;}
+export function researchIcon(node){const viewBox=iconAtlas.icons[node.id].viewBox.join(' ');return `<svg class="skill-icon" viewBox="${viewBox}" data-icon="${node.id}" aria-hidden="true"><image href="${RESEARCH_ART.icons}" width="${iconAtlas.width}" height="${iconAtlas.height}"/></svg>`;}
 
 
 export function researchTree(nodes,learned,selected,cores,locked){
