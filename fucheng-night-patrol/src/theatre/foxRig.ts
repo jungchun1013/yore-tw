@@ -203,6 +203,9 @@ export function foxDoll(c:C,im:HTMLImageElement,skin:HTMLImageElement,tail:HTMLI
   const gaze=98*yaw
   const dish=heldDish(p,'fox',H,499+yaw*headDepth.mouth,716)
   const tilt=.019*Math.sin(t*2)+.032*step+.073*wave+.022*bite-.05*hurt+.068*release
+  // Let the free tips follow the head with a small lag. All three roots stay pinned.
+  const follow=.022*step+.017*(trail-gather)-.24*tilt
+  const bangSwing=.041*Math.sin(2.65*t-1.12)+follow
   const shut=p.eyes==='closed'||((!p.eyes||p.eyes==='auto')&&((t%4.2>4.05&&!focus)||jump>.45||bite>.3))
   const lean=.013*Math.sin(t*1.83)+.029*step+.063*hurt+.062*gather-.129*release+.042*lift*Math.sin(t*6)
   const hop=jump*(a==='level'?165:212)+lift*(67+9*breath)+Math.abs(step)*24
@@ -271,9 +274,9 @@ export function foxDoll(c:C,im:HTMLImageElement,skin:HTMLImageElement,tail:HTMLI
         if(/^(tassel|bead|cord)/.test(name))pivot(805,474,.083*Math.sin(3.8*t)-tilt-.16*step-.15*jump-.21*trail)
         if(/^pupil/.test(name))c.translate(gaze+3*Math.sin(t*1.6)+step*2,0)
         if(/^brow/.test(name))pivot(px,py,-side*(hurt*.2+.32*focus),-side*6*focus,-5*wave+9*hurt-3*jump+19*focus)
-        if(/^fringe/.test(name))pivot(px,py,.009*Math.sin(t*3+side)-tilt*.09)
+        if(/^fringe/.test(name))pivot(px,py,.028*Math.sin(2.65*t-.78+side*.32)+.72*follow)
         if(/^ribbon/.test(name))pivot(px,py,.037*step+side*.042*jump)
-        if(name==='bang')pivot(px,py,.009*Math.sin(t*2.5)-.10*tilt)
+        if(name==='bang')pivot(px,py,bangSwing)
         if(name.startsWith('lock'))pivot(px,py,.037*Math.sin(3*t+side)-.32*tilt+.03*step)
         if(/^(ribbon|loop|knot)/.test(name))pivot(px,py,.016*step+.012*breath)
       }

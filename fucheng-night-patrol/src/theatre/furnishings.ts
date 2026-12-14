@@ -1,21 +1,24 @@
+import {fenceArt} from './fences'
 import {waresArt} from './wares'
 import {previewRecord,chime} from './score'
 import type {District} from './maps'
 import {diningSets,benchXs,widths,gates,origin,tilePitch} from './maps'
 import {placementLines} from './placementLines'
-import {catalogue,groundCover,aquatic,furnishingArt} from './workshop'
+import {catalogue,lines,trialStock,groundCover,aquatic,furnishingArt} from './workshop'
 import {art} from './scenery'
 const streetArt=(key:string)=>import.meta.env.BASE_URL+'art/patrol/street/'+key+(key.startsWith('ico')?'.webp':'.png')
 const kinds=catalogue.map(p=>p[0])
 const names=catalogue.map(p=>p[1])
 const sizes=catalogue.map(p=>p[4])
 const spans=catalogue.map(p=>p[3])
+const trayOrder=[...lines[0].items,...kinds.map((_,i)=>i).filter(i=>!lines[0].items.includes(i))]
+const isFence=(i:number)=>kinds[i]==='fencePiece'||kinds[i]==='pickets'
 export function strip(){
   const actions=[['showCast','miko','角色'],['streetBook','icoCodex','夜巡冊'],['arrange','icoArrange','家具'],['preferences','icoSettings','設定']]
   return `<button id="patrol" aria-label="開始夜巡"><img draggable="false" alt="" src="${streetArt('icoRounds')}"><span>夜巡</span></button>
     <div class="street-strip">`+actions.map(([id,key,text])=>
     '<button id="'+id+'" aria-label="'+text+'"><img draggable="false" alt="" src="'+(key==='miko'?art(key):streetArt(key))+'"><span>'+text+'</span></button>'
-  ).join('')+'</div><div id="furniture"><button class="trayArrow" id="trayBack" aria-label="上一排家具"><svg viewBox="0 0 20 20"><path d="m13 4-6 6 6 6"/></svg></button><div id="pieces">'+kinds.map((_,i)=>'<button data-place="'+i+'" aria-label="'+names[i]+'" title="'+names[i]+'"><img draggable="false" alt="" src="'+furnishingArt(i)+'"></button>').join('')+
+  ).join('')+'</div><div id="furniture"><button class="trayArrow" id="trayBack" aria-label="上一排家具"><svg viewBox="0 0 20 20"><path d="m13 4-6 6 6 6"/></svg></button><div id="pieces">'+trayOrder.map(i=>'<button data-place="'+i+'" aria-label="'+names[i]+'" title="'+names[i]+'"><img draggable="false" alt="" src="'+furnishingArt(i)+'"></button>').join('')+
     `</div><button class="trayArrow" id="trayNext" aria-label="下一排家具"><svg viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></button><button id="done">完成</button></div>
     <div id="pieceActions" role="group" aria-label="家具操作" hidden>
       <button id="flip" aria-label="翻面" title="翻面">
@@ -50,11 +53,12 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     }
   }catch{/* local only */}
   const used=()=>kinds.map((_,i)=>[...saved.landmarks,...saved.market].filter(o=>o.kind===i).length)
-  let owned=used().map(n=>Math.max(1,n))
+  let owned=used().map(n=>Math.max(trialStock,n))
   function inventory(stock:number[]){
     owned=stock
     const placed=used()
-    app.querySelectorAll<HTMLButtonElement>('[data-place]').forEach((el,i)=>{
+    app.querySelectorAll<HTMLButtonElement>('[data-place]').forEach(el=>{
+      const i=Number(el.dataset.place)
       const count=owned[i]-placed[i]
       el.dataset.count=String(count)
       el.hidden=!owned[i]||view().scene!=='market'&&aquatic(i)
@@ -112,6 +116,21 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     return Math.abs((col+.5)*m.pitch-gates[m.scene])<halfWidth+m.pitch/2
   }
   const anchors=new Map<Piece,Cell>()
+  // Derive joins from the displayed cells after layout. A held section temporarily
+  // leaves its row, and only a valid preview can connect to the remaining rails.
+  const rails=new Map<string,{img:HTMLImageElement,cell:Cell,flip:boolean}>()
+  const isRail=(i:number)=>kinds[i]==='fencePiece'
+  function updateRails(preview?:Cell){
+    const pending=preview&&tileKey(preview.col,preview.row)
+    function apply(img:HTMLImageElement,{col,row}:Cell,flip:boolean){
+      const joins=(key:string)=>rails.has(key)||key===pending
+      const left=joins(tileKey(col-1,row)),right=joins(tileKey(col+1,row))
+      const src=fenceArt('fencePiece',{left,right,flip,col})!
+      if(img.src!==src)img.src=src
+    }
+    for(const {img,cell,flip} of rails.values())apply(img,cell,flip)
+    if(preview)apply(ghost,preview,!!selected?.flip)
+  }
   function preferred(o:Piece,m:Layout):Cell{
     const span=spans[o.kind]
     const col=Math.max(0,Math.min(m.cols-span,Math.round((o.x+origin[m.scene])/m.pitch-span/2)))
@@ -149,7 +168,7 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     }
   }
   function position(v:View,m:Layout,cell:Cell,i:number){
-    return {left:((cell.col+spans[i]/2)*m.pitch-v.left)*v.scale+'px',
+    return {width:isFence(i)?m.size+'px':'',left:((cell.col+spans[i]/2)*m.pitch-v.left)*v.scale+'px',
       top:m.top+(cell.row+(groundCover(i)?1:.76))*m.size+'px'}
   }
   function traceGrid(m:Layout,preview?:Cell,span=0){
@@ -163,6 +182,10 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     if(highlight.parentNode){
       highlight.remove()
       if(retrace)traceGrid(metrics(view()))
+    }
+    if(retrace&&active&&isRail(kind())){
+      updateRails()
+      ghost.src=fenceArt('fencePiece',{flip:selected?.flip})!
     }
     active=undefined
     ghost.hidden=true
@@ -200,7 +223,7 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     if(moving){
       ghost.src=furnishingArt(kind())
       ghost.style.height=sizes[kind()]*v.scale+'px'
-      ghost.style.transform='translate(-50%,-100%) scaleX('+(selected?.flip?-1:1)+')'
+      ghost.style.transform='translate(-50%,-100%) scaleX('+(selected?.flip&&!isRail(kind())?-1:1)+')'
     }
   }
   function mark(cell:Cell,span:number,valid:boolean){
@@ -234,6 +257,10 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
       if(!cells.get(tileKey(col+j,row))?.classList.contains('available'))valid=false
     }
     active={col,row,valid}
+    if(isRail(kind())){
+      updateRails(valid?active:undefined)
+      if(!valid)ghost.src=fenceArt('fencePiece',{flip:selected?.flip})!
+    }else if(kinds[kind()]==='pickets')ghost.src=fenceArt('pickets',{col})!
     mark(active,span,valid)
     Object.assign(ghost.style,position(v,m,active,kind()))
     ghost.hidden=false
@@ -272,10 +299,19 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
       layer.innerHTML=items.map((o,i)=>'<button data-piece="'+i+'" aria-label="'+names[o.kind]+'"><img draggable="false" alt="" src="'+furnishingArt(o.kind)+'"></button>').join('')
       last=v.scene
     }
+    rails.clear()
     items.forEach((o,i)=>{
       const el=layer.children[i] as HTMLButtonElement
       el.dataset.kind=String(o.kind)
       const flat=groundCover(o.kind)
+      el.classList.toggle('fence',isFence(o.kind))
+      if(isFence(o.kind)){
+        const cell=anchors.get(o)!
+        const img=el.querySelector('img')!
+        if(isRail(o.kind)&&!(moving&&selected===o)){
+          rails.set(tileKey(cell.col,cell.row),{img,cell,flip:o.flip})
+        }else img.src=fenceArt(kinds[o.kind],{col:cell.col,flip:o.flip})!
+      }
       el.classList.toggle('ground',flat)
       el.classList.toggle('float',aquatic(o.kind))
       el.classList.toggle('light',o.kind===5||kinds[o.kind]==='lotus')
@@ -285,11 +321,11 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
       el.disabled=!open
       el.setAttribute('aria-pressed',String(selected===o))
       el.classList.toggle('lifting',moving&&selected===o)
-      Object.assign(el.style,{height:(flat?land.size:Math.round(sizes[o.kind]*v.scale))+'px',...position(v,aquatic(o.kind)?water:land,anchors.get(o)!,o.kind),transform:'translate(-50%,-100%) scaleX('+(o.flip?-1:1)+')',zIndex:String(flat?-1:Math.round(100*o.d))})
+      Object.assign(el.style,{height:(flat?land.size:Math.round(sizes[o.kind]*v.scale))+'px',...position(v,aquatic(o.kind)?water:land,anchors.get(o)!,o.kind),transform:'translate(-50%,-100%) scaleX('+(o.flip&&!isRail(o.kind)?-1:1)+')',zIndex:String(flat?-1:Math.round(100*o.d))})
     })
-    app.querySelectorAll('[data-place]').forEach((el,i)=>{
-      el.setAttribute('aria-pressed',String(i===held))
-
+    updateRails()
+    app.querySelectorAll<HTMLButtonElement>('[data-place]').forEach(el=>{
+      el.setAttribute('aria-pressed',String(Number(el.dataset.place)===held))
     })
     inventory(owned)
     if(open)syncTray()
@@ -330,7 +366,8 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
       syncTray();render()
     }
   }
-  app.querySelectorAll<HTMLButtonElement>('[data-place]').forEach((el,i)=>el.onclick=()=>{
+  app.querySelectorAll<HTMLButtonElement>('[data-place]').forEach(el=>el.onclick=()=>{
+    const i=Number(el.dataset.place)
     unselect();selected=undefined;held=i===held?-1:i;moving=held!==-1;render()
   })
   $('#flip').onclick=()=>{if(selected){selected.flip=!selected.flip;moving=false;save()}}
@@ -391,7 +428,7 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
   function interact(x:number,y:number){
     for(const el of Array.from(layer.querySelectorAll('button')).reverse()){
       const kind=Number(el.dataset.kind)
-      if(kind<9||groundCover(kind))continue
+      if(kind<9||!waresArt[kind-8])continue
       const b=el.getBoundingClientRect()
       if(x<b.left||x>b.right||y<b.top||y>b.bottom)continue
       const frames=waresArt[kind-8],name=kinds[kind]

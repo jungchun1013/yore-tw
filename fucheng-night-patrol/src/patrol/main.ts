@@ -1,3 +1,4 @@
+import {firstWalk} from './firstWalk'
 import {prints,portraits} from './festivalArt'
 import {practice,readPractice,fees,favors,weaponIds,isWeapon,mate,supply} from './rules'
 import {confidences} from './conversations'
@@ -11,7 +12,7 @@ import {album,places,sections,turn,inscribe} from './album'
 import {talk} from './conversations'
 import {advance,errands,token,type Journal} from './errands'
 import {waresArt} from '../theatre/wares'
-import {lines,groundCover,aquatic,readStock,buy,catalogue,furnishingArt} from '../theatre/workshop'
+import {lines,groundCover,aquatic,trialStock,readStock,buy,catalogue,furnishingArt} from '../theatre/workshop'
 import { newDishes } from './dishes'
 import { orderMeal, type Order, meals, fortunes, nextFortune } from './market'
 import { readRanks, gain, traits, keys as traitKeys, bonus, total, type Ranks } from './affinity'
@@ -25,8 +26,11 @@ import { locations,chapters,hints,heroes,heroNames,names,evolutions,evoEffects,b
 
 const saveKey='fucheng.night.chapter1.v1'
 const stages=['hayashi','ports','anping']
-const data={journal:{} as Journal,practice:[] as number[],favor:-1,seen:[] as string[],stock:[] as number[],chat:{} as Partial<Record<Resident,number>>,affinity:{} as Partial<Record<Doll,Ranks>>,orders:[] as Order[],order:-1,readyAt:0,meal:-1,treated:false,fortune:-1,taught:false,hero:0,coins:0,cleared:[] as string[],pages:[] as string[],sound:true,print:false,best:[0,0,0]}
-try{Object.assign(data,JSON.parse(localStorage.getItem(saveKey)||'{}'))}catch{/* session only */}
+const data={walking:true,journal:{} as Journal,practice:[] as number[],favor:-1,seen:[] as string[],stock:[] as number[],chat:{} as Partial<Record<Resident,number>>,affinity:{} as Partial<Record<Doll,Ranks>>,orders:[] as Order[],order:-1,readyAt:0,meal:-1,treated:false,fortune:-1,taught:false,hero:0,coins:0,cleared:[] as string[],pages:[] as string[],sound:true,print:false,best:[0,0,0]}
+try{
+  const saved=localStorage.getItem(saveKey)
+  if(saved)Object.assign(data,{walking:false},JSON.parse(saved))
+}catch{/* session only */}
 data.practice=readPractice(data.practice)
 if(!Number.isInteger(data.favor)||!favors[data.favor])data.favor=-1
 // Migrate a paid meal from the single-table save format.
@@ -64,9 +68,10 @@ const keyCodes=['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','
 const voice=(on:boolean)=>{setSound(on);scoreSound(on)}
 const money=(amount:number)=>'<span class="money">'+icon(13)+'香油錢　'+amount+' 枚</span>'
 type Page='training'|'trader'|'vendor'|'recipes'|'guide'|'settings'|'roles'|'route'|'intro'|'run'|'pause'|'cards'|'leave'|'result'|'book'|'pond'
-export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(market:boolean,hero?:'miko'|'fox')=>void,showOrder:()=>void,yard:{used:()=>number[],inventory:(stock:number[])=>void},streetScale:()=>number){
+export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(market:boolean,hero?:'miko'|'fox')=>void,showOrder:()=>void,yard:{used:()=>number[],inventory:(stock:number[])=>void},streetScale:()=>number,look:(x:number,table:boolean)=>void){
   setSound(data.sound)
   openScore(data.sound)
+  const walk=firstWalk(document.getElementById('app')!,data,save,look)
   const log=album(icon,data.seen,data.journal)
   const streetBook=document.getElementById('streetBook')!
   function updateReports(){
@@ -87,7 +92,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   }
   const used=yard.used()
   readStock(data,used)
-  data.stock.forEach((n,i)=>{if(n>1||used[i])register('wood'+i)})
+  data.stock.forEach((n,i)=>{if(n>trialStock||used[i])register('wood'+i)})
   meals.forEach((meal,i)=>{if(ids.some(id=>affinity[id][meal.trait]))register('meal'+i)})
   if(data.print)register('story1')
   if(data.fortune>=0)register('yue-lao')
@@ -119,6 +124,8 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   let board:HTMLCanvasElement,modal:HTMLElement,stick:HTMLElement
   const keys=new Set<string>()
   let pointer=-1,ox=0,oy=0,vx=0,vy=0
+  let coaching=false
+  const shownTips=new Set<string>()
   let oldHud='',guideStep=0,fromStreet=false
   const $=<T extends HTMLElement=HTMLElement>(s:string)=>dialog.querySelector<T>(s)!
   function reset(){
@@ -191,7 +198,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     sheet('vendor','<section class="carpenter"><div class="line">'+button('close','← 府城大街','bare')+
       '<h3>魯班公木作</h3><span class="money" aria-label="香油錢">'+icon(13)+data.coins+' 枚</span>'+'</div>'+
       '<div class="showroom"><div class="master">'+img('luban')+button('chat','聊聊','bare')+
-      '</div><div class="samplePlinth">'+(wood>=16&&!groundCover(wood)?button('tryWood','<img src="'+furnishingArt(wood,displayStep)+'" alt="試用'+item[1]+'">','bare'):'<img src="'+furnishingArt(wood)+'" alt="'+item[1]+'">')+'</div></div>'+
+      '</div><div class="samplePlinth">'+(wood>=16&&waresArt[wood-8]?button('tryWood','<img src="'+furnishingArt(wood,displayStep)+'" alt="試用'+item[1]+'">','bare'):'<img src="'+furnishingArt(wood)+'" alt="'+item[1]+'">')+'</div></div>'+
       '<div class="shelfTabs">'+lines.map((l,i)=>button('aisle'+i,l.name,l===line?'picked':'')).join('')+'</div>'+
       '<div class="wares" style="--pieces:'+line.items.length+'">'+shelf+'</div>'+
       '<div class="till"><div><b>'+subtitle+'</b><p class="stock" role="status">'+(note?note+'　':'')+'可用 '+(data.stock[wood]-used[wood])+' 件</p></div>'+
@@ -236,7 +243,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     const accept=!current?primary('takeJob','接下委託'):current==='ready'?primary('claimGift','領取謝禮'):''
     vendor(id,'<div class="gift"><img src="'+job.art+'" alt=""><b>'+job.name+'</b></div>'+
       '<p class="speech">'+message+'</p><b class="objective" role="status">'+goal+'</b>'+
-      '<div class="responses">'+accept+button('chat','聊聊','bare')+button('close','下次見','bare')+'</div>',true)
+      '<div class="responses">'+accept+(id==='zaojun'&&current==='taken'?primary('counter','去點餐'):'')+button('chat','聊聊','bare')+button('close','下次見','bare')+'</div>',true)
   }
   function vendor(id:Resident,content:string,chatting=false){
     speaker=id
@@ -250,7 +257,10 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     const full=data.orders.length>=diningSets.length
     const choices=meals.map(({art,name,trait},i)=>button('meal'+i,img(art)+'<b>'+name+'</b><small>'+traits[trait][0]+bonus(trait,1)+'</small>',dish===i?'picked':'')).join('')
     const pending=data.orders.map(o=>img(meals[o.dish].art)).join('')
-    vendor('zaojun','<div class="dishes">'+choices+'</div><div class="line bill"><div>'+pending+'</div>'+
+    const task=data.journal.zaojun
+    const invitation=!data.walking||task==='done'?'':task==='taken'?'<small class="walkJob">試味匙　吃完一道菜，再回來領謝禮。</small>':
+      button('errand',task==='ready'?'回報試味匙・領謝禮':'先接委託・試味匙','walkJob bare')
+    vendor('zaojun',invitation+'<div class="dishes">'+choices+'</div><div class="line bill"><div>'+pending+'</div>'+
       button('order',full?'餐桌已滿':cost?'點餐　3 枚':'點餐　免費','primary',full||data.coins<cost)+'</div>')
     dialog.querySelectorAll('.dishes button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===dish)))
   }
@@ -277,13 +287,14 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       '<div class="listens" role="group" aria-label="配樂試聽">'+listen('street','巷口微風')+listen('patrol','過街鼓')+'</div>'+
       '<div class="listens">'+button('light','街景　'+lightName(),'bare')+button('streetGuide','遊戲說明','bare')+'</div>'+
       '<div class="listens">'+button('motion',shortMotion.matches?'角色動作　減少':'角色動作　開','bare')+button('poses','角色動作集','bare')+'</div>'+
+      button('walk',data.walking?'關閉街景帶路':'開啟街景帶路','bare')+
       button('teach',data.taught?'下次進關顯示教學':'下次進關顯示教學　✓','bare',!data.taught)+primary('close','返回')+'</div>')
   }
   function streetGuide(){
     audition()
     sheet('settings','<section class="paper"><h3>遊戲說明</h3>'+
       '<dl class="streetGuide">'+
-      '<dt>逛街</dt><dd>左右滑動看街景，點路牌換街。點選紙偶再點地面，紙偶會走過去。也可以按住紙偶拖曳。放著一會兒，紙偶會找朋友玩、坐椅子。白天找燕仔，夜裡找引路燈籠。</dd>'+
+      '<dt>逛街</dt><dd>左右滑動看街景，或點右下角「地圖」拖動繪卷。點孔廟前的路牌去美食街。點選紙偶再點地面，紙偶會走過去。也可以按住紙偶拖曳。放著一會兒，紙偶會找朋友玩、坐椅子。白天找燕仔，夜裡找引路燈籠。</dd>'+
       '<dt>布置街道</dt><dd>找魯班公買家具。打開「家具」，先選物件再點格子。淺綠可放，淺紅要換位置。兩條街的格子一樣大，長椅都占三格。「鋪地」可墊在家具下方。</dd>'+
       '<dt>街坊委託</dt><dd>找街坊聊聊，選「街坊委託」接下請託。打開夜巡冊的「委託」查進度。完成後找原本的街坊回報，領一件紀念物和六枚香油錢。</dd>'+
       '<dt>到美食街吃飯</dt><dd>向灶君點餐，等黃條跑完、料理上桌，再把紙偶拖到餐桌旁的凳子上。附近的朋友會自備點心作伴。好感度達 3 可選取紙偶找街坊聽私房話，達 8 可點紙偶看歡跳招手。</dd>'+
@@ -397,6 +408,8 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       data.meal=-1
       save()
     }
+    if(data.walking)walk.enable(false)
+    coaching=false;shownTips.clear()
     remembered=0;stored=false;oldHud='';shownLevel=1;levelTime=0
     sheet('run','<div id="play"><div class="hud"><div id="tray"></div><div class="readout"><div class="xp-track" role="progressbar" aria-label="經驗"><span id="xp"></span></div><div class="time"><b id="clock"></b></div><div id="broadcast" role="timer" hidden></div></div>'+button('pause','Ⅱ','pause')+'</div>'+
       '<div id="arena"><canvas tabindex="0" aria-label="夜巡戰場"></canvas><button class="earthGod" data-cmd="trade" aria-label="土地公商店"></button><div id="call" role="status"></div><strong id="leader" hidden></strong><div id="stick" hidden><i></i></div></div></div><div id="overlay" hidden></div>')
@@ -450,6 +463,23 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     board.focus({preventScroll:true})
     frame=requestAnimationFrame(loop)
   }
+  // Only interrupt the quiet moments. Combat warnings and bonuses take priority.
+  function coach(r:Patrol){
+    if(r.moving)shownTips.add('walk')
+    if(r.messageTime>0||r.decision||r.end)return
+    const once=(key:string,text:string,seconds=3)=>{
+      if(shownTips.has(key))return false
+      shownTips.add(key)
+      r.say(text,seconds)
+      return true
+    }
+    if(r.hurtAt>=0&&once('life','腳下紅條是生命，離開怪群再撿種子。'))return
+    if(r.t<5&&once('walk',touch?'按住空地滑動，放開就停。':'點空地或按方向鍵移動。',2.5))return
+    if(r.level===1&&r.drops.some(d=>d.item===-1)&&once('seed','靠近愛心種子，集滿上方經驗條。',3.5))return
+    if(r.t>=broadcastAt-10&&r.t<broadcastAt-4&&once('radio','深夜廣播快到了，聽一則街談。'))return
+    if(r.t>30&&r.coins+data.coins>=prices.reroll)
+      once('shop','點土地公買重抽，或存 '+prices.revive+' 枚買復活。',4)
+  }
   function loop(now:number){
     const r=run!
     if(page!=='run'||!dialog.open)return
@@ -460,6 +490,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     const x=vx+down('D','Right')-down('A','Left'),y=vy+down('S','Down')-down('W','Up')
     while(lag>=1/fps&&!r.decision&&!r.end){
       r.step(x,y);lag-=1/fps
+      if(coaching)coach(r)
       if(r.collectedSeeds.length&&data.journal.mazu==='taken')progress('seeds')
       for(const e of new Set(r.events))if(e!=='level')sfx(e)
     }
@@ -495,26 +526,28 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   }
   const touch=matchMedia('(pointer:coarse)').matches
   const tips=[
-    ['canvas','移動',touch?'在場上按住滑動，放開就停。角色會自動攻擊。':'點地面走到指定位置，也可以用方向鍵或 WASD。角色會自動攻擊。'],
+    ['canvas','移動',touch?'在場上按住滑動，放開就停。紙偶會自動攻擊，撐過 15 分鐘就過關。':'點地面走到指定位置，也可以用方向鍵或 WASD。紙偶會自動攻擊，撐過 15 分鐘就過關。'],
     ['canvas','生命','腳下的紅條代表生命。碰到紙妖會扣血。'],
     ['.xp-track','經驗','靠近<span class="seed-sample"></span>拾取倒地鈴種子。經驗條滿時升級，從三張牌選一張。'],
     ['.time','時間','存活滿 15 分鐘就能通關。'],
     ['#broadcast','深夜廣播','開局 '+time(broadcastAt)+' 後播出一次。選一則街談，同時獲得綠色的庇佑和紅色的咒詛。略過可多重抽一次，拾取範圍會暫時縮小。'],
-    ['#tray .weapon','武器','淡紅卡會自動攻擊，最多裝三種。右下角是武器等級。'],
-    ['#tray .passive','信物','淡藍卡提供加成，最多三件。按卡片下方的配對收集，可讓六級武器進化。'],
-    ['.earthGod','土地公','點土地公可以買重抽和復活，只在這一局有效。'],
+    ['#tray .weapon','武器','武器會自動攻擊，最多裝三種。右下角是武器等級。'],
+    ['#tray .passive','信物','信物提供加成，最多三件。照卡片下方配對，武器達六級後，07:00 起開供盒進化。'],
+    ['.earthGod','土地公','重抽一次 '+prices.reroll+' 枚，復活 '+prices.revive+' 枚。復活回半血，每局限買一次。'],
     ['.pause','暫停','查看驅散數量、香油錢與合成表，也能重看教學。']
   ]
-  function finishGuide(){data.taught=true;save();resume()}
+  function finishGuide(practice=false){coaching=practice;data.taught=true;save();resume()}
   function guide(index:number){
     if(index>=tips.length){finishGuide();return}
     guideStep=index
     const [,name,description]=tips[index]
-    overlay('guide','<div class="spot"></div><section class="tip" role="status"><div class="line"><b>'+name+'</b><small>'+(index+1)+' / '+tips.length+'</small></div><p>'+description+'</p>'+
-      '<div class="actions">'+button('skip','跳過','bare')+(index?button('prevTip','上一步','bare'):'')+primary('nextTip',index===tips.length-1?'開始':'下一步')+'</div></section>')
+    const quick=index===0&&!data.taught
+    overlay('guide','<div class="spot"></div><section class="tip" role="status"><div class="line"><b>'+name+'</b><small>'+(quick?'初次夜巡':(index+1)+' / '+tips.length)+'</small></div><p>'+description+'</p>'+
+      '<div class="actions">'+button('skip','跳過','bare')+(index?button('prevTip','上一步','bare'):'')+
+      (quick?button('nextTip','看詳解','bare')+primary('learn','邊玩邊學'):primary('nextTip',index===tips.length-1?'開始':'下一步'))+'</div></section>')
     draw!.render(run!)
     positionTip()
-    $('[data-cmd=nextTip]').focus({preventScroll:true})
+    $(quick?'[data-cmd=learn]':'[data-cmd=nextTip]').focus({preventScroll:true})
   }
   function positionTip(){
     const target=$(tips[guideStep][0])
@@ -523,7 +556,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     if(tips[guideStep][0]==='canvas'){
       const p=draw!.player(run!.pos)
       if(guideStep===0){
-        x=a.x+p.x;y=a.y+p.y-28;w=h=100
+        x=a.x+p.x;h=Math.max(100,streetScale()*145);w=h;y=a.y+p.y-h/2+12
       }else{
         const bar=draw!.healthBar(run!.pos)
         x=a.x+bar.x;y=a.y+bar.y;w=bar.width+14;h=bar.height+12
@@ -538,6 +571,10 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   function cards(){
     if(leveling()){resume();return}
     const r=run!,d=r.deck,rumor=r.decision==='rumor',evolve=r.decision==='evolve',normal=r.decision==='level'
+    const lesson=!coaching?'':normal&&r.level===2?'武器自動出招，信物加強能力。各可帶三種。':
+      normal&&r.level===3?names[r.hero]+'配'+names[mate(r.hero)]+'，武器六級後可開供盒進化。':
+      rumor?'綠字是好處，紅字是代價。略過也有代價。':
+      r.decision==='box'&&!r.savedBox&&r.t<780?'留一盒，等武器和信物配好再進化。':''
     const choices=d.choices.map((id,i)=>{
       const level=r.levels[id]||0,category=rumor||supply(id)?'bonus':isWeapon(id)?'weapon':'passive'
       const head=rumor?'街談':evolve?'進化':supply(id)?'補給':isWeapon(id)?'武器':'信物・加成'
@@ -550,6 +587,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     }).join('')
     overlay('cards','<div class="draft">'+title(locations[stage]+'　／　'+time(r.t)+'　・　Lv.'+r.level,rumor?'深夜廣播':evolve?'供盒進化':normal?'選擇一項能力':'打開供盒')+
       (rumor?'<p class="radioSubtitle">選擇庇佑與咒詛</p>':'')+
+      (lesson?'<p class="lesson">'+lesson+'</p>':'')+
       '<div class="hand">'+choices+'</div>'+actions((normal?button('recipes','合成表'):'')+(normal?button('reroll','重抽　× '+d.rerolls,'',d.rerolls===0||d.choices.every(supply)):r.decision==='box'&&!r.savedBox&&r.t<780?button('hold','留待進化')+'<small>滿六級並持有配對信物，07:00 後自動開盒</small>':''))+'</div>')
   }
   let recipeOrigin:Page='book'
@@ -609,6 +647,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     if(page==='settings')audition()
     freeze();scoreScene('street',page==='result');dialog.close();dialog.innerHTML='';run=undefined;draw=undefined;trigger.focus()
     if(ordered){ordered=false;showOrder()}
+    walk.refresh()
   }
   function escape(){
     if(page==='run')pause()
@@ -636,7 +675,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     if(!cmd)return
     const n=Number(cmd.match(/\d+$/)?.[0]??-1)
     if(cmd!=='tryWood')displayStep=0
-    if(cmd==='tryWood'&&page==='vendor'&&speaker==='luban'&&wood>=16&&!groundCover(wood)){
+    if(cmd==='tryWood'&&page==='vendor'&&speaker==='luban'&&wood>=16&&waresArt[wood-8]){
       displayStep=(displayStep+1)%waresArt[wood-8].length
       $('.samplePlinth img').setAttribute('src',furnishingArt(wood,displayStep))
     }
@@ -698,6 +737,8 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     else if(cmd==='streetGuide')streetGuide()
     else if(cmd==='backSettings')settings()
     else if(cmd==='light'){nextLight();settings()}
+    else if(cmd==='walk'){walk.enable(!data.walking);close()}
+    else if(cmd==='learn')finishGuide(true)
     else if(cmd==='teach'){data.taught=false;save();settings()}
     else if(cmd==='guide')guide(0)
     else if(cmd==='nextTip')guide(guideStep+1)
@@ -759,6 +800,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     register('meal'+data.orders[index].dish)
     const raised=gain(affinity[id],trait)
     data.orders.splice(index,1)
+    walk.refresh()
     save()
     return raised?dolls[id]+' ♥ ＋1\n'+traits[trait][0]+bonus(trait,1):traits[trait][0]+'已滿'
   }
@@ -789,5 +831,5 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     if(aquatic(i))progress('water')
     if(groundCover(i)&&scene==='market')progress('pave')
   }
-  return {visit,eat,resize,bond,encounter,kitchen:data,recordStreet,recordPiece}
+  return {walk,visit,eat,resize,bond,encounter,kitchen:data,recordStreet,recordPiece}
 }

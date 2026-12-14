@@ -1,0 +1,37 @@
+#firstWalk {
+  position:absolute;z-index:170;right:3.8%;top:calc(3.3vh + env(safe-area-inset-top));
+  width:min(362px,96%);display:flex;align-items:center;gap:7px;padding:11px 14px 12px 20px;
+  font:700 15px/1.4 "Swei Sugar TC","Songti TC",serif;
+  filter:drop-shadow(0 3px 3px #4f321937);
+}
+#firstWalk[hidden],#app:is([data-tools=cast],[data-tools=yard]) #firstWalk,#app:not(.ready) #firstWalk,body:has(#night[open]) #firstWalk{display:none}
+#firstWalk::before,#firstWalk::after,#firstWalk .locate::before{
+  content:"";position:absolute;inset:0;z-index:-1;background:url(../theatre/fibre.svg),#ffedc8;
+  clip-path:polygon(1% 4%,99% 0,100% 95%,0 100%);
+}
+#firstWalk::before{inset:2px 3px -2px -2px;background-color:#be703e;rotate:1deg}
+#firstWalk div{flex:1}
+#firstWalk b{display:block;color:#a23926;letter-spacing:.12em;margin-bottom:2px;font-size:17px}
+#firstWalk span{display:block;font:500 14px/1.48 system-ui,sans-serif;text-wrap:balance}
+#firstWalk button{min-height:44px;min-width:40px}
+#firstWalk .locate{isolation:isolate;position:relative;color:#fff4de;padding:0 12px}
+#firstWalk .locate::before{
+  inset:3px 0;background-color:#a33c25;clip-path:polygon(0 53%,11% 2%,90% 0,100% 48%,90% 98%,12% 100%)
+}
+#firstWalk button:hover{translate:0 -2px}
+@media(max-width:1040px){
+  #firstWalk{top:calc(4vh + 72px + env(safe-area-inset-top));right:50%;transform:translateX(50%)}
+}
+@media(max-height:530px){
+  #firstWalk{top:calc(35px + env(safe-area-inset-top));padding-block:6px}
+  #firstWalk b{display:none}
+  #firstWalk span{font-size:13px}
+}
+#night .tip .actions{gap:8px}
+#night .tip .actions .bare{padding-inline:7px;min-height:40px}
+#night .tip .actions .primary{padding-inline:13px;font-size:16px}
+#night .tip .actions .bare:first-child{margin-right:auto}
+#night .tip .actions button{white-space:nowrap}
+#night .tip .actions .bare:enabled:hover{color:#7b281e}
+#night .draft .lesson{font-size:clamp(13px,2vw,16px);color:#ffdf9c;line-height:1.5;margin:5px 0 0}
+#night .stall .walkJob{color:#9c3823;font-size:15px;font-weight:700}

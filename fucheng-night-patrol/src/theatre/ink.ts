@@ -63,6 +63,8 @@ const timberLut=Array.from({length:256},(_,value)=>{
   const [lo,a]=boatTimber[upper-1],[hi,b]=boatTimber[upper]
   return a.map((v,i)=>v+(b[i]-v)*(value-lo)/(hi-lo))
 })
+// Use the same ink curve for newly cut wood and the scanned dining set.
+export const timberColor=(value:number)=>'rgb('+timberLut[value].map(Math.round).join(',')+')'
 const timbers=new WeakMap<HTMLImageElement,HTMLCanvasElement>()
 export function timberPrint(image:HTMLImageElement){
   const cached=timbers.get(image)

@@ -1,3 +1,4 @@
+import {drawPickets,paperLayer} from './fences'
 import {gardenPrint,plantLayers} from './shopGarden'
 import {decodeSheet} from './paper'
 import {reprint} from './ink'
@@ -322,23 +323,7 @@ function museumGarden(street:C){
 }
 function drawGarden(c:C,boards:C){
   c.save()
-  const paper=document.createElement('canvas')
-  paper.width=240;paper.height=144
-  const fibres=paper.getContext('2d')!
-  fibres.scale(2,2)
-  for(let i=0;i<5600;i++){
-    fibres.fillStyle=hash(i,3)>.49?'#ffffd222':'#43281519'
-    fibres.fillRect(hash(i,1)*120,hash(i,2)*72,.3+hash(i,4)*1.15,.38+hash(i,5)*.55)
-  }
-  const grain=c.createPattern(paper,'repeat')!
-  grain.setTransform(new DOMMatrix().scale(.5))
-  function sheet(shape:Path2D,color:string){
-    c.save()
-    c.shadowColor='#42301969';c.shadowOffsetY=3;c.shadowOffsetX=1;c.shadowBlur=4
-    c.fillStyle=color;c.fill(shape);c.shadowColor='transparent'
-    c.fillStyle=grain;c.fill(shape)
-    c.restore()
-  }
+  const sheet=paperLayer(c)
   function shrub(x:number,y:number,w:number,h:number,color:string,tilt:number){
     c.save();c.translate(x,y);c.rotate(tilt);c.scale(w/100,h/60)
     const shape=new Path2D('M-49 -15Q-59 -30 -43 -35Q-43 -48 -27 -46Q-19 -61 -4 -53Q11 -67 22 -51Q37 -54 38 -39Q56 -37 49 -22Q59 -5 37 -5Q30 4 15 -3Q4 4 -8 -2Q-27 4 -34 -6Q-50 -3 -49 -15Z')
@@ -358,26 +343,8 @@ function drawGarden(c:C,boards:C){
     cut(c,'#d0c75d','M0 0 Q-2 -11 14 -10 Q14 0 0 0',.8)
     c.restore()
   }
-  c.restore();c=boards;c.save()
-  cut(c,'#884b32','M0 -26L231 -25L232 -16L0 -16Z',.7)
-  const timber=['#a66443','#ad7049','#995738','#a36040']
-  for(let i=0;i<17;i++){
-    c.save()
-    const x=6+i*13.6+(hash(i,5)-.5)*3
-    const height=31+hash(i,56)*6,w=4.1+hash(i,82)*1.5
-    c.translate(x,3+hash(i,117));c.rotate((hash(i,12)-.5)*.115)
-    const board=new Path2D()
-    board.moveTo(-w,0);board.lineTo(-w+.3,-height);board.lineTo(w,-height+.35);board.lineTo(w-.3,0);board.closePath()
-    sheet(board,timber[Math.floor(hash(i,76)*4)])
-    c.clip(board)
-    c.fillStyle='#aca49894'
-    const wear=8+hash(i,90)*7
-    c.beginPath();c.moveTo(-w,0)
-    for(let j=-w;j<=w+1;j+=.55)c.lineTo(j,-wear-.37*j+hash(i,Math.round(j*10))*3)
-    c.lineTo(w,0);c.fill()
-    c.restore()
-  }
   c.restore()
+  drawPickets(boards,232,17)
 }
 export const headroom = 375;
 // All large paper pieces are painted once, independently of pointer motion.

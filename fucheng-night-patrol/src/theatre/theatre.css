@@ -156,6 +156,8 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
 #objects button{position:absolute;pointer-events:auto}
 #objects button:disabled{pointer-events:none;opacity:1}
 #objects img{height:100%;display:block;pointer-events:none;filter:drop-shadow(1px 3px 1px #55332442)}
+/* Bleed the paper slightly across fractional grid edges without widening hit areas. */
+#objects .fence img{width:calc(100% + .6px);margin-left:-.3px}
 #objects .ground img{filter:none}
 #pieceActions{
   position:fixed;z-index:230;transform:translate(-50%,-100%);display:flex;gap:4px;

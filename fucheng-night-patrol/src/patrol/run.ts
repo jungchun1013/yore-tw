@@ -256,9 +256,11 @@ export class Patrol {
     // Reserve room for all three elites and the boss, including during special waves.
     if(!elite&&!boss&&this.enemies.length>=enemyLimit-ELITE_AT.length-1)return
     const min=this.t/60
-    const hp=boss?[4400,5150,5800][this.stage]:(11+min*3.5)*(1+.07*this.stage)*[1,1.3,.86,1,1.15][kind]*(elite?12:1)
+    // Ease into a different pace for each street after the first elite.
+    const pressure=clamp((min-4)/8,0,1)
+    const hp=boss?[4400,5500,6400][this.stage]:(11+min*3.5)*(1+.07*this.stage+pressure*[.05,.13,.22][this.stage])*[1,1.3,.86,1,1.15][kind]*(elite?12:1)
     const e:Enemy={...where,id:++this.#id,kind:boss?3:kind,hp,max:hp,r:boss?38:elite?24:14,
-      speed:boss?49:(44+min*2.4+this.stage*3)*[1,.86,1.06,1,.91][kind],elite,boss,age:0,slow:0,flash:0,cool:2+this.rng()*3,angle:0}
+      speed:boss?49:(44+min*2.4+this.stage*3+pressure*[5,17,22][this.stage])*[1,.86,1.06,1,.91][kind],elite,boss,age:0,slow:0,flash:0,cool:2+this.rng()*3,angle:0}
     this.encounters|=1<<e.kind
     this.#move(e,0,0);this.enemies.push(e)
   }
@@ -267,7 +269,7 @@ export class Patrol {
   }
   #special(){
     const t=this.t,stage=this.stage,p=this.pos,b=this.boss
-    if((t===22&&this.level===1)||t%60===0)this.#magnet()
+    if((t===18&&this.level===1)||t%60===0)this.#magnet()
     if(t===75)this.#enemy(4)
     if(ELITE_AT.includes(t)){
       this.#enemy(t===ELITE_AT[1]?4:ELITE_AT.indexOf(t),this.#edge(),true)
@@ -293,13 +295,22 @@ export class Patrol {
       const lane=t===60?1:Math.floor(this.rng()*3)
       this.#burst('lane',doors[lane],top,64,1.8,.65)
       if(PARADE_AT.includes(t))this.#burst('lane',doors[(lane+1)%3],top,64,2.5,.65)
-      this.events.push('parade');this.say('電梯將開')
+      this.events.push('parade');this.say(t===60?'電梯將開，往左右閃開紅線！':'電梯將開')
     }
     if(stage===1&&[90,300,540].includes(t)){
       this.delivery=-20;this.say('碼頭接件')
     }
     if(stage===2&&this.tide===24&&t<=BOSS_AT){
       this.say('即將漲潮',2);this.events.push('parade')
+    }
+    // Rehearse one boss tell at a time, between the elite encounters.
+    if(stage===1&&t>=270&&t<BOSS_AT&&(t-270)%40===0){
+      this.#burst('seal',p.x,p.y,77,1.7)
+      this.say('腳下有紅印，快走開！',1.7)
+    }
+    if(stage===2&&t>=348&&t<BOSS_AT&&(t-348)%80===0){
+      this.#burst('wave',0,p.x>W/2?0:1,25,3,6)
+      this.say('浪來了，往下走到沙洲！',4)
     }
     if(b&&t>=this.#nextBoss){
       const second=b.hp<b.max/2||t>=840
@@ -375,7 +386,7 @@ export class Patrol {
     const p=this.pos,min=this.t/60
     // Keep space for the boss and its telegraphed attacks.
     const crowd=this.t>=BOSS_AT?.55:1
-    this.#spawn+=dt*(1.7+.21*min+this.stage*.1)*crowd
+    this.#spawn+=dt*(1.7-(this.stage===0?.35*Math.max(0,1-min):0)+.21*min+this.stage*.1)*crowd
     const cap=(21+min*3.6)*crowd
     while(this.#spawn>=1){
       this.#spawn--

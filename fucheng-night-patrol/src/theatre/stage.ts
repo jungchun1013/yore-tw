@@ -204,7 +204,7 @@ function focusKitchen(x:number,ready:boolean){
   if(ready){
     const id=selected??ids.find(key=>layouts.market[key])??'miko'
     const pos=layouts.market[id]
-    if(seats.has(id))return
+    if(seats.has(id)){glideTo(x);return}
     if(!pos||Math.abs(pos[0]-x)>visible*.44){
       const side=x+visible*.5>width?-1:1
       if(!pos){
@@ -360,6 +360,7 @@ function show(){
   street.querySelectorAll('.hello').forEach(el=>{delete el.parentElement!.dataset.talk;el.remove()})
   for(const id of ids)act?.(id,'idle',0)
   app.dataset.scene=scene;
+  patrol?.walk.refresh()
   for(const node of app.querySelectorAll<HTMLButtonElement>('[data-visit]'))node.hidden=node.dataset.district!==scene
   width=widths[scene]
   street.style.width=width+'px'
@@ -703,7 +704,7 @@ async function start(){
       patrol=mount(get('#patrol'),()=>selected, (market,hero)=>{
         if((scene==='market')!==market)changeStreet()
         if(hero)choose(hero)
-      },()=>dining?.render(true),yard!,()=>scale)
+      },()=>dining?.render(true),yard!,()=>scale,(x,table)=>table?focusKitchen(x,true):glideTo(x))
       visit=patrol.visit
       yard!.onPlace(patrol.recordPiece)
       recordStreet()
