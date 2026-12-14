@@ -68,6 +68,26 @@ svg.ic { width: 20px; height: 20px; flex: none; shape-rendering: crispEdges; ver
 .welcome .actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .card p.blurb { color: var(--ink); font-size: 15px; }
 .card .more { margin-top: auto; font-weight: 900; color: var(--accent-ink); font-size: 15px; }
+/* The 16:10 cover plus the text area gives a portrait card (53.98 × 85.60).
+   Cap the height on wider columns while leaving room for the action link. */
+.cards .card { container-type: inline-size; min-width: 0; }
+.card > img, .card > .miniature-pair { flex: none; }
+.card .body {
+  flex: 0 0 289px;
+  flex-basis: max(250px, min(96.08cqi, 478px - 62.5cqi));
+}
+.card h3 { line-height: 1.3; }
+.card p.blurb {
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+@container (min-width: 295px) and (max-width: 334px) {
+  .card .body { padding-top: 18px; gap: 12px; }
+  .card p.blurb { font-size: 16px; }
+}
 .crumbs { font-size: 14px; color: var(--muted); margin: 4px 0 10px; }
 .crumbs a { color: var(--muted); font-weight: 800; text-decoration: none; }
 .game-head h1 { font-size: 36px; margin: 0 0 6px; line-height: 1.2; }
