@@ -26,7 +26,7 @@
 
 ## 文章格式
 
-- `<title>` 只能有一個，中英共用，所以用英文短語：`Site launch | yore game studio`。文內的 h1 中英各一個。
+- `<title>` 只能有一個，中英共用，所以用英文短語：`Site launch | yore art studio`。文內的 h1 中英各一個。
 - `<meta name="description" lang="zh">` 和 `lang="en"` 各一個，120 字以內。
 - 文內第一行是日期和遊戲名，例如 `2026-11-12 · Souls in Abyss`。
 - 正文 300 到 800 字。標題最多兩層（h1、h2）。
@@ -97,4 +97,4 @@
 
 ## 給 Codex 的一段
 
-> 寫 yore game studio 的開發日誌。讀 docs/devlog-brief.md 的事實和格式規範，用 docs/devlog-template.html 當結構。中文先寫，英文從中文翻。語氣平鋪直敘，像寫給另一個開發者看的筆記，不是宣傳文。不確定的事實不要補，留空問。
+> 寫 yore art studio 的開發日誌。讀 docs/devlog-brief.md 的事實和格式規範，用 docs/devlog-template.html 當結構。中文先寫，英文從中文翻。語氣平鋪直敘，像寫給另一個開發者看的筆記，不是宣傳文。不確定的事實不要補，留空問。

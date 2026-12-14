@@ -195,7 +195,7 @@ HEAD = '''<!doctype html>
   <div class="wrap">
     <header class="top">
       <a class="brand" href="../"><img src="../favicon.svg" alt="" />yore.tw</a>
-      <nav><a href="../#games"><span lang="zh">遊戲</span><span lang="en">Games</span></a><a href="index.html"><span lang="zh">日誌</span><span lang="en">Devlog</span></a><a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a><a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a><button id="lang" class="lang-btn" type="button">EN</button></nav>
+      <nav><a href="../#games"><span lang="zh">遊戲</span><span lang="en">Arcade</span></a><a href="index.html"><span lang="zh">日誌</span><span lang="en">Devlog</span></a><a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a><a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a><button id="lang" class="lang-btn" type="button">EN</button></nav>
     </header>
 '''
 FOOT = '''    <div class="ad-slot" aria-label="ad"></div>
@@ -212,7 +212,7 @@ out = pathlib.Path('site/devlog'); out.mkdir(exist_ok=True)
 posts = list(reversed(POSTS))  # newest first
 for i, (date, tzh, ten, groups) in enumerate(posts):
     first_zh = groups[0][2][0]; first_en = groups[0][3][0]
-    body = HEAD % (GTM, esc(date + ' ' + ten + ' | yore game studio'), esc(first_zh), esc(first_en), esc(date + ' ' + ten + ' | yore game studio'), esc(first_zh), esc(first_en))
+    body = HEAD % (GTM, esc(date + ' ' + ten + ' | yore art studio'), esc(first_zh), esc(first_en), esc(date + ' ' + ten + ' | yore art studio'), esc(first_zh), esc(first_en))
     body += '    <article class="doc prose">\n'
     body += '      <p class="crumbs"><a href="../"><span lang="zh">首頁</span><span lang="en">Home</span></a> / <a href="index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span></a></p>\n'
     body += '      <h1 lang="zh">%s</h1><h1 lang="en">%s</h1>\n      <p class="meta">%s</p>\n' % (esc(tzh), esc(ten), date)
@@ -237,7 +237,7 @@ PROJECTS = [
  ('site', '網站', '網站', 'Site'),
 ]
 for slug, key, tzh, ten in PROJECTS:
-    page = HEAD % (GTM, esc(ten + ' devlog | yore game studio'), esc(tzh + ' 每一天的更新紀錄。'), esc('What changed in ' + ten + ', day by day.'), esc(ten + ' devlog | yore game studio'), esc(tzh + ' 每一天的更新紀錄。'), esc('What changed in ' + ten + ', day by day.'))
+    page = HEAD % (GTM, esc(ten + ' devlog | yore art studio'), esc(tzh + ' 每一天的更新紀錄。'), esc('What changed in ' + ten + ', day by day.'), esc(ten + ' devlog | yore art studio'), esc(tzh + ' 每一天的更新紀錄。'), esc('What changed in ' + ten + ', day by day.'))
     page += '    <article class="doc prose">\n'
     page += '      <p class="crumbs"><a href="../"><span lang="zh">首頁</span><span lang="en">Home</span></a> / <a href="index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span></a></p>\n'
     page += '      <h1 lang="zh">%s 更新紀錄</h1><h1 lang="en">%s update log</h1>\n' % (esc(tzh), esc(ten))
@@ -254,7 +254,7 @@ for slug, key, tzh, ten in PROJECTS:
     (out / (slug + '.html')).write_text(page, encoding='utf8')
     print('project page', slug, n, 'days')
 
-idx = HEAD % (GTM, 'Devlog | yore game studio', 'yore game studio 的開發日誌。從第一個 commit 開始，每天記下改了什麼。', 'The yore game studio devlog. What changed, day by day, from the first commit on.', 'Devlog | yore game studio', 'yore game studio 的開發日誌。從第一個 commit 開始，每天記下改了什麼。', 'The yore game studio devlog. What changed, day by day, from the first commit on.')
+idx = HEAD % (GTM, 'Devlog | yore art studio', 'yore art studio 的開發日誌。從第一個 commit 開始，每天記下改了什麼。', 'The yore art studio devlog. What changed, day by day, from the first commit on.', 'Devlog | yore art studio', 'yore art studio 的開發日誌。從第一個 commit 開始，每天記下改了什麼。', 'The yore art studio devlog. What changed, day by day, from the first commit on.')
 idx += '    <article class="doc prose">\n      <h1 lang="zh">開發日誌</h1><h1 lang="en">Devlog</h1>\n'
 idx += '      <p lang="zh">每天改了什麼，照 commit 紀錄寫。</p><p lang="en">What changed each day, written from the commit log.</p>\n'
 idx += '      <p class="proj-links">' + ' · '.join('<a href="%s.html">%s</a>' % (slug, html.escape(ten)) for slug, key, tzh, ten in PROJECTS) + '</p>\n'
