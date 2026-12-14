@@ -38,8 +38,9 @@ html:lang(en) h1{font:normal clamp(65px,7.2vw,103px)/.98 var(--serif);letter-spa
 .visual{display:block;width:100%;aspect-ratio:1/1.05;position:relative;cursor:zoom-in}
 .still{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
 [data-frame=corner] .still{object-fit:cover;object-position:center 32%;mix-blend-mode:multiply;filter:brightness(1.13) saturate(1.035)}
-[data-theme=dark] .visual{width:92%;aspect-ratio:1/1.14;margin-inline:auto}
-[data-theme=dark] .still{object-fit:cover}
+[data-theme=dark] .visual{width:91%;margin:0 auto 4%;aspect-ratio:1/1.13;border-radius:50% 50% 0 0 / 44% 44% 0 0}
+[data-theme=dark] .visual:before{content:"";position:absolute;inset:-10px;border-radius:inherit;border:1px solid #dfb27d55;pointer-events:none}
+[data-theme=dark] .still{border-radius:inherit;object-fit:cover}
 figcaption,.headline,footer{justify-content:space-between}
 figcaption{gap:12px;font-size:13px}
 #heroPlate figcaption{margin:20px 4.5% 0;color:var(--muted);letter-spacing:.06em}
@@ -74,10 +75,10 @@ h2{font-size:clamp(32px,3vw,48px)}
 .case,.feedback,.process,.library{display:grid;grid-template-columns:41% 51%;gap:8%;align-items:start}
 .case p,.feedback p{color:#d6dfd6;font-size:16px;line-height:1.95}
 #lens{margin-top:32px}
-#lens button,.step button{width:100%;display:flex;align-items:center;gap:18px;text-align:left;font-size:17px;padding:17px 0;border-top:1px solid #ffffff36}
+#lens button,.step>button{width:100%;display:flex;align-items:center;gap:18px;text-align:left;font-size:17px;padding:17px 0;border-top:1px solid #ffffff36}
 #lens b{font:12px var(--sans);color:var(--on-pine)}
-#lens button:after,.step button:after{content:"+";margin-left:auto;font-size:19px}
-#lens button[aria-expanded=true]:after,.step button[aria-expanded=true]:after{content:"−"}
+#lens button:after,.step>button:after{content:"+";margin-left:auto;font-size:19px}
+#lens button[aria-expanded=true]:after,.step>button[aria-expanded=true]:after{content:"−"}
 #lens button[aria-expanded=true]{color:var(--on-pine)}
 #lens p,.step p{font-size:15px;margin:0 0 22px 36px}
 #caseVisual{position:relative}
@@ -90,13 +91,25 @@ h3{font-size:clamp(24px,2vw,34px)}
 .lead{max-width:39em;margin-bottom:56px}
 #routes{font-size:18px;gap:32px;margin:0 0 25px}
 .process{align-items:start}
-.step button{border-color:var(--line);font-size:16px;padding:13px 0}
-.step button[aria-expanded=true]{color:var(--rust)}
+.step>button{border-color:var(--line);font-size:16px;padding:13px 0}
+.step>button[aria-expanded=true]{color:var(--rust)}
 .step p{color:var(--body)}
 .process figure{position:sticky;top:22px}
 #processZoom{display:block;width:100%;cursor:zoom-in;background:#eae7df}
 #processPic{width:100%;max-height:61vh;object-fit:contain}
-#processLabel{margin-top:10px}
+#processZoom,.large{position:relative}
+.walk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.walk path{stroke:#9e391a;fill:none;stroke-width:5;stroke-dasharray:11 10;stroke-linecap:round;filter:drop-shadow(0 0 2px white)}
+.walk circle{fill:#913d1f;stroke:#fffaf0;stroke-width:3}
+.walk text{fill:white;text-anchor:middle;dominant-baseline:central;font:500 29px var(--sans)}
+.process figcaption{margin-top:10px;flex-wrap:wrap;gap:4px 14px;color:var(--muted)}
+#processViews{display:flex;gap:16px;flex-wrap:wrap}
+#processViews:empty{display:none}
+#processViews button{padding:6px 0;border-bottom:1px solid transparent}
+#processViews button[aria-pressed=true]{color:var(--rust);border-color:currentColor}
+#steps p{white-space:pre-line;line-height:1.9;text-wrap:pretty}
+#routes{flex-wrap:wrap;gap:4px 28px}
+@media(max-width:720px){#routes{font-size:15px;gap:6px 18px}#steps p{margin-left:0}.walk text{font-size:34px}}
 .review{display:grid;grid-template-columns:31% 63%;gap:6%;margin:112px 0;border-top:1px solid var(--line);padding-top:40px}
 .gate{display:grid;grid-template-columns:36px 29% 1fr;align-items:baseline;gap:10px}
 .gate+.gate{margin-top:24px}
@@ -165,7 +178,7 @@ dialog::backdrop{background:#101a18d9}
   .review{display:block;padding-top:28px}
   .case,.feedback,.process,.library,.exhibit,#gates{display:block}.ink,#workflow{padding:48px 0}.ink h2,#workflow h2{font-size:30px;margin:16px 0 20px}
   .case p,.feedback p,.lead,.library p{font-size:14px}.case figure,.library>div{margin-top:24px}.feedback p{margin-top:14px}
-  #lens button,.step button{font-size:15px;padding:12px 0}#lens p,.step p{font-size:14px}.review{margin:42px 0}.gate{margin-top:20px}.gate strong{font-size:17px}.gate p{margin-top:0;font-size:14px}
+  #lens button,.step>button{font-size:15px;padding:12px 0}#lens p,.step p{font-size:14px}.review{margin:42px 0}.gate{margin-top:20px}.gate strong{font-size:17px}.gate p{margin-top:0;font-size:14px}
   .process figure{position:static;margin-top:18px}.exhibit>button{width:100%}.exhibit img{min-height:0;max-height:46dvh}.notes{padding:20px}.notes h3{margin:10px 0}.notes p{font-size:14px}.thumbs{margin:16px 0}
   .modelbar{font-size:12px;gap:6px}.modelbar strong{width:100%}#model{background:#f4f1e9;height:55vh}
 }

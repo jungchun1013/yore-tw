@@ -12,9 +12,9 @@
       if(localStorage.getItem('miniatures-theme')==='dark') document.documentElement.dataset.theme='dark'
     } catch {}
   </script>
-  <link rel="stylesheet" href="./study.css">
+  <link rel="stylesheet" href="./study.css?v=3">
   <link rel="icon" href="../favicon.svg">
-  <script type="module" src="./study.js?v=2"></script>
+  <script type="module" src="./study.js?v=3"></script>
 </head>
 <body id="top">
 <header class="wrap">
@@ -29,7 +29,7 @@
   <nav>
     <a href="#works"><span lang="zh">作品圖錄</span><span lang="en">Works</span></a>
     <a href="#thinking"><span lang="zh">設計思路</span><span lang="en">Approach</span></a>
-    <a href="#workflow"><span lang="zh">製作流程</span><span lang="en">Workflow</span></a>
+    <a href="#workflow"><span lang="zh">製作教學</span><span lang="en">Tutorials</span></a>
   </nav>
   <button id="theme" aria-pressed="false">
     <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none" aria-hidden="true">
@@ -86,12 +86,27 @@
     </div>
   </section>
   <section id="workflow" class="wrap">
-    <div class="eyebrow">PRODUCTION NOTES</div>
-    <h2 lang="zh" data-copy="workflow"></h2><h2 lang="en">My diorama workflow</h2>
+    <div class="eyebrow">TUTORIALS</div>
+    <h2 lang="zh" data-copy="workflow"></h2><h2 lang="en">Building a miniature</h2>
     <p class="lead" lang="zh" data-copy="workflowIntro"></p>
-    <p class="lead" lang="en">When I have a reference image, I start by finding the camera position. When I make up a scene, I draw the paths first. Then I work with AI to break the scene into parts and use Blender scripts to render small previews from several angles at once.</p>
+    <p class="lead" lang="en">For Hillside Corner I started with a walk from the fountain to the terrace. For Stone Bar I had a picture to work from, so I started with the camera position and the height of the counter. Here’s how I built each scene in Blender.</p>
     <div id="routes"></div>
-    <div class="process"><div id="steps"></div><figure><button id="processZoom"><img loading="lazy" alt="" id="processPic"></button><figcaption id="processLabel"></figcaption></figure></div>
+    <div class="process">
+      <div id="steps"></div>
+      <figure>
+        <button id="processZoom">
+          <img loading="lazy" alt="" id="processPic">
+          <svg class="walk" viewBox="0 0 1024 1024" hidden aria-hidden="true">
+            <path d="M629 898 Q635 810 631 752 T606 651 L602 540 V389 Q602 375 620 375 H688 M612 682 Q480 664 350 673 L349 647"/>
+            <g transform="translate(631 772)"><circle r="23"/><text>1</text></g>
+            <g transform="translate(349 662)"><circle r="23"/><text>2</text></g>
+            <g transform="translate(602 490)"><circle r="23"/><text>3</text></g>
+            <g transform="translate(681 375)"><circle r="23"/><text>4</text></g>
+          </svg>
+        </button>
+        <figcaption><span id="processLabel"></span><span id="processViews"></span></figcaption>
+      </figure>
+    </div>
     <div class="review"><h3 lang="zh" data-copy="gates"></h3><h3 lang="en">Three full-size reviews</h3><div id="gates"></div></div>
     <div class="library"><img alt="" loading="lazy" src="./images/kit.webp"><div>
       <div class="eyebrow">TOOLKIT &nbsp; / &nbsp; DIO + KIT</div>

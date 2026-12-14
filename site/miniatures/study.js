@@ -9,7 +9,7 @@ const alternate = document.querySelector(english ? 'link[hreflang^="zh"]' : 'lin
 language.href = alternate ? new URL(alternate.href).pathname : (english ? '/zh-TW/miniatures/' : '/miniatures/')
 language.textContent = t('EN','繁中')
 language.onclick = () => {language.hash = location.hash}
-const copy=english?{}:await fetch(new URL('./copy.json',import.meta.url)).then(r=>r.json())
+const copy=english?{}:await fetch(new URL('./copy.json?v=3',import.meta.url)).then(r=>r.json())
 const put=(el,key,en)=>{
   if(!english)el.dataset.copy=key
   el.textContent=english?en:copy[key]
@@ -19,7 +19,7 @@ if(!english){
   document.addEventListener('copy-saved',({detail})=>{copy[detail.key]=detail.value})
 }
 const works = [
-  ["glade","original","Woodland Keep","光色變奏","Light studies","I wanted to be able to walk from the castle gate to the sheep pen. Follow the stone steps down the hill and you’ll reach the lavender and the pasture. I kept both lighting studies.",[["day","冷調試作","Cool study"]]],
+  ["glade","original","Woodland Keep","光色變奏","Light studies","I wanted to be able to walk from the castle gate to the sheep pen. Follow the stone steps down the hill and you’ll reach the lavender and the pasture. I kept both lighting studies.",[["cool","冷調試作","Cool study"]]],
   ["sakura","replica","Cherry Blossom Crossing","動畫場景","Animation study","Would the branches brush the roof of the tram? I left room for the whole carriage to pass before putting the cherry trees and railings back. This is frame 120.",[["tram","路面","Street"],["rail","試景","Study"]]],
   ["corner","original","Hillside Corner","街道與視線","Street composition","There’s a shop under the tower, on the square by the fountain. You can’t see the terrace from there. Take the stone steps on the right and it comes into view just around the corner.",[["evening","黃昏試作","Dusk study"],["street","零件","Parts"]]],
   ["jiangnan","replica","Jiangnan Canal","材質與水色","Tinted water","As soon as I turned on the lamps at dusk, the canal changed colour. I tried treating the water like tinted glass to keep the blue-green and still show the depth under the bridge.",[]],
@@ -82,6 +82,8 @@ theme.onclick=()=>{
 
 // Keep the preview in place while reading the index. On phones each entry has its own image.
 const gallery=$('#gallery')
+// Reserve the mobile catalogue before lazy loading so links to the tutorials stay put.
+const ratios={glade:'4/5',sakura:'3/4',corner:'932/1198',jiangnan:1,stack:'4/5',wetland:'1242/1596',harvest:'1800/2052',ramune:'4/3',spring:'4/5',bar:'1242/1658',terrace:1,bakery:'9/7',orchard:'40/31',suiling:'20/17'}
 function previewWork(i){
   const w=works[i]
   const tile=gallery.children[i]
@@ -99,7 +101,7 @@ works.forEach((w,i)=>{
   tile.className='tile'
   tile.dataset.id=w.id
   tile.setAttribute('aria-haspopup','dialog')
-  tile.innerHTML=`<img loading="lazy" src="${img(w.id)}" alt="">
+  tile.innerHTML=`<img loading="lazy" style="aspect-ratio:auto ${ratios[w.id]}" src="${img(w.id)}" alt="">
     <span class="caption"><span class="index">${w.num}</span><strong></strong><span class="detail">${w.kind}</span></span>`
   put(tile.querySelector('strong'),w.id+'Title',w.title)
   tile.onfocus=()=>previewWork(i)
@@ -195,7 +197,10 @@ function accordion(root,rows,select,start=0){
         item.nextElementSibling.hidden=item!==btn
       }
       select(rows[i],i+start,entry)
-      if(compact.matches)entry.append(figure)
+      if(compact.matches){
+        entry.append(figure)
+        if(btn.getBoundingClientRect().top<0&&btn===document.activeElement)btn.scrollIntoView({block:'start',behavior:'instant'})
+      }
     }
     return btn
   })
@@ -219,37 +224,57 @@ compact.addEventListener('change',()=>{
 })
 
 const original=[
-  ["kit","original1","Check the parts library","I look through the stone walls and trees I’ve already made to see what I can use again."],
-  ["clay","original2","Choose a place","I imagine the world first, then list six places in it. For this little cottage, the way the creature slept was enough to decide where the house could go."],
-  ["street","original3","From landscapes to tableware","I look at the landscape, neighbourhood, streets, buildings and the objects inside. The sixth thing I study is how people use them."],
-  ["plan","original4","Draw the routes","Walk from the street to the shop and pause at the door. Which way does it open? Can you still get past a queue? I put those details in the brief."],
-  ["sketch","original5","Try three camera angles","I look at the same rough model from 24°, 30° and 35°, then check the entrances against the plan. Once I’ve picked the view, I list the parts."],
-  ["block","original6","Check the colours","I block in the main colours, then switch to greyscale. If the canopy and roof merge, this is the easiest time to move the tree."],
-  ["lineup","original7","Compare sizes","I line up doors, windows, baskets and ladders to check their proportions. Once they’re in place, I look for gaps, floating objects and pieces poking through walls."],
-  ["mill","original8","Test materials","I compare wood, metal and stone under the same light. The windmill deck uses two shades of timber, so you can follow the direction of the boards."],
-  ["orchard","original9","Place the little things","I set a few baskets of apples beside the ladder and walk under the tree again. There has to be room to step off the bottom rung."],
-  ["glade","original10","Try different lighting","I kept two versions of the castle, one warm gold and one blue-grey. With the camera fixed I could see how the light changed the roofs, grass and stone."],
-  ["pond","original11","Get a second opinion","I ask someone who hasn’t worked on the model, or an AI, to compare the brief with wide shots and close-ups. A gap in the stairs needs fixing. If we disagree on the dusk light, I can keep both versions."],
-  ["assets","original12","Archive the scene","I save each image with the script that made it. Reusable parts go into KIT. Mistakes I keep making go on the checklist."]
+  [["corner","hill-shops"],"original1","Collect references for a particular hour","I picked ten on an early summer morning. Look through the street references three times. Follow the slope where it meets the houses, then look at the shade over shopfronts, then at laundry and pots.\n\nWrite down one thing to borrow from each photograph. To show a breeze, for instance, leave a gap between walls for a washing line."],
+  [["hill-sketch","hill-angles"],"original2","Choose the view with a blockout","Start with blocks for the slope, buildings and stairs. Leave the windows for later. Try looking down at 32°, 22° and 16° from the same direction. The higher view shows more paving. Go too low and the roofs hide the street behind them.\n\nI kept the middle view, 22° down with a 128 mm lens at an azimuth of −45°, even after rearranging the street."],
+  [["hill-areas","hill-sketch"],"original3","Decide where to spend the time","Give each family of parts one flat colour. Turn off shadows and count the pixels, excluding the background. The exposed sides of the base took up 28% of the first study, more than the main building.\n\nI cut the base down to 1.25 units. Its share fell to 21.2%, with the main building at 24.4%. That early count put walls, roof tiles and paving first on my list."],
+  [["street","hill-roofs"],"original4","Make a kit of repeating parts","Lay out a window frame, shutters, tiles and paving stones together. Use the window as a ruler to check the size of a tile or a stone.\n\nSeparate the shutters from the frame so you can vary the paint and opening angle without rebuilding the window. Save one-offs like the round corner wall and tower cap until the buildings are in place."],
+  [["hill-first","corner"],"original5","Open the alley into a square","In my first pass the alley ran under an arch. The wedge-shaped building, arch and steps were too close to the reference, and the building looked paper-thin from the side.\n\nI took out the arch, opened up a square below and ran seven steps up beside the shops. Switch to the final view and trace a way from the fountain to the table uphill."],
+  [["hill-plan","hill-front","hill-right"],"original6","Check the plan and two elevations","Use an orthographic camera and keep the scale fixed. Check the gap between the cart and fountain in plan. From the front, compare the heights of the tower, shops and carts. From the right, check that the top step meets the terrace.\n\nI rendered these three views from the finished model for this tutorial. You can run the same checks on a blockout."],
+  [["walk","hill-plan","hill-carts"],"original7","Walk from the fountain to the terrace","① Enter between the cart and fountain. ② Turn left to browse under the striped awning, leaving space behind you for passers-by. ③ Double back and climb beside the white house. ④ Turn right to find the seats under the pergola.\n\nI left room for this walk when I laid out the street. I drew the line on the finished plan for this tutorial. Try walking it again with the line off."],
+  [["hill-shops","hill-carts","hill-roofs"],"original8","Work up from the shopfronts","Start at the cart. Do both wheels touch the ground? Where do the canopy posts land? Follow the wall up past the awning supports to the sills and flowerpots.\n\nThe lowest row of castle windows went in last. The roof and chimney hide part of the left window. The sliver that shows is enough to suggest another floor behind them."],
+  [["hill-roofs","street","hill-shops"],"original9","Build the palette in daylight","Lay out the red tiles, pale stone and blue-green shutters in daylight. Vary the tiles from orange to red and keep the shifts in stone much smaller. Let water and glass catch highlights. Keep the plaster matte.\n\nShrink the view. If individual tile seams are the first thing you notice, bring the values of neighbouring tiles closer together."],
+  [["corner","evening"],"original10","Light the same street twice","Start with warm sunlight and pale blue sky light. Look at the shadows the awnings cast on the paving. For dusk, lock the camera, lower the sun on the left and shift the sky towards blue-violet.\n\nOnce the stairs fall into shade, switch on three street lamps at 35 W each. Vary the emission pane by pane so only some of the neighbours have turned their lights on."],
+  [["evening","corner"],"original11","Use the white wall to judge the grade","I used the white corner shop as a reference. With Filmic, I moved exposure from 0.25 in daylight to 0.40 at dusk and set saturation to 1.12 for the evening grade. I kept gold in the highlights and violet in the shadows.\n\nSwitch between the two lighting setups. Can you still count the floors on the shaded wall and pick out individual panes in the lit windows?"],
+  [["corner","evening","hill-right"],"original12","Review and save a reproducible scene","Zoom in on the handrail. There’s a post on each step. Check the landing from the right, then return to the wide view and follow the route from the fountain once more.\n\nKeep the model, build script, camera and both lighting setups together. That saved model let me come back and render the three orthographic views for this tutorial."]
 ]
 const reference=[
-  ["first","reference1","Measure the base and shoreline","I mark the corners of the base, the banks and the buildings, then sort the points by whether they lie on the ground or a wall. This is the first wetland study."],
-  ["wetland","reference2","Recover the camera angle","Six corners gave me a camera angle of about 31.9° above the horizon. Projected back onto the reference, the largest error was about 3.2 pixels. I could then locate the other points in the model."],
-  ["kit","reference3","List the parts","I set aside pieces I can reuse. In the stone bar I fixed the counter height first, then checked the stools, shelves and glasses against it."],
-  ["ramune","reference4","Compare the first model","I keep the camera still and compare outlines, positions and broad areas of colour. I fix cracks, intersections and scale errors first."],
-  ["house","reference5","Look closely at the joints","I inspect the building, water’s edge and corners of the exposed soil layers. The tapered stone base, steps and foot of the wall have to meet from every angle."],
-  ["bar","reference6","Keep the lighting studies","I saved a shallow-focus view and an isometric view of the bar. The lanterns are set to 2450 K and the fill to 2750 K. I keep the camera and light settings with each image so I can reproduce it."]
+  [["bar","bar-early"],"reference1","Match the counter in the reference","Trace three edges in the reference. Use the eaves, the front of the counter and the edge of the base. Block in the walls and cabinets, then move the camera until the lines agree and the same objects overlap.\n\nI settled on an azimuth of −41.05° and an elevation of 16.5°. Switch to the early study and see how much of the interior the roof hides."],
+  [["bar-parts","bar-joint"],"reference2","Use the counter as a ruler","Set the counter height to one unit. Line up a stool, a cupboard and the shelves beside it before adding glasses, bottles and plates. Imagine sitting down. Is there room for your knees? Can you reach the glass?\n\nGet one stool right before duplicating it."],
+  [["iso","bar-joint"],"reference3","Walk behind the bar","Raise the view to 24° and look in from the right end of the counter. Follow the floorboards from the end of the counter to the stove. Leave room to turn before deciding how deep the cupboards can be.\n\nIn the close-up, check where the worktop ends and whether the post gets in the way of a cupboard door."],
+  [["bar-joint","bar-early","bar"],"reference4","Lift just the front eave","Go back to the low camera and see how much shelving shows below the tiles. Lifting the whole roof would also raise the silhouette of the building.\n\nI lifted the front eave by 0.3 times the counter height and kept the ridge in place. Recheck the lantern hooks, post tops and beams after changing the roof pitch."],
+  [["bar-raw","bar"],"reference5","Balance lanterns and fill light","Set the lanterns to 2450 K and see where the light falls on the timber counter. Add a 2750 K fill so you can read the bottles and the oven door at the back.\n\nCompare the mortar joints beside the fire before and after grading. At a saturation multiplier of 0.92, the stone and timber still read as different materials."],
+  [["bar","iso"],"reference6","Keep a second camera for the layout","The low view keeps the counter in focus and softens the foreground and background. I use it to look at the pools of light. The higher view shows how the stools, stove and aisle fit together.\n\nThese are two different camera positions. To judge the colour grade, go back one step and compare the same frame."]
 ]
-const names={kit:['共用零件庫','Toolkit'],clay:['白息原的靠屋 · 白模','Sleeping spring · clay'],street:['坡上轉角 · 門窗與鋪面','Hillside Corner · parts'],plan:['果園 · 俯視配置','Orchard · plan'],sketch:['疊院小樓 · 俯角比較','Stepped courtyard · cameras'],block:['果園 · 量體色稿','Orchard · colour blockout'],lineup:['果園 · 零件陳列','Orchard · parts'],mill:['穗鈴村 · 風車','Suiling · mill'],pond:['秋天濕地 · 岸線','Wetland · shore'],assets:['疊院小樓 · 零件陳列','Stepped courtyard · parts'],first:['秋天濕地 · 初版','Wetland · first pass'],house:['秋天濕地 · 石屋','Wetland · house']}
-choices($('#routes'),[t('原創場景','Original'),t('參考圖復刻','Recreation')],i=>{
-  accordion($('#steps'),i?reference:original,([id],n,entry)=>{
-    const label=names[id]?t(...names[id]):works.find(w=>w.id===id).title
-    $('#processPic').src=img(id)
-    $('#processPic').alt=label
-    $('#processLabel').textContent=label
-  },i?1:0)
+const viewLabels={
+  corner:['日景','Day'],evening:['黃昏','Dusk'],street:['零件','Parts'],
+  'hill-sketch':['早期草模','Blockout'],'hill-angles':['俯角比較','Camera angles'],
+  'hill-first':['初稿','First pass'],'hill-areas':['分色圖','Area study'],
+  'hill-shops':['店面','Shops'],'hill-roofs':['塔樓','Towers'],'hill-carts':['推車','Carts'],
+  'hill-plan':['俯視','Plan'],'hill-front':['正面','Front'],'hill-right':['右側','Right'],
+  walk:['動線','Walk'],bar:['定稿','Final'],iso:['俯角 24°','24° view'],
+  'bar-early':['初稿','Early study'],'bar-parts':['零件','Parts'],'bar-joint':['吧台近照','Counter detail'],'bar-raw':['調色前','Before grading']
+}
+const routeName=t('動線依定稿補繪','Route traced on the final model')
+const walk=$('#processZoom .walk')
+const tutorialPic=$('#processPic')
+choices($('#routes'),[work('corner').title,work('bar').title],i=>{
+  const project=work(i?'bar':'corner')
+  accordion($('#steps'),i?reference:original,([images],n)=>{
+    const labels=images.map(id=>t(...viewLabels[id]))
+    choices($('#processViews'),labels,j=>{
+      const id=images[j]
+      const traced=id==='walk'
+      walk.toggleAttribute('hidden',!traced)
+      tutorialPic.src=img(traced?'hill-plan':id)
+      tutorialPic.alt=project.title+' · '+(traced?routeName:labels[j])
+      $('#processLabel').textContent=number(n)+'　'+(traced?routeName:project.title)
+    })
+  },1)
 })
-$('#processZoom').onclick=()=>zoom($('#processPic').src,$('#processPic').alt,()=>modal.close())
+$('#processZoom').onclick=()=>{
+  zoom(tutorialPic.src,tutorialPic.alt,()=>modal.close())
+  if(!walk.hasAttribute('hidden'))$('.large').append(walk.cloneNode(true))
+}
 const gates=[
   ["Camera lock","Are entrances visible, paths clear and the silhouette legible at thumbnail size?"],
   ["First assembly","Check close-ups for broken faces, gaps and intersections. Confirm the lighting direction before detailing."],
@@ -263,3 +288,6 @@ gates.forEach(([heading,body],i)=>{
   put(el.querySelector('p'),'gate'+i+'Body',body)
   $('#gates').append(el)
 })
+
+// The translated copy and the catalogue are inserted after the initial fragment lookup.
+if(location.hash==='#workflow')$('#workflow').scrollIntoView({behavior:'instant'})
