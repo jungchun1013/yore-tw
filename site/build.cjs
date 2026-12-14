@@ -35,11 +35,19 @@ function walk(dir, rel = '') {
 const files = walk(SRC).filter((f) => !SKIP.has(f));
 const pages = new Set(files.filter((f) => f.endsWith('.html')));
 
+// Use the portfolio's zh-TW locale without moving the established game URLs.
+function pageLocale(rel, lang) {
+  if (lang === 'zh' && rel.startsWith('miniatures/')) {
+    return { ...LANGS.zh, prefix: '/zh-TW', hreflang: 'zh-TW' };
+  }
+  return LANGS[lang];
+}
+
 // '/games/x.html' -> '/games/x', '/index.html' -> '/', with the language prefix; the English home is the bare root
 function pageUrl(rootPath, lang) {
   const p = rootPath.replace(/index\.html$/, '').replace(/\.html$/, '');
   if (lang === 'en' && p === '/') return '/';
-  return LANGS[lang].prefix + (p || '/');
+  return pageLocale(rootPath.slice(1), lang).prefix + (p || '/');
 }
 
 // remove every element carrying lang="<drop>", nested same-name tags included
@@ -97,7 +105,7 @@ function render(src, rel, lang) {
   html = html.replace(/<html[^>]*>/, `<html lang="${L.html}" data-lang="${lang}">`);
   const head = [
     `<link rel="canonical" href="${here}" />`,
-    `<link rel="alternate" hreflang="${LANGS.zh.hreflang}" href="${HOST + pageUrl('/' + rel, 'zh')}" />`,
+    `<link rel="alternate" hreflang="${pageLocale(rel, 'zh').hreflang}" href="${HOST + pageUrl('/' + rel, 'zh')}" />`,
     `<link rel="alternate" hreflang="${LANGS.en.hreflang}" href="${HOST + pageUrl('/' + rel, 'en')}" />`,
     `<link rel="alternate" hreflang="x-default" href="${HOST + pageUrl('/' + rel, 'en')}" />`,
     `<meta property="og:url" content="${here}" />`,
@@ -105,7 +113,7 @@ function render(src, rel, lang) {
   ].map((l) => '  ' + l).join('\n');
   html = html.replace(/(<\/title>)/, `$1\n${head}`);
   // language menu: a globe button (HackerNoon pixel icon library, MIT) opening both languages; the current one is marked
-  const item = (l) => `<li><a href="${pageUrl('/' + rel, l)}" hreflang="${LANGS[l].hreflang}" data-lang="${l}"${l === lang ? ' aria-current="page"' : ' rel="alternate"'}>${LANGS[l].name}</a></li>`;
+  const item = (l) => `<li><a href="${pageUrl('/' + rel, l)}" hreflang="${pageLocale(rel, l).hreflang}" data-lang="${l}"${l === lang ? ' aria-current="page"' : ' rel="alternate"'}>${LANGS[l].name}</a></li>`;
   html = html.replace(
     /<button id="lang"[^>]*>[^<]*<\/button>/,
     `<div class="lang" id="lang"><button class="lang-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="${L.menuLabel}">${GLOBE}${CHEV}</button><ul class="lang-menu">${item('zh')}${item('en')}</ul></div>`,
@@ -124,7 +132,7 @@ for (const rel of files) {
   }
   const src = fs.readFileSync(from, 'utf8');
   for (const lang of Object.keys(LANGS)) {
-    const to = lang === 'en' && rel === 'index.html' ? path.join(OUT, rel) : path.join(OUT, LANGS[lang].prefix.slice(1), rel);
+    const to = lang === 'en' && rel === 'index.html' ? path.join(OUT, rel) : path.join(OUT, pageLocale(rel, lang).prefix.slice(1), rel);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, render(src, rel, lang));
   }
@@ -136,7 +144,7 @@ const urls = [];
 for (const rel of [...pages].sort()) {
   const lastmod = gitDate(path.join('site', rel));
   const alts = ['zh', 'en']
-    .map((l) => `    <xhtml:link rel="alternate" hreflang="${LANGS[l].hreflang}" href="${HOST + pageUrl('/' + rel, l)}" />`)
+    .map((l) => `    <xhtml:link rel="alternate" hreflang="${pageLocale(rel, l).hreflang}" href="${HOST + pageUrl('/' + rel, l)}" />`)
     .concat(`    <xhtml:link rel="alternate" hreflang="x-default" href="${HOST + pageUrl('/' + rel, 'en')}" />`)
     .join('\n');
   for (const l of ['zh', 'en']) {
@@ -153,9 +161,16 @@ const redirects = ['/en/ / 301', '/en / 301', '/index.html / 301'];
 for (const rel of [...pages].sort()) {
   if (rel === 'index.html') continue;
   const to = pageUrl('/' + rel, 'zh');
-  redirects.push(`${to.replace(/^\/zh/, '')} ${to} 301`, `/${rel} ${to} 301`);
+  const bare = to.slice(pageLocale(rel, 'zh').prefix.length);
+  if (rel === 'miniatures/index.html') {
+    for (const alias of ['/zh', '/zh-tw']) {
+      for (const suffix of ['', '/', '/index.html']) redirects.push(`${alias}/miniatures${suffix} ${to} 301`);
+    }
+    redirects.push(`/zh-TW/miniatures ${to} 301`);
+  }
+  redirects.push(`${bare} ${to} 301`, `/${rel} ${to} 301`);
   // a folder page is also reachable without the trailing slash (/devlog), which used to 404
-  if (to.endsWith('/')) redirects.push(`${to.replace(/^\/zh/, '').slice(0, -1)} ${to} 301`);
+  if (to.endsWith('/')) redirects.push(`${bare.slice(0, -1)} ${to} 301`);
 }
 fs.writeFileSync(path.join(OUT, '_redirects'), redirects.join('\n') + '\n');
 
