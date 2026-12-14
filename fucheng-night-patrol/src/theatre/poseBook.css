@@ -1,0 +1,101 @@
+#app.proof{
+  --fiber:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence baseFrequency='.68' numOctaves='3' seed='17'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.16' filter='url(%23p)'/%3E%3C/svg%3E");
+  background:var(--fiber) 0 0/145px,linear-gradient(135deg,#eee0c2,#dbbf92);
+  overflow:auto;touch-action:pan-y;font:700 16px "Swei Sugar TC","Songti TC",serif
+}
+#proof{max-width:1152px;margin:auto;padding:clamp(14px,4vh,46px) 24px 42px}
+.proofHead,.proofControls,.proofTime{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.proofHead{margin:0 10px 18px;letter-spacing:.1em}
+.proofHead small{text-align:right;color:#874929}
+.proofHead strong{font-size:clamp(22px,2.3vw,32px);letter-spacing:.16em}
+.proofHead a{color:inherit;text-decoration:none;justify-self:start;padding-block:10px}
+#proof .binding{
+  display:grid;grid-template-columns:40% 60%;min-height:min(70vh,650px);
+  background:var(--fiber) 0 0/135px,linear-gradient(90deg,#faedcf,#fff3d9 34%,#eddbb8 39.9%,#bc9769 40%,#eed9b4 40.25%,#fff3d9 47%,#faedcf);
+  box-shadow:0 3px #d1b182,0 6px #f4e0b8,0 11px #784330,0 15px 24px #6845284d;
+  border:5px solid #9e452c;border-radius:4px 10px 10px 4px
+}
+#proof .plate{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 0;min-width:0}
+.portraitName{text-align:center;letter-spacing:.16em}
+.portraitName b{font-size:clamp(25px,2.2vw,32px)}
+.portraitName small{display:block;color:#92623c;margin-top:6px;letter-spacing:.09em}
+.proofStage{width:100%;max-width:400px;position:relative;isolation:isolate}
+.proofStage:before,.proofStage:after{content:'';position:absolute;inset:0 1% 11%;z-index:-1;opacity:.4;background:var(--fiber) 0 0/100px,linear-gradient(#ba9262 50%,transparent);clip-path:polygon(0 65%,28% 47%,68% 71%,84% 62%,100% 71%,100% 100%,0 100%)}
+.proofStage:after{background:var(--fiber) 0 0/100px,linear-gradient(#587455 52%,transparent);clip-path:polygon(0 78%,28% 69%,49% 77%,84% 55%,100% 63%,100% 100%,0 100%)}
+.proofStage canvas{width:100%;display:block}
+.proofControls,.proofTime{width:86%;text-align:center;gap:8px}
+.proofControls strong{font-size:19px;letter-spacing:.12em}
+.proofTime{grid-template-columns:auto 1fr auto;margin-top:9px;font-size:14px}
+.proofTime input{width:100%;min-width:20px;accent-color:#a23f29;cursor:ew-resize;touch-action:none}
+.proofTime button{color:var(--red)}
+#proof button{position:relative;isolation:isolate;padding:6px 11px;min-height:39px}
+#proof button[aria-pressed=true]{color:#fff4dc}
+#proof button[aria-pressed=true]:before{content:'';position:absolute;inset:3px 0;z-index:-1;background:var(--fiber) 0 0/90px,#a43d28;clip-path:polygon(9% 3%,90% 0,100% 52%,91% 100%,8% 97%,0 49%)}
+#proof button[aria-pressed=false]:hover,.proofHead a:hover{color:var(--red)}
+#proof .proofList{padding:32px 5% 30px 6%;align-self:center}
+#proof .tabs{display:flex;gap:8px;border-bottom:1px solid #cba373;padding-bottom:10px;justify-content:center}
+#proof .tabs button{padding-inline:18px;font-size:18px}
+#proof .proofNames{display:flex;justify-content:center;flex-wrap:wrap;gap:3px;margin:12px 0}
+#proof .proofNames button{font-size:15px}
+#proof .proofNames button[aria-pressed=true]:before{background-color:#4c6452}
+#proof .studies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:10px}
+#proof .studies button{padding:0 0 8px;font-size:15px;letter-spacing:.07em}
+#proof .studies button[aria-pressed=true]:before{inset:auto 8% 3px;height:30px}
+#proof .studies canvas{display:block;width:100%;max-width:144px;margin:0 auto 4px}
+@media(max-width:820px){
+  #proof{padding:12px 10px calc(25px + env(safe-area-inset-bottom))}
+  #proof .binding{display:block;background:var(--fiber) 0 0/125px,#fff2d6}
+  .proofHead{margin-bottom:8px;font-size:14px;letter-spacing:0}
+  #proof .plate{padding:15px 0 5px}
+  .proofStage{max-width:min(237px,28dvh)}
+  .portraitName b{font-size:21px}
+  .portraitName small{display:inline-block;margin-left:12px;font-size:12px}
+  #proof .proofList{padding:8px 3% 18px;border-top:2px solid #c39762}
+  .proofTime,.proofControls{margin:0;width:min(90%,340px);font-size:14px}
+  #proof .tabs button{font-size:15px;padding-inline:12px}
+  #proof .tabs{padding-bottom:4px}
+  #proof .proofNames{margin:4px 0;gap:0}
+  #proof .studies button{font-size:13px;letter-spacing:0}
+  #proof .studies button[aria-pressed=true]:before{inset:auto 2% 2px;height:29px}
+  #proof .studies{row-gap:3px}
+}
+#proof{position:relative;inset:auto;overflow:visible;cursor:auto;touch-action:pan-y}
+@media(min-width:821px){
+  #proof .studies canvas{max-width:clamp(94px,15.2vh,144px)}
+  #proof .proofList{padding-block:clamp(15px,2.2vh,32px)}
+  #proof .proofNames{margin-block:7px}
+}
+#app.proof{overflow-x:hidden}
+#proof .binding{padding:14px 2.5%;grid-template-columns:43% 57%}
+#proof .plate,#proof .proofList{background:var(--fiber) 0 0/125px,#fff3d9;align-self:stretch;box-shadow:0 3px 1px #56270f61}
+#proof .proofList{display:flex;flex-direction:column;justify-content:center;background:var(--fiber) 0 0/128px,linear-gradient(90deg,#cba570,#faeacd 4%,#fff3d9 10%)}
+#proof .proofStage{width:91%;background:var(--fiber) 0 0/130px,linear-gradient(#f2cd94,#ffead0 76%,#d5aa75 76%,#e9cf9c);outline:4px solid #fff9e8;margin:14px 0;box-shadow:0 3px 8px #66412e88}
+#proof .proofStage::before,#proof .proofStage::after{inset:0 0 20%;opacity:.65}
+#proof .set{position:absolute;inset:0;overflow:hidden;z-index:-1}
+#proof .set img{position:absolute;height:50%;bottom:23%;left:-16%;filter:drop-shadow(0 2px 1px #6f3f2444)}
+#proof .set img+img{left:auto;right:-20%;height:40%}
+#proof .set::before{content:"";position:absolute;width:21%;aspect-ratio:1;background:var(--fiber) 0 0/128px,#e78a46;top:10%;right:12%;border-radius:50%;box-shadow:0 2px 1px #87501b44}
+#proof .portraitName{position:relative;width:100%}
+#proof .portraitName::after{content:"";position:absolute;right:5%;top:-9px;width:11%;aspect-ratio:84/128;background:url(../patrol/blossom.svg) center/contain no-repeat;filter:drop-shadow(1px 2px 1px #7c452455);z-index:2}
+#proof .studies{grid-template-columns:repeat(5,minmax(0,1fr))}
+#proof .studies button{font-size:clamp(13px,1.12vw,15px)}
+#proof .tabs button{font-size:clamp(14px,1.5vw,18px);padding-inline:13px}
+#proof .tabs button:before{content:"";position:absolute;inset:2px 0;z-index:-1;background:var(--fiber) 0 0/94px,#e6b670;clip-path:polygon(0 6%,100% 0,94% 50%,100% 98%,0 100%,6% 50%)}
+#proof .tabs button[aria-pressed=true]:before{background-color:#a63c29}
+@media(min-width:821px){
+ #proof{width:83%;padding:clamp(14px,3vh,40px) 16px 30px}
+ #proof .binding{min-height:min(68vh,550px)}
+ #proof .plate{padding:18px 0}
+ #proof .proofList{padding-inline:5% 4%}
+ #proof .proofControls{width:95%}
+ #proof .proofControls strong{font-size:16px}
+}
+@media(max-width:820px){
+ #proof .binding::before,#proof .binding::after{display:none}
+ #proof .binding{padding:8px}
+ #proof .proofStage{margin:10px 0}
+ #proof .proofList{background:var(--fiber) 0 0/128px,#fff3d9}
+ #proof .portraitName::after{width:26px}
+ #proof .studies button{letter-spacing:0}
+}
+@media(max-width:970px){#proof .studies{grid-template-columns:repeat(4,minmax(0,1fr))}}

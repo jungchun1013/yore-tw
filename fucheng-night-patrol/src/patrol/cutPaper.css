@@ -1,0 +1,151 @@
+/* The backing, cut edge and face are independent sheets. Text stays live. */
+#night {font-family:"Swei Sugar TC","Songti TC",serif}
+#night .paper,#night .carpenter,#night .tip{
+  background:var(--fiber) 0 0/130px,url(./paperback.svg) center/100% 100% no-repeat;
+  outline:0;border:0;box-shadow:none;border-radius:0;
+  filter:drop-shadow(0 7px 8px #44271435)
+}
+#night .paper:not(.route){padding-inline:clamp(25px,4.5vw,49px)}
+#night[data-page=vendor],#night[data-page=settings]{
+  width:min(96vw,534px);max-height:97dvh;background:none;height:fit-content;margin:auto;
+  padding:4px 4px 14px
+}
+#night[data-page=vendor]:has(.carpenter){width:min(98vw,696px)}
+#night[data-page=settings]::backdrop{background:#35231369}
+#night[data-page=settings] .paper{width:min(100%,390px);text-align:center;justify-items:center;padding:40px 20px;gap:13px}
+#night[data-page=settings] .paper button{width:86%;min-height:46px}
+#night .streetGuide{margin:0 5%;text-align:left;font-size:15px;line-height:1.55}
+#night .streetGuide dt{color:var(--red);font-weight:700;font-size:17px}
+#night .streetGuide dd{margin:2px 0 11px}
+#night button:not(.earthGod,.bare,.card),#night .vacancy{
+  border-radius:0;border:0;box-shadow:none;
+}
+#night button:enabled:hover{box-shadow:none}
+#night button.bare{background:none;box-shadow:none;border:0}
+#night button.bare:enabled:hover{color:var(--red)}
+#night .actions button:not(.bare),#night .responses button:not(.bare),#night .paper>button:not(.bare),
+#night .primary,#night .pause,#night[data-page=settings] .paper button,#night .tip button,
+#night .leaves button,.recipes [data-cmd=returnRecipes],#night .trade,#night .shelfTabs button,#night .master button,#night .arrival button:not(.bare){
+  --cut:polygon(0 54%,8% 3%,92% 0,100% 48%,93% 98%,8% 100%);
+  position:relative;isolation:isolate;background:none;box-shadow:none;border:0;
+  border-radius:0;filter:drop-shadow(0 2px 1px #5a311d33);
+  --back:#bd8d59;--front:#f6d699;color:#542f22
+}
+#night :is(.actions button:not(.bare),.responses button:not(.bare),.paper>button:not(.bare),.primary,.pause,.tip button,.leaves button,.recipes [data-cmd=returnRecipes],.trade,.shelfTabs button,.master button,.arrival button:not(.bare))::before,
+#night[data-page=settings] .paper button::before,
+#night :is(.actions button:not(.bare),.responses button:not(.bare),.paper>button:not(.bare),.primary,.pause,.tip button,.leaves button,.recipes [data-cmd=returnRecipes],.trade,.shelfTabs button,.master button,.arrival button:not(.bare))::after,
+#night[data-page=settings] .paper button::after{
+  content:"";position:absolute;inset:1px -2px -1px 1px;z-index:-2;
+  background:var(--fiber) 0 0/110px,var(--back);clip-path:var(--cut);transform:rotate(1.8deg);pointer-events:none
+}
+#night :is(.actions button:not(.bare),.responses button:not(.bare),.paper>button:not(.bare),.primary,.pause,.tip button,.leaves button,.recipes [data-cmd=returnRecipes],.trade,.shelfTabs button,.master button,.arrival button:not(.bare))::after,
+#night[data-page=settings] .paper button::after{
+  inset:0;transform:rotate(-.45deg);z-index:-1;background-color:var(--front)
+}
+#night :is(.actions,.responses,.paper,.arrival,.tip,.carpenter,.draft,.till) button.primary,
+#night[data-page=settings] .paper .primary,#night .master button.bare,#night .shelfTabs button.picked{
+  --front:#aa4027;--back:#e3a451;color:#fff4dc
+}
+#night button.pause{position:absolute;--cut:polygon(21% 1%,77% 0,100% 49%,81% 98%,23% 100%,0 50%);--front:#72432e;--back:#f8d68e;color:#fff5d7}
+#night .paper button:focus-visible,#night .carpenter button:focus-visible{outline:2px dashed #793c23;outline-offset:1px}
+#night .roles button,#night .vacancy,#night .routes button,#night .stall .dishes button,#night .album .samples button{
+  clip-path:polygon(0 10%,4% 0,96% 1%,100% 9%,99.6% 92%,96% 99%,3% 100%,0 90%);
+  background:var(--fiber) 0 0/126px,#f5dfb4;border:none;box-shadow:none;border-radius:0
+}
+#night .stall .dishes button,#night .album .samples button{background:none;clip-path:none;position:relative;isolation:isolate}
+#night .stall .dishes button img,#night .samples button img{filter:drop-shadow(1px 3px 1px #64381a35)}
+#night .stall .dishes button::before,#night .album .samples button::before{
+  content:"";position:absolute;inset:1% 2%;background:var(--fiber) 0 0/110px,#d4aa6326;z-index:-1;
+  clip-path:polygon(12% 3%,94% 0,100% 85%,91% 98%,3% 100%,0 14%);transform:rotate(-1deg)
+}
+#night .stall .dishes button.picked::before,#night .album .samples button[aria-pressed=true]::before{background-color:#eabb72ab;transform:rotate(1deg)}
+#night .stall .dishes button.picked::after,#night .samples button[aria-pressed=true]::after{
+  content:"";position:absolute;top:5%;right:6%;width:13px;height:14px;clip-path:polygon(20% 0,80% 2%,100% 50%,80% 100%,20% 100%,0 52%);background:var(--fiber),#b54228
+}
+#night .roles button.selected{background:var(--fiber),#f2cd8f;box-shadow:inset 5px 0 #af4328}
+#night .vacancy{background:var(--fiber),#d8bb833d}
+#night .album .tabs button{border-radius:0;clip-path:polygon(0 15%,8% 0,91% 2%,100% 15%,98% 100%,1% 100%)}
+#night .album .samples.many{grid-template-columns:repeat(4,minmax(0,1fr))}
+#night .album .samples.many button{font-size:clamp(11px,1vw,14px);padding:3px 0}
+#night .album .samples.many button img{max-height:62px}
+.live:is([data-tools=yard],[data-tools=cast]) #pan button{
+  border-radius:0;background:var(--fiber) 0 0/110px,#ffe4b0;
+  clip-path:polygon(23% 0,79% 3%,100% 50%,77% 100%,22% 96%,0 50%);
+  box-shadow:inset 0 -3px #c69059
+}
+#pieces [data-count]::after,#furniture [data-place][aria-pressed=true]{
+  border-radius:0;clip-path:polygon(10% 3%,88% 0,100% 17%,97% 89%,87% 100%,4% 98%,0 12%);
+  box-shadow:none
+}
+#furniture [data-place][aria-pressed=true]{background:var(--fiber),#d18b52a6}
+#objects .glow img{filter:drop-shadow(0 0 11px #ffb633)}
+#night .carpenter{position:relative;padding:29px 5.6% 36px;display:grid;gap:12px;width:100%;margin:auto}
+#night .carpenter .line{padding-inline:3.5%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+#night .carpenter .line button{justify-self:start}
+#night .carpenter .line .money{justify-self:end}
+#night .carpenter h3{font-size:clamp(21px,4vw,31px);letter-spacing:.12em}
+.showroom{position:relative;aspect-ratio:620/252;background:url(./joinery.svg) center/100% 100% no-repeat}
+.master,.samplePlinth{position:absolute;display:flex;align-items:center;justify-content:center;inset:21% 53% 11% 8%}
+.master img,.samplePlinth img{height:96%;max-width:100%;object-fit:contain;filter:drop-shadow(2px 3px 1px #4d241a61)}
+#night .master button.bare{position:absolute;bottom:-9%;left:50%;translate:-50% 0;padding:3% 15%;white-space:nowrap;font-size:16px}
+.samplePlinth{inset:33% 8% 13% 48%}
+.samplePlinth::before{content:"";position:absolute;bottom:-1%;width:88%;height:14%;background:#67311f50;clip-path:polygon(8% 3%,88% 0,100% 50%,91% 95%,6% 100%,0 48%)}
+.shelfTabs,.wares{display:flex;align-items:end;justify-content:center}
+#night .shelfTabs{gap:1%;margin:2px auto;width:91%}
+#night .shelfTabs button{--back:#415044;--front:#586c58;color:#fff3d6;padding:7px 0;flex:1;letter-spacing:.13em}
+#night .wares{position:relative;isolation:isolate;padding:10px 2% 17px;gap:1%}
+.wares::before,.wares::after{content:"";position:absolute;z-index:-1;bottom:0;width:100%;height:15px;background:var(--fiber),#935838;clip-path:polygon(0 1%,100% 5%,98% 90%,2% 100%)}
+.wares::after{bottom:9px;height:10px;background-color:#ce9351;clip-path:polygon(2% 1%,98% 0,100% 98%,0 100%)}
+#night .wares button{width:min(24%,calc(98% / var(--pieces)));background:none;padding:0 1% 7px;font-size:15px;white-space:nowrap;color:#5c3824;position:relative}
+#night .wares img{width:100%;height:62px;object-fit:contain;display:block;margin-bottom:6px;filter:drop-shadow(1px 3px 1px #62351738)}
+#night .wares .picked{color:#9f321e}
+.wares .picked::before{content:"";position:absolute;top:-12px;left:calc(50% - 8px);width:16px;height:10px;background:var(--fiber),#b64b2c;clip-path:polygon(0 0,100% 3%,52% 100%)}
+.till{display:flex;align-items:center;justify-content:space-between;padding:0 4%;gap:8px}
+#night .till p{font-size:15px;color:#77553d}
+#night .till button{white-space:nowrap}
+@media(max-width:550px){
+  #night .carpenter{padding:26px 5.8% 32px;gap:10px;font-size:14px}
+  #night .carpenter .line{padding-inline:2%;gap:2px;font-size:13px}
+  #night .carpenter .line button{white-space:nowrap;font-size:12px}
+  #night .carpenter .money{white-space:nowrap;gap:2px}
+  #night .carpenter .money .n-icon{width:18px}
+  #night .carpenter h3{font-size:18px}
+  #night .wares button{font-size:12px}
+  #night .wares img{height:44px}
+  #night .shelfTabs{width:100%}
+  #night .master button.bare{font-size:13px;padding:3px 11px}
+  #night .till{padding:0 1%}
+  #night .till button{padding:10px 14px}
+  #night .till p{font-size:13px}
+}
+
+#night .carpenter .money{white-space:nowrap}
+#night .carpenter .till b{font-weight:600}
+#night .carpenter .till button:disabled{opacity:1;--front:#806551;--back:#b89a72}
+#night .paper .trade{--cut:polygon(0 10%,3% 0,97% 1%,100% 12%,99% 92%,96% 100%,3% 98%,0 90%);--front:#f4d9a8}
+#night .paper .line button:not(.bare){padding-inline:16px}
+#night .paper .line button.bare,#night .folioHead button{padding-inline:7px}
+#night .stall .dishes button::before{background-color:#d6a45b30}
+#night .stall .dishes button.picked::before{background-color:#e9b269ba}
+#night .paper.route{padding-block:clamp(30px,4.2vh,41px)}
+#night .stall{padding-block:32px}
+#night .paper.stall>button.bare{justify-self:center}
+#night .pause{font-family:system-ui}
+#night .wares .picked img{transform:translateY(-2px)}
+@media(max-width:380px){
+  #night .carpenter h3{font-size:16px}
+  #night .till b{font-size:12px}
+  #night .till button{padding-inline:10px;font-size:13px}
+  #night .carpenter .line button.bare{padding-inline:0}
+}
+#night[data-page=settings] .listens{display:grid;grid-template-columns:1fr 1fr;width:86%;gap:6px}
+#night[data-page=settings] .listens button{width:100%;padding-inline:4px;white-space:nowrap;font-size:clamp(12px,3.6vw,15px);--front:#edc993}
+#night[data-page=settings] .listens button.sounding{--front:#506b58;--back:#b29b66;color:#fff6de}
+#night .samplePlinth button.bare{display:block;height:100%;padding:0;position:relative}
+#night .samplePlinth button.bare img{transition:transform .16s}
+#night .samplePlinth button.bare:enabled:hover img{transform:translateY(-2px)}
+#night .album .samples.many:has(button:nth-child(20)) .samplePic{height:clamp(36px,5.7vh,52px)}
+@media(max-height:590px){
+  #night[data-page=settings] .paper{gap:6px;padding-block:24px}
+  #night[data-page=settings] .paper button{min-height:36px}
+}

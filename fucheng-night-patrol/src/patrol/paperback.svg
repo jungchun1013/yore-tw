@@ -1,0 +1,10 @@
+<svg viewBox="0 0 600 440" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<defs><pattern id="line" width="14" height="10" patternUnits="userSpaceOnUse"><path d="M0 8L14 7" stroke="#773f24" stroke-width=".7" opacity=".08"/></pattern></defs>
+<path fill="#77412c" d="M3 24L582 4L599 416L571 437L10 435Z"/>
+<path fill="#ae4530" d="M22 1L595 13L594 430L6 423L0 18Z"/>
+<path fill="#efb962" d="M7 9L572 6L599 32L587 434L27 427L4 411Z"/>
+<path fill="#fff0cf" d="M8 28L26 9L572 10L591 25L591 408L575 426L23 426L9 408Z"/>
+<path fill="url(#line)" d="M8 29L28 9L570 11L590 28V408L575 424H24L9 408Z"/>
+<path stroke="#cb955b" fill="none" stroke-width="1.3" d="M17 42Q39 43 42 20H557Q558 40 581 42V391Q558 393 556 416H43Q41 394 17 392Z"/>
+<path fill="#b45332" d="M18 31L29 20L34 20L18 36ZM565 20L581 36V30L571 20ZM17 398L34 415H28L17 404ZM565 416L582 398V404L572 416Z"/>
+</svg>

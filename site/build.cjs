@@ -3,7 +3,7 @@
 // generated from the same bilingual sources (elements carrying lang="zh" / lang="en").
 // Adds canonical + hreflang links, rewrites links to extensionless same-language URLs,
 // writes sitemap.xml and _redirects (/en/ goes to /, the old unprefixed URLs to /zh/), then copies
-// the three game builds in. SITE_ONLY=1 skips the games.
+// the game builds in. SITE_ONLY=1 skips the games.
 const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = __dirname;
 const OUT = path.join(ROOT, 'dist-site');
 const HOST = 'https://yore-tw.com';
-const GAMES = ['meowcaron', 'souls-in-abyss', 'planet-wanderer', 'prism-defense'];
+const GAMES = ['meowcaron', 'souls-in-abyss', 'planet-wanderer', 'prism-defense', 'fucheng-night-patrol'];
 const LANGS = {
   zh: { html: 'zh-TW', hreflang: 'zh-Hant', prefix: '/zh', locale: 'zh_TW', name: '中文', menuLabel: '語言' },
   en: { html: 'en', hreflang: 'en', prefix: '/en', locale: 'en_US', name: 'English', menuLabel: 'Language' },

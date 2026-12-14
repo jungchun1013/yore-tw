@@ -1,0 +1,21 @@
+<svg viewBox="0 0 200 190" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <pattern id="mesh" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path fill="#4e3a30" d="M0 0h7v7H0z"/><path stroke="#cea779" stroke-width="3" d="M1 0v7"/></pattern>
+ <pattern id="scale" width="6" height="12" patternUnits="userSpaceOnUse"><path stroke="#f8e3a4" stroke-width="1.5" d="M1 0V7"/></pattern>
+ <linearGradient id="wood" x1="0" x2=".2" y2="1"><stop stop-color="#db673b"/><stop offset="1" stop-color="#a93922"/></linearGradient>
+ <filter id="s"><feDropShadow dx="1" dy="3" stdDeviation="1" flood-color="#431b0c" flood-opacity=".4"/></filter>
+</defs>
+<g transform="rotate(-7 100 100)">
+<path d="M161 71L101 10" stroke="#e9d4a7" stroke-width="4"/><circle cx="101" cy="10" r="6" fill="#ba4230"/>
+<path d="M41 75V51Q41 42 50 42H142Q149 42 149 50V75" stroke-width="10" stroke="#723721" fill="none"/>
+<path fill="#583228" d="M32 156h18v15H32zM147 156h18v15h-18z"/>
+<rect x="13" y="62" width="174" height="102" rx="14" fill="url(#wood)"/>
+<rect x="20" y="69" width="160" height="86" rx="9" fill="#f3ba60"/>
+<rect x="23" y="71" width="154" height="81" rx="8" fill="#fce3ad"/>
+<circle cx="65" cy="111" r="35" fill="url(#mesh)" stroke="#b47337" stroke-width="4"/>
+<path fill="#335359" d="M108 82h59v27h-59z"/><path fill="url(#scale)" d="M110 85h55v19h-55z"/><path stroke="#fb7146" stroke-width="3" d="M145 83v25"/>
+<g filter="url(#s)" fill="#bd492e" stroke="#eeaa50" stroke-width="2">
+<circle cx="121" cy="130" r="12"/><circle cx="154" cy="130" r="12"/></g>
+<path stroke="#ffde95" stroke-width="3" d="M121 130l-4-8M154 130l6-7"/>
+<path d="M25 28Q39 18 54 27M14 15Q36 0 61 14M170 31Q178 33 180 42M172 16Q190 22 194 39" fill="none" stroke-linecap="round" stroke-width="5" stroke="#ffd27e"/>
+</g></svg>

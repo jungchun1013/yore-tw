@@ -1,0 +1,24 @@
+<svg viewBox="0 0 124 510" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <pattern id="brocade" width="22" height="22" patternUnits="userSpaceOnUse"><path fill="none" stroke="#ffd886" stroke-width="1.5" d="M11 0L22 11 11 22 0 11Z M7 11l4-4 4 4-4 4Z"/></pattern>
+ <g id="flower">
+ <path d="M0-25L10-14 23-8 17 6 15 21 0 17 -15 21-17 5-24-8-11-13Z" fill="#f7bc69"/>
+ <path id="petal" fill="#ffeec8" d="M0 0L-11-15-8-25 1-28 10-23 11-13Z"/>
+ <use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+ <path fill="#d75733" d="M0-3C-12-21 12-21 0-3C12-23 22-1 4 0C25-3 15 17 2 4C16 21-14 20-2 4C-24 18-22-9-4 0C-23-4-14-21 0-3"/>
+ <circle r="5" fill="#f2ac48"/></g>
+ </defs>
+ <path d="M67 471Q10 419 90 348C-5 304 9 145 111 189C26 150 17 294 92 320Q6 427 67 471" fill="#7e3426"/>
+ <path d="M118 86C-36 161 33 298 94 296L111 330C-39 307-17 111 113 63" fill="#bf422f"/>
+ <path d="M113 104C-5 162 31 285 98 289L106 307C-13 285-7 142 115 82" fill="#ecb064"/>
+ <path d="M116 117C15 159 32 260 113 278L103 297C-2 257 16 133 111 92" fill="#fff0cd"/>
+ <path d="M105 42L115 67C66 89 59 170 104 196L98 223C28 184 44 68 105 42" fill="#b73d2c"/>
+ <path d="M105 42L115 67C66 89 59 170 104 196L98 223C28 184 44 68 105 42" fill="url(#brocade)" opacity=".56"/>
+ <path d="M32 247V394M59 253V477" stroke="#d18457" stroke-width="2.5"/>
+ <path d="M32 303l19 19-19 19-19-19z" fill="#c3462a"/><path d="M32 303l19 19-19 19-19-19z" fill="url(#brocade)"/>
+ <path d="M59 367l13 14-13 14-14-14z" fill="#f5c76f"/>
+ <circle cx="32" cy="387" r="8" fill="#c19745"/><circle cx="59" cy="415" r="7" fill="#a43d27"/>
+ <path d="M52 424h14l7 53-13-6-1-21-3 23-11 6z" fill="#cb5031"/>
+ <use href="#flower" transform="translate(56 254) scale(1.6)"/>
+ <use href="#flower" transform="translate(28 211) scale(.65)"/>
+</svg>

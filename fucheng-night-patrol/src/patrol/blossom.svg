@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 128">
+<defs>
+ <path id="petal" d="M42 42L24 24 30 7 41 3 53 7 58 25Z" fill="#fff0cf"/>
+ <path id="fold" d="M42 42L42 4 53 7 58 25Z" fill="#eec79d"/>
+ <g id="p"><use href="#petal"/><use href="#fold"/></g>
+ <path id="inner" d="M42 42Q28 19 42 19Q56 19 42 42Z" fill="#c24127"/>
+</defs>
+<path d="M42 23v85" stroke="#e6ae53" stroke-width="3"/>
+<path d="M42 89l-12 33 10-2 2-17 3 19 10-2z" fill="#c5331d"/>
+<path d="M42 72l12 11-12 14-12-14z" fill="#f9bc5d"/><path fill="#943621" d="M42 76l7 7-7 8-7-8z"/>
+<path fill="#d49442" d="M42 0l13 20 27 8-15 19 2 27-27-8-26 8 1-27L2 28l26-8z"/>
+<use href="#p"/><use href="#p" transform="rotate(72 42 42)"/><use href="#p" transform="rotate(144 42 42)"/><use href="#p" transform="rotate(216 42 42)"/><use href="#p" transform="rotate(288 42 42)"/>
+<use href="#inner"/><use href="#inner" transform="rotate(72 42 42)"/><use href="#inner" transform="rotate(144 42 42)"/><use href="#inner" transform="rotate(216 42 42)"/><use href="#inner" transform="rotate(288 42 42)"/>
+<circle cx="42" cy="42" r="8" fill="#f6b438"/>
+</svg>

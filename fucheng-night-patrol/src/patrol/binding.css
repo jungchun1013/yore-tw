@@ -1,0 +1,61 @@
+/* Folded endpapers and hanging ties shared by the two collections. */
+#app #proof .binding,#night .album .binding{
+ position:relative;isolation:isolate;border:0;border-radius:0;
+ background:var(--fiber) 0 0/112px,linear-gradient(90deg,#862f1e 1.7%,#edbb71 1.7% 2.2%,#a03e29 2.2% 98%,#7f281c 98%);
+ box-shadow:0 4px #72301f,0 12px 22px #4c221d4f
+}
+#proof .binding::before,#proof .binding::after,#night .album .binding::before,#night .album .binding::after{
+ content:"";position:absolute;inset:0 auto 0 -10.8%;width:12%;z-index:-1;
+ background:url(./cord.svg) center right/contain no-repeat;pointer-events:none;filter:drop-shadow(1px 3px 2px #481f2840)
+}
+#proof .binding::after,#night .album .binding::after{left:auto;right:-10.8%;transform:scale(-1,-1)}
+#proof .proofHead a,#night .album .folioHead button.bare{
+ padding:7px 28px 7px 16px;justify-self:start;color:#fff1cd;background:var(--fiber) 0 0/80px,#a3402a;
+ clip-path:polygon(0 6%,100% 0,90% 50%,100% 94%,0 100%);transform:rotate(-2deg)
+}
+#proof .proofHead a:hover,#night .album .folioHead button.bare:hover{transform:rotate(0deg) translateY(-2px)}
+#night .album .tabs{overflow:visible;gap:7px;align-items:end}
+#night .album .tabs button{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:5px;
+ color:#482e22;box-shadow:none;background:var(--fiber) 0 0/89px,#ebb978;
+ height:48px;clip-path:polygon(3% 3%,94% 0,100% 100%,0 100%);border-radius:0;
+ transform-origin:bottom center;transform:rotate(-2deg);transition:transform .16s ease
+}
+#night .album .tabs button:nth-child(3n+2){background-color:#aec7bb;transform:rotate(1.8deg)}
+#night .album .tabs button:nth-child(3n+3){background-color:#edac85;transform:rotate(.8deg)}
+#night .album .tabs button[aria-current=true],#night .album .tabs button:hover{
+ background-color:#a43d28;color:#fff8df;transform:translateY(-5px);box-shadow:inset 0 3px #e7ae5c;clip-path:polygon(0 0,97% 0,100% 100%,0 100%)
+}
+#night .album .tabs button[aria-current=true]{height:54px;margin-bottom:-5px}
+#night .album .tabs :is(img,.n-icon){width:25px;height:25px;object-fit:contain;filter:drop-shadow(1px 2px 0 #4f2e2044)}
+#night .album .specimen .mounting{
+ background:var(--fiber) 0 0/95px,linear-gradient(#eecc91,#f6e1b5);
+ isolation:isolate;border:5px solid #fff8df;box-shadow:0 2px 4px #6c431d44;transform:rotate(1deg)
+}
+#night .specimen .mounting::before,#night .specimen .mounting::after{content:'';position:absolute;inset:0;z-index:-1;
+ background:var(--fiber) 0 0/90px,#bf94635c;clip-path:polygon(0 55%,24% 31%,67% 76%,85% 47%,100% 62%,100% 95%,0 95%)}
+#night .specimen .mounting::after{background-color:#6885797a;clip-path:polygon(0 70%,27% 85%,78% 49%,100% 67%,100% 95%,0 95%)}
+#night .specimen .mounting :is(img,canvas,.n-icon){filter:drop-shadow(0 4px 2px #54251335)}
+#night .album .mounting.unseen :is(img,canvas,.n-icon){opacity:.55;filter:grayscale(1) sepia(.55)}
+#night .album .spread{border-radius:0}
+#night .album .verso,#night .album .recto{border-radius:0}
+#night .album .binding{padding-inline:2.7%}
+#night .album .shelfTitle h3{position:relative;isolation:isolate;padding:3px 23px;color:#fff2ce;font-size:22px}
+#night .album .shelfTitle h3::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--fiber) 0 0/112px,#456660;clip-path:polygon(3% 5%,100% 0,92% 52%,99% 97%,0 100%,6% 50%)}
+@media(min-width:781px){
+ #night .album{width:min(81%,990px)}
+ #night .album .tabs{margin-inline:1.8%}
+ #night .album .tabs button{width:auto;min-width:0;padding-inline:5px;letter-spacing:0;font-size:clamp(13px,1.24vw,17px)}
+ #night .album .binding::after,#proof .binding::after{transform:scaleX(-1)}
+}
+@media(max-width:1070px){
+ #night .album .tabs :is(img,.n-icon){display:none}
+}
+@media(max-width:780px){
+ #night .album .tabs{gap:3px}
+ #night .album .tabs button,#night .album .tabs button[aria-current=true]{font-size:14px;height:32px;margin:0;transform:none}
+ #night .album .folioHead button.bare,#proof .proofHead a{padding:6px 16px 6px 9px;font-size:14px}
+ #night .album .binding::after,#night .album .binding::before{display:none}
+ #night .album .shelfTitle h3{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){#night .album .tabs button{transition:none}}

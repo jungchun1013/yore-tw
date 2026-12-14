@@ -1,0 +1,24 @@
+<svg viewBox="0 0 620 252" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<filter id="p"><feTurbulence type="fractalNoise" baseFrequency=".54" numOctaves="4" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".4"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/></filter>
+<pattern id="boards" width="50" height="250" patternUnits="userSpaceOnUse"><path fill="#ae6744" d="M0 0H50V250H0Z"/><path stroke="#965035" stroke-width="3" d="M0 0V250"/><path stroke="#ffcc8c" opacity=".26" d="M5 0v220M15 100v60M42 65v40"/></pattern>
+<pattern id="stripe" width="100" height="80" patternUnits="userSpaceOnUse"><path fill="#884028" d="M0 0H100V54Q77 73 50 55Q25 73 0 54Z"/><path fill="#cf643e" d="M0 0H50V50Q25 68 0 50Z"/><path fill="#ffe0ae" d="M50 0H100V50Q75 68 50 50Z"/><path stroke="#8d452e" stroke-width="2" opacity=".35" d="M0 45h100"/></pattern>
+<pattern id="pane" width="23" height="26" patternUnits="userSpaceOnUse"><path fill="#ffdc99" d="M2 2H21V24H2Z"/></pattern>
+<g id="sash"><path fill="#663c2b" d="M0 0h126v138H0Z"/><path fill="url(#pane)" d="M6 5h114v126H6Z"/><path stroke="#82432e" stroke-width="6" d="M61 2v133M2 67h121"/><path fill="none" stroke="#d59156" stroke-width="4" d="M0 1V138H126"/></g>
+</defs>
+<g filter="url(#p)">
+<path fill="url(#boards)" d="M6 11L611 5L616 232L3 235Z"/>
+<use href="#sash" x="31" y="51"/><use href="#sash" x="465" y="51"/>
+<path fill="#633927" d="M184 47H447V207H184Z"/>
+<path fill="#ffdeb2" d="M192 47H439V200H192Z"/>
+<circle fill="#ed9761" cx="376" cy="96" r="23"/>
+<path fill="#d9bd8a" d="M192 135L305 83L439 144V195H192Z"/><path fill="#96a580" d="M192 135L222 116L327 155L409 115L439 131V195H192Z"/>
+<path fill="#618175" d="M192 143L260 118L422 183L439 178V200H192Z"/>
+<path stroke="#e09c66" stroke-width="7" d="M15 57v155M604 57v155"/>
+<path fill="#6e3828" d="M1 194H619V248H2Z"/><path fill="#edb564" d="M13 183H604L620 208H1Z"/>
+<path fill="#c47d48" d="M2 207H618V215H2Z"/><path fill="#915336" d="M10 216H612V241H10Z"/>
+<path fill="#b77743" d="M22 217H29V243H22ZM590 217H598V243H590Z"/>
+<path fill="#6c3828" d="M4 7H616V28H4Z"/>
+<path fill="url(#stripe)" d="M12 9H608L620 66H0Z"/>
+<path fill="#db995b" d="M9 2L611 3V13L9 12Z"/>
+</g></svg>

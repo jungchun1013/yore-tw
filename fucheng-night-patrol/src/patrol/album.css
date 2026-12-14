@@ -1,0 +1,132 @@
+#night[data-page=book]{
+  background:var(--fiber),radial-gradient(ellipse at 52% 30%,#f5e8ce,#dcc39c);
+  font-family:"Swei Sugar TC","Songti TC","PMingLiU",serif;
+  padding:max(10px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom))
+}
+#night .album{width:min(94%,990px);margin:auto;--forest:#475b49;--seal:#ad4128}
+#night .album :is(button,small){font-family:inherit}
+#night .album button{background:transparent;border:0;color:inherit;border-radius:0;padding:6px;font-size:16px}
+#night .album button:enabled:hover{color:var(--seal);box-shadow:none;transform:none}
+#night .album .folioHead{display:grid;align-items:center;grid-template-columns:1fr auto 1fr;margin:0 0 18px}
+#night .folioHead button{justify-self:start}
+#night .folioHead b{font-size:27px;letter-spacing:.24em}
+#night .folioHead small{text-align:right;font-size:16px}
+#night .album .tabs{display:flex;position:relative;gap:5px;justify-self:auto;overflow:auto;scrollbar-width:none;margin-inline:26px;align-items:end;justify-content:center;padding-top:2px}
+#night .album .tabs button{white-space:nowrap;flex:auto;letter-spacing:.12em;width:auto;height:35px;padding:6px 11px 5px;
+  color:#f9e9c8;background:var(--fiber),#69755c;border-radius:6px 6px 0 0}
+#night .album .tabs button:nth-child(3n+2){background-color:#466261}
+#night .album .tabs button:nth-child(3n+3){background-color:#855938}
+#night .album .tabs button[aria-current=true],#night .album .tabs button:hover{background-color:var(--seal);color:#fff4d8}
+#night .binding{padding:12px 15px 19px;position:relative;border-radius:9px 8px 10px 8px;background:var(--fiber),var(--forest);
+  box-shadow:0 3px #273f37,0 13px 25px #5d361e50,inset 0 0 0 2px #425040,inset 0 0 0 5px #ffffff0a}
+#night .spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;perspective:1700px;
+  box-shadow:0 1px #ae9372,0 3px #f0deb8,0 4px #b29d77,0 6px #e1cdab,0 7px #4933224a;touch-action:pan-y}
+#night .album article{padding:clamp(22px,3vw,38px);min-height:clamp(485px,65vh,584px);background:var(--fiber),var(--fold),#fff4dc;
+  display:flex;flex-direction:column;position:relative;min-width:0}
+#night .album .verso{--fold:linear-gradient(90deg,#7a53140b,#ffffed36 82%,#f8e7c6a6 94%,#b29b7166);border-radius:3px 13px 1px 4px}
+#night .album .recto{--fold:linear-gradient(90deg,#59360b44,#f9ebd599 7%,transparent 24%,#ffe2a426);border-radius:13px 4px 4px 1px}
+#night .album .turning{position:absolute;inset:0 0 0 50%;z-index:2;transform-origin:left center;box-shadow:-12px 0 21px #72462830;overflow:hidden;pointer-events:none;backface-visibility:hidden}
+#night .album .turning.verso{inset:0 50% 0 0;transform-origin:right center}
+#night .album .front,#night .chronicle,#night .specimen{margin:auto 0;display:grid;gap:12px}
+#night .album .bookTitle{display:flex;align-items:center;justify-content:center;font-size:clamp(29px,3.5vw,43px);letter-spacing:.16em;color:#412f23}
+#night .printSky{height:clamp(100px,16vh,160px);position:relative;isolation:isolate;text-align:center;border-bottom:1px solid #ab8857}
+#night .printSky:before{content:'';position:absolute;inset:10% 0 0;z-index:-1;background:var(--fiber),#a3a57588;clip-path:polygon(0 100%,0 78%,25% 31%,62% 83%,78% 45%,100% 93%,100% 100%)}
+#night .printSky:after{content:'';position:absolute;right:16%;top:6%;z-index:-2;background:var(--fiber),#dd9150;border-radius:50%;height:35%;aspect-ratio:1}
+#night .printSky img{width:95%;height:100%;object-fit:contain;object-position:center bottom}
+#night .album .index button{display:flex;align-items:center;gap:12px;width:100%;padding:3px 6px;letter-spacing:.14em;font-size:17px}
+#night .album .index s{flex:1;border-bottom:1px dotted #c7a578}
+#night .album .chronicle h3,#night .shelfTitle h3{font-size:26px;letter-spacing:.14em}
+#night .chronicle .record{padding-bottom:7px;gap:16px}
+#night .chronicle .record .n-icon{width:54px}
+#night .chronicle .actions button{color:var(--seal);border-bottom:1px solid #c89a6c}
+#night .shelfTitle{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #be9e72;padding:0 0 12px}
+#night .album .samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:center;margin:auto 0;padding-top:14px}
+#night .samples button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;white-space:nowrap;padding:7px 1px;font-size:clamp(13px,1.4vw,16px);border-radius:3px}
+#night .samples button[aria-pressed=true]{background:#dca56f29;color:var(--seal);box-shadow:inset 0 0 0 1px #ac6738}
+#night .samplePic{height:clamp(55px,9.6vh,85px);width:88%}
+#night .many .samplePic{height:clamp(44px,7.4vh,65px)}
+#night .samplePic,#night .mounting{display:flex;align-items:center;justify-content:center}
+#night .samplePic img,#night .mounting img{width:100%;height:100%;object-fit:contain}
+#night .album :is(.samplePic,.mounting) .n-icon{width:auto;height:100%;aspect-ratio:1}
+#night .album .unseen :is(img,.n-icon){opacity:.38;filter:grayscale(1) sepia(.55)}
+#night .specimen{text-align:center;justify-items:center;gap:13px}
+#night .folioLine{color:#885a38;font-size:14px;letter-spacing:.24em}
+#night .mounting{width:100%;height:clamp(140px,27vh,246px);position:relative;padding:12px 14px}
+#night .mounting strong{position:absolute;bottom:0;right:4%;border:2px solid currentColor;outline:1px solid currentColor;outline-offset:-5px;color:var(--seal);font-weight:700;font-size:19px;writing-mode:vertical-rl;letter-spacing:.12em;transform:rotate(7deg);padding:8px 5px;background:#fff4d9b8;border-radius:4px}
+#night .album .specimen h3{font-size:30px;letter-spacing:.16em;line-height:1.26}
+#night .specimen b{font-size:16px;color:var(--forest)}
+#night .specimen p{font:17px/1.9 "Swei Sugar TC","Songti TC",serif;text-align:justify;max-width:21em}
+#night .specimen p:empty{display:none}
+#night .specimen .discover{border-top:1px dashed #bc9c71;padding-top:12px;font-size:15px;color:#91442a}
+#night .album .leaves{margin:15px auto 0;display:flex;align-items:center;justify-content:center;gap:28px;font-size:15px;letter-spacing:.12em}
+#night .leaves button{font:24px/1 system-ui;padding:8px 22px}
+#night .leaves button:disabled{opacity:.25}
+@media(max-width:780px){
+  #night .album .tabs{margin-inline:7px;justify-content:start;gap:3px}
+  #night .album .tabs button{font-size:14px;padding-inline:9px;letter-spacing:.05em}
+  #night .spread{grid-template-columns:minmax(0,1fr)}
+  #night .album article{min-height:0;padding:16px 20px;border-radius:0;--fold:linear-gradient(90deg,#a47a3640,transparent 6%,transparent 95%,#c8aa7730)}
+  #night .binding{padding:7px 7px 13px}
+  #night .album .turning,#night .album .turning.verso{inset:0;background-color:#fff1d4}
+  #night .album .folioHead{margin-bottom:10px}
+  #night .folioHead b{font-size:22px;letter-spacing:.12em}
+  #night .folioHead small{font-size:13px}
+  #night .album .front{gap:5px;grid-template-columns:1fr 1fr;align-items:center}
+  #night .album .bookTitle{font-size:23px;letter-spacing:.08em}
+  #night .printSky{height:66px}
+  #night .album .index{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  #night .album .index button{font-size:14px;letter-spacing:0;gap:5px;padding:5px 0}
+  #night .album .chronicle{gap:8px}
+  #night .chronicle .record .n-icon{width:40px}
+  #night .chronicle .record small{font-size:12px}
+  #night .chronicle .record{gap:8px;padding-bottom:4px}
+  #night .chronicle .line h3,#night .shelfTitle h3{font-size:21px}
+  #night .album .samples{display:grid;gap:3px;grid-template-columns:repeat(4,minmax(0,1fr));padding-top:10px}
+  #night .album .samples button{font-size:12px;padding:4px 0;gap:1px}
+  #night .album .samplePic{height:clamp(32px,5.6vh,52px)}
+  #night .album .mounting{height:clamp(110px,19vh,190px);padding:6px}
+  #night .specimen{gap:8px}
+  #night .album .specimen h3{font-size:24px}
+  #night .specimen p{font-size:15px}
+  #night .leaves{margin-top:9px}
+  #night .shelfTitle{padding-bottom:6px}
+  #night .album .affinity summary{font-size:15px}
+  #night .album .affinity summary span{font-size:13px}
+  #night .album .affinity summary img{height:32px}
+}
+@media(max-width:360px){
+  #night .album article{padding-inline:11px}
+  #night .album .index small{font-size:12px}
+  #night .album .samples button{font-size:11px}
+}
+#night .album :is(.samplePic,.mounting) canvas{width:100%;height:100%;object-fit:contain}
+#night .album .unseen canvas{opacity:.38;filter:grayscale(1) sepia(.55)}
+#night .harborPrint{width:100%;aspect-ratio:2;display:flex;align-items:end;justify-content:center;border-bottom:2px solid #548486;background:linear-gradient(transparent 92%,#e4c597 92%)}
+#night .harborPrint img{width:32%;height:auto;max-height:100%;object-position:bottom}
+@media(min-width:781px){
+  #night .album article{min-height:clamp(500px,70vh,610px)}
+  #night .album .many .samplePic{height:clamp(40px,6vh,60px)}
+}
+@media(max-width:780px){
+  #night .album{margin-top:0}
+  #night .album .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 3px}
+  #night .album .tabs button{padding:3px 1px;height:29px;letter-spacing:0}
+  #night .album .tabs button:nth-child(-n+4){border-radius:5px 5px 1px 1px}
+  #night .album .tabs button:nth-child(n+5){border-radius:1px}
+  #night .album .samples:not(.many){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #night .album .samplePic{height:clamp(32px,5.1vh,48px)}
+  #night .album .leaves{margin-top:6px}
+  #night .album .recto{padding-top:9px}
+  #night .album .verso{padding-bottom:12px}
+  #night .album .mounting{height:clamp(102px,17vh,175px)}
+}
+#night .album article:not(.turning){z-index:2;backface-visibility:hidden}
+#night .album .verso{transform-origin:right center}
+#night .album .recto{transform-origin:left center}
+#night .album .turning{z-index:1}
+#night .album .turning:last-child{z-index:3}
+#night .album .previousSheet{display:grid;grid-template-rows:auto 1fr;position:absolute;inset:0;z-index:4;backface-visibility:hidden;pointer-events:none;overflow:hidden;background:#fff4dc}
+@media(max-width:780px){
+  #night .album .spread{min-height:clamp(475px,calc(100dvh - 215px),730px);grid-template-rows:auto 1fr}
+  #night .album .spread .samples{margin-block:0}
+}

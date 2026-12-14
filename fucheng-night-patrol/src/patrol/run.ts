@@ -1,0 +1,580 @@
+import { benefits, readRanks, type Ranks } from './affinity'
+import { waypoints } from './path'
+import { mulberry32 } from '../game/world'
+import type { SfxEvent } from '../game/types'
+import { BOSS_AT, ELITE_AT, RUN_SECONDS, RING_AT, PARADE_AT } from '../data/stages'
+import { Deck } from './deck'
+import { broadcastAt, skipDuration, skipLoss, type Point, W, H, blocks, clamp, dist, doors, floor, foodText, top, water } from './rules'
+
+export const fps=30
+export const enemyLimit=80
+export const prices={reroll:30,revive:120}
+export const merchant={x:448,y:220}
+const dt=1/fps,tau=2*Math.PI
+type Enemy=Point & {gait?:number,birdHit?:number,id:number,kind:number,hp:number,max:number,r:number,speed:number,elite:boolean,boss:boolean,slow:number,flash:number,age:number,cool:number,angle:number}
+type Shot=Point & {sacred?:boolean,kind:number,age:number,life:number,dir:number,r:number,dmg:number,hit:Map<number,number>,pierce:number}
+type Toss=Point & {from:Point,age:number,life:number,sacred:boolean,power:number,dir:number}
+export function cupPose(pair:Toss,side:number){
+  // Last eight frames are a shorter, lower rebound with its own rotation.
+  const bounce=8/fps,first=pair.life-bounce
+  const rebounding=pair.age+1e-6>=first
+  const t=clamp(rebounding?(pair.age-first)/bounce:pair.age/first,0,1)
+  const arc=4*t*(1-t)
+  const step=Math.min(.32,38/Math.max(1,dist(pair,pair.from)))
+  const fraction=rebounding?1-step*(1-t):(1-step)*t
+  const offset=side*(12+(rebounding?4:8)*arc)
+  return {
+    x:pair.from.x+(pair.x-pair.from.x)*fraction-offset*Math.sin(pair.dir),
+    y:pair.from.y+(pair.y-pair.from.y)*fraction+offset*Math.cos(pair.dir),
+    height:rebounding?(27+side*5)*arc:24*(1-t)+(64+side*14)*arc,
+    angle:side*tau*t*(rebounding?.5:1),rebounding,
+    face:rebounding&&side<0&&pair.sacred?Math.cos(Math.PI*t):1
+  }
+}
+type Drop=Point & {item:number,value:number,pull:boolean}
+type Strike=Point & {radius:number,delay:number,life:number,type:'lane'|'seal'|'wave'}
+export type Decision='level'|'box'|'rumor'|'evolve'
+export type End='win'|'lost'|'quit'
+const point=(p:Point)=>({x:p.x,y:p.y})
+export class Patrol {
+  rng:()=>number
+  deck:Deck
+  tick=0
+  get t(){return this.tick/fps}
+  pos={x:540,y:423}
+  readonly growth:ReturnType<typeof benefits>
+  get maxHP(){return this.growth.maxHP}
+  hp:number
+  inv=0
+  shield=false
+  moving=false
+  encounters=0
+  stride=0
+  facing=1
+  castAt=-1
+  castSide=1
+  hurtAt=-1
+  revivedAt=-1
+  scraps:{m:Enemy,at:number}[]=[]
+  level=1
+  xp=0
+  get need(){return Math.floor(10+this.level*2+this.level**2*.29)}
+  get levels(){return this.deck.levels}
+  decision:Decision|null=null
+  end:End|null=null
+  #earned=0
+  #spent=0
+  get coins(){return Math.floor(this.#earned*(100+this.growth.income)/100)-this.#spent}
+  revived=false
+  revive=false
+  // Use this run's earnings first. Return only the balance payable from savings.
+  purchase(item:keyof typeof prices,savings:number){
+    const cost=prices[item]
+    if(this.end||this.coins+savings<cost||item==='revive'&&(this.revive||this.revived))return
+    const used=Math.min(cost,this.coins)
+    this.#spent+=used
+    if(item==='reroll')this.deck.rerolls++
+    else this.revive=true
+    return cost-used
+  }
+  earn(amount:number,drop=false){
+    this.#earned+=amount
+    if(drop&&this.growth.extraCoin>0&&this.rng()<this.growth.extraCoin){
+      this.#earned++
+      this.effects.push({...this.pos,age:0,text:'＋1 枚'})
+    }
+  }
+  kills=0
+  rumor=-1
+  #reducedUntil=0
+  get broadcastIn(){return this.rumor<0?Math.max(0,broadcastAt-Math.floor(this.t)):0}
+  get pickupRadius(){return (74+this.growth.reach+this.levels[8]*24)*(this.t<this.#reducedUntil?1-skipLoss/100:1)}
+  path:Point[]=[]
+  events:SfxEvent[]=[]
+  message=''
+  messageTime=0
+  enemies:Enemy[]=[]
+  shots:Shot[]=[]
+  tosses:Toss[]=[]
+  #missedToss=false
+  drops:Drop[]=[]
+  collectedSeeds:Point[]=[]
+  strikes:Strike[]=[]
+  effects:(Point & {age:number,text:string})[]=[]
+  bossDown=false
+  get boss(){return this.enemies.find(m=>m.boss&&m.hp>0)}
+  get tide(){
+    if(this.stage!==2||this.t<84)return -1
+    return this.t>=BOSS_AT?(this.t-BOSS_AT)%16+24:(this.t-84)%40
+  }
+  get high(){return this.tide>=28}
+  get onBridge(){return this.rubbing&&Math.abs(this.pos.y-(385-.106*this.pos.x))<24}
+  get fireRadius(){return (78+(this.levels[1]>=3?14:0)+(this.deck.evolved.has(1)?18:0))*(1+.08*this.levels[9])}
+  get birdCount(){return !this.levels[4]?0:this.deck.evolved.has(4)?3:this.levels[4]>=3?2:1}
+  bird(i:number){
+    const angle=this.t*(3.2+.15*this.levels[6])+tau*i/this.birdCount
+    return {x:this.pos.x+120*Math.cos(angle),y:this.pos.y+120*Math.sin(angle),angle}
+  }
+  delivery=0
+  delivered=0
+  #id=0
+  #spawn=10
+  #box=0
+  savedBox=false
+  #cool=[0,0,0,0,0,0]
+  #nextBoss=0
+  #regen=0
+  #haste=0
+  #food=0
+  constructor(readonly stage:number,readonly hero:number,seed:number,readonly rubbing=false,ranks:Ranks=readRanks()){
+    this.growth=benefits(ranks)
+    this.hp=this.maxHP
+    this.rng=mulberry32(seed)
+    this.deck=new Deck(hero,this.rng)
+
+  }
+  meal=-1
+  applyMeal(id:number){
+    if(this.meal!==-1)return
+    this.meal=id
+    if(id===0)this.xp+=6
+    if(id===1)this.shield=true
+    if(id===2)this.deck.rerolls++
+  }
+  say(msg:string,sec=2){this.message=msg;this.messageTime=sec}
+  #magnet(){for(const d of this.drops)if(d.item===-1)d.pull=true}
+  #heal(n:number){this.hp=Math.min(this.maxHP,this.hp+n);this.events.push('heal')}
+  pick(index:number){
+    const id=this.deck.choices[index]
+    if(!this.decision||id===undefined)return
+    if(this.decision==='rumor'){
+      this.rumor=id
+      if(id===2){
+        this.deck.rerolls++
+        this.#reducedUntil=this.t+skipDuration
+      }
+    }else if(this.decision==='evolve'){
+      this.deck.evolved.add(id)
+      this.events.push('evolve')
+    }else if(id<12)this.levels[id]++
+    else if(id===12)this.#heal(28)
+    else if(id===13)this.earn(25)
+    else{this.#magnet();this.shield=true}
+    this.deck.choices=[]
+    this.collectedSeeds.length=0
+    this.decision=null
+    this.#offer()
+  }
+  reroll(){
+    if(this.decision!=='level'||!this.deck.rerolls||this.deck.choices.every(i=>i>=12))return
+    this.deck.rerolls--
+    this.deck.draw(true)
+  }
+  holdBox(){
+    if(this.decision!=='box'||this.savedBox||this.t>=780)return
+    this.savedBox=true
+    this.collectedSeeds.length=0
+    this.decision=null
+    this.deck.choices=[]
+    this.#offer()
+  }
+  #offer(){
+    if(this.end||this.decision)return
+    // A banked box waits for a valid build, or returns before the boss.
+    if(this.savedBox&&(this.t>=780||(this.t>=420&&this.deck.ready().length))){
+      this.savedBox=false
+      this.#box++
+    }
+    if(this.#box){
+      this.#box--
+      const ready=this.t>=420?this.deck.ready():[]
+      if(ready.length){this.decision='evolve';this.deck.choices=ready}
+      else {this.decision='box';this.deck.draw()}
+      this.events.push('chest')
+    }else if(this.xp>=this.need){
+      // Finish only nearby seeds already in flight. Distant drops stay on the ground.
+      this.drops=this.drops.filter(d=>{
+        if(d.item!==-1||!d.pull||dist(this.pos,d)>100)return true
+        this.#collectSeed(d)
+        return false
+      })
+      this.xp-=this.need
+      this.level++
+      this.hp=Math.min(this.maxHP,this.hp+(this.stage===0?4:2))
+      this.decision='level';this.deck.draw();this.events.push('level')
+    }else if(this.t>=broadcastAt&&this.rumor<0){
+      this.decision='rumor';this.deck.choices=[0,1,2]
+    }
+  }
+  #move(p:Point,x:number,y:number){
+    const oldX=p.x
+    p.x=clamp(p.x+x,24,W-24);p.y=clamp(p.y+y,top,floor)
+    for(const b of blocks[this.stage]){
+      const l=b.x-12,r=b.x+b.w+12,u=b.y-12,v=b.y+b.h+12
+      if(p.x>l&&p.x<r&&p.y>u&&p.y<v){
+        if(oldX<=l||oldX>=r)p.x=oldX<=l?l:r
+        else p.y=p.y<(u+v)/2?u:v
+      }
+    }
+  }
+  walkTo(p:Point){this.path=waypoints(this.stage,this.pos,p)}
+  #walk(ix:number,iy:number){
+    if(ix||iy)this.path=[]
+    const target=this.path[0]
+    if(target){ix=target.x-this.pos.x;iy=target.y-this.pos.y}
+    const len=Math.hypot(ix,iy)
+    this.moving=len>.1
+    if(Math.abs(ix)>.1)this.facing=Math.sign(ix)
+    const wet=this.high&&water(this.pos.x,this.pos.y)&&!this.onBridge
+    const speed=158*(1+this.growth.speed+.08*this.hero+.06*this.levels[7]+(this.rumor===0?.12:0))*(wet?.75:1)
+    const step=dt*speed
+    if(this.moving)this.stride+=step/72
+    if(target&&len<=step){this.pos=target;this.path.shift()}
+    else if(this.moving)this.#move(this.pos,ix*step/len,iy*step/len)
+  }
+  #edge(){
+    let p:Point
+    do{
+      const a=this.rng(),b=this.rng()
+      p=a<.5?{x:a<.25?24:W-24,y:top+(floor-top)*b}:{x:24+b*(W-48),y:a<.75?top:floor}
+    }while(dist(p,this.pos)<250)
+    return p
+  }
+  #enemy(kind:number,where=this.#edge(),elite=false,boss=false){
+    // Reserve room for all three elites and the boss, including during special waves.
+    if(!elite&&!boss&&this.enemies.length>=enemyLimit-ELITE_AT.length-1)return
+    const min=this.t/60
+    const hp=boss?[4400,5150,5800][this.stage]:(11+min*3.5)*(1+.07*this.stage)*[1,1.3,.86][kind]*(elite?12:1)
+    const e:Enemy={...where,id:++this.#id,kind:boss?3:kind,hp,max:hp,r:boss?38:elite?24:14,
+      speed:boss?49:(44+min*2.4+this.stage*3)*[1,.86,1.06][kind],elite,boss,age:0,slow:0,flash:0,cool:2+this.rng()*3,angle:0}
+    this.encounters|=1<<e.kind
+    this.#move(e,0,0);this.enemies.push(e)
+  }
+  #burst(type:Strike['type'],x:number,y:number,radius:number,delay:number,life=.18){
+    this.strikes.push({type,x,y,radius,delay,life})
+  }
+  #special(){
+    const t=this.t,stage=this.stage,p=this.pos,b=this.boss
+    if((t===22&&this.level===1)||t%60===0)this.#magnet()
+    if(ELITE_AT.includes(t)){
+      this.#enemy(ELITE_AT.indexOf(t),this.#edge(),true)
+      this.events.push('parade')
+    }
+    if(RING_AT.includes(t)){
+      const gap=this.rng()*tau
+      for(let i=2;i<=13;i++){
+        const a=gap+i*tau/16
+        const q={x:p.x+260*Math.cos(a),y:p.y+260*Math.sin(a)}
+        if(q.x>25&&q.x<W-25&&q.y>top&&q.y<floor)this.#enemy(0,q)
+      }
+    }
+    if(PARADE_AT.includes(t)){
+      for(let i=0;i<8;i++)this.#enemy(i%2)
+      this.events.push('parade')
+    }
+    if(t===BOSS_AT){
+      this.#enemy(0,this.#edge(),false,true);this.events.push('boss')
+      this.#nextBoss=t+2
+    }
+    if(stage===0&&t>=60&&t<BOSS_AT&&((t-60)%32===0||PARADE_AT.includes(t))){
+      const lane=t===60?1:Math.floor(this.rng()*3)
+      this.#burst('lane',doors[lane],top,64,1.8,.65)
+      if(PARADE_AT.includes(t))this.#burst('lane',doors[(lane+1)%3],top,64,2.5,.65)
+      this.events.push('parade');this.say('電梯將開')
+    }
+    if(stage===1&&[90,300,540].includes(t)){
+      this.delivery=-20;this.say('碼頭接件')
+    }
+    if(stage===2&&this.tide===24&&t<=BOSS_AT){
+      this.say('即將漲潮',2);this.events.push('parade')
+    }
+    if(b&&t>=this.#nextBoss){
+      const second=b.hp<b.max/2||t>=840
+      if(stage===0){
+        const lane=doors.reduce((x,y)=>Math.abs(x-p.x)<Math.abs(y-p.x)?x:y)
+        this.#burst('lane',lane,top,88,2,.7)
+        if(second)this.#burst('lane',doors[(doors.indexOf(lane)+1)%3],top,86,3,.7)
+      }else if(stage===1){
+        this.#burst('seal',p.x,p.y,92,1.55)
+        if(second)this.#burst('seal',W-p.x,H+100-p.y,96,2.25)
+      }else{
+        this.#burst('wave',0,0,25,2,6)
+        if(second)this.#burst('wave',0,1,25,5,6)
+      }
+      this.#nextBoss=t+(stage===2?16:second?5:7)
+    }
+    if(t>=45&&t%45===0){
+      if(this.drops.filter(d=>d.item>=0).length>=3){
+        this.drops.splice(this.drops.findIndex(d=>d.item>=0),1)
+      }
+      this.#food=this.hp<=35?0:Math.floor(this.rng()*6)
+      this.drops.push({...this.#edge(),item:this.#food,value:0,pull:false})
+    }
+  }
+  #hazards(){
+    const p=this.pos
+    if(this.delivery<0){
+      this.delivery=Math.min(0,this.delivery+dt)
+      if(dist(p,{x:530,y:174})<47){this.delivery=25;this.say('送到右下角紅印')}
+    }else if(this.delivery>0){
+      this.delivery=Math.max(0,this.delivery-dt)
+      if(this.delivery>0&&dist(p,{x:920,y:510})<55){
+        this.delivered++;this.deck.rerolls++;this.#magnet();this.delivery=0;this.say('送達　重抽 ＋1')
+      }else if(this.tick%(5*fps)===0)this.#enemy(0)
+    }
+    for(const a of this.strikes){
+      a.delay-=dt
+      if(a.delay>0)continue
+      if(a.type==='lane'){
+        if(Math.abs(a.x-p.x)<a.radius)this.#hit(12)
+        if(a.delay>=-dt)this.#enemy(1,{x:a.x,y:top})
+      }else if(a.type==='seal'){
+        if(dist(a,p)<a.radius)this.#hit(13)
+      }else{
+        a.x=W*(a.y?1+a.delay/6:-a.delay/6)
+        if(Math.abs(p.x-a.x)<a.radius&&p.y<497&&!this.onBridge)this.#hit(16)
+      }
+    }
+    this.strikes=this.strikes.filter(a=>a.delay>-a.life)
+  }
+  #hit(dmg:number){
+    if(this.inv>0||this.t<8)return
+    if(this.shield)this.shield=false
+    else this.hp=Math.max(0,this.hp-Math.max(1,(dmg-this.levels[11]+(this.rumor===1?2:0))*this.growth.damageTaken))
+    this.hurtAt=this.t
+    this.inv=this.stage===0?1:.86;this.events.push('hurt')
+  }
+  #monsters(){
+    const p=this.pos,min=this.t/60
+    // Keep space for the boss and its telegraphed attacks.
+    const crowd=this.t>=BOSS_AT?.55:1
+    this.#spawn+=dt*(1.7+.21*min+this.stage*.1)*crowd
+    const cap=(21+min*3.6)*crowd
+    while(this.#spawn>=1){
+      this.#spawn--
+      if(this.enemies.length<cap)this.#enemy(this.t<35?0:this.rng()<.56?0:this.t<115||this.rng()<.65?1:2)
+    }
+    const cells=new Map<number,Enemy[]>()
+    for(const m of this.enemies){
+      if(m.hp<=0)continue
+      m.age+=dt;m.slow-=dt;m.flash-=dt;m.cool-=dt
+      const d=dist(m,p)
+      let dx=p.x-m.x,dy=p.y-m.y
+      // Route around each street block by following its nearest open end.
+      for(const b of blocks[this.stage]){
+        const x=b.x-12,y=b.y-12,r=x+b.w+24,v=y+b.h+24
+        if(m.x>x&&m.x<r&&((m.y<=y&&p.y>y)||(m.y>=v&&p.y<v))){
+          dx=(m.x+p.x<x+r?x-9:r+9)-m.x
+          dy=m.y<=y?y-m.y:v-m.y
+        }else if(m.y>y&&m.y<v&&((m.x<=x&&p.x>x)||(m.x>=r&&p.x<r))){
+          dy=(m.y+p.y<y+v?y-9:v+9)-m.y
+          dx=m.x<=x?x-m.x:r-m.x
+        }
+      }
+      let angle=Math.atan2(dy,dx),speed=m.speed*(m.slow>0?.45:1)*(this.rumor===0?1.06:1)
+      if(m.kind===1){
+        if(m.cool<=0){m.cool=4.8;m.angle=angle}
+        if(m.cool>4)speed=0
+        else if(m.cool>3.36){angle=m.angle;speed*=3.4}
+      }
+      if(m.kind===2){
+        angle+=Math.sin(m.age*4)*.6
+        if(d<265&&m.cool<=0){this.#burst('seal',p.x,p.y,41,1.4);m.cool=6}
+      }
+      let x=Math.cos(angle)*speed*dt,y=Math.sin(angle)*speed*dt
+      const key=Math.floor(m.x/42)+Math.floor(m.y/42)*40
+      const bucket=cells.get(key)||[]
+      for(const other of bucket){
+        const distance=dist(m,other)||1
+        if(distance<28){x+=(m.x-other.x)/distance*.85;y+=(m.y-other.y)/distance*.85}
+      }
+      bucket.push(m);cells.set(key,bucket)
+      m.gait=(m.gait??m.id*2.4)+Math.min(.78,Math.hypot(x,y)*.21)
+      this.#move(m,x,y)
+      if(d<m.r+10)this.#hit(m.boss?16:m.elite?12:6+this.stage)
+    }
+  }
+  #damage(m:Enemy,n:number,p:Point,k:number){
+    if(m.hp<=0)return
+    const dmg=Math.round(n*(this.rumor===1?1.18:1))*this.growth.attack
+    m.hp-=dmg;m.flash=.13
+    if(m.hp<=0){
+      this.kills++
+      if(this.scraps.length>=24)this.scraps.shift()
+      this.scraps.push({m,at:this.t})
+      if(this.hp>0&&this.#regen>0&&this.kills%5===0)this.hp=Math.min(this.maxHP,this.hp+2)
+      if(this.kills%12===0)this.earn(1,true)
+      if(m.boss){this.bossDown=true;this.strikes=[];this.earn(60);this.say('首領已擊退');this.events.push('clear')}
+      if(m.elite||m.boss)this.drops.push({...point(m),item:-2,value:1,pull:false})
+      const value=m.elite?12:1
+      const same=this.drops.find(d=>d.item===-1&&dist(d,m)<18)
+      if(same)same.value+=value
+      else this.drops.push({...point(m),item:-1,value,pull:false})
+      this.events.push('kill')
+    }else{
+      if(!m.boss){
+        const push=k*(m.elite?.45:1)/(dist(m,p)||1)
+        this.#move(m,(m.x-p.x)*push,(m.y-p.y)*push)
+      }
+      this.events.push('hit')
+    }
+    if(this.effects.length<18)this.effects.push({...point(m),age:0,text:String(Math.round(dmg))})
+  }
+  #shot(kind:number,p:Point,dir:number,r:number,dmg:number,life:number,pierce=999){
+    const shot:Shot={...point(p),age:0,hit:new Map(),kind,dir,r:r*(1+.08*this.levels[9]),dmg,life,pierce}
+    this.shots.push(shot)
+    return shot
+  }
+  #cast(){
+    const p=this.pos
+    const rate=(1-.05*this.levels[6]-(this.hero?0:.08))*(this.#haste>0?.7:1)
+    for(let i=0;i<6;i++){
+      const lv=this.levels[i]
+      if(!lv)continue
+      const evo=this.deck.evolved.has(i),multi=lv>=3,power=1+.2*(lv-1)
+      // Each bird collides only at its current point on the outer orbit.
+      if(i===4){
+        for(let j=0;j<this.birdCount;j++){
+          const bird=this.bird(j)
+          for(const m of this.enemies){
+            if(m.hp<=0||dist(m,bird)>22*(1+.08*this.levels[9])+m.r||this.t-(m.birdHit??-1)<.4)continue
+            m.birdHit=this.t
+            this.#damage(m,15*power,bird,4)
+          }
+        }
+        continue
+      }
+      if((this.#cool[i]-=dt)>0)continue
+      const targets=this.enemies.filter(m=>m.hp>0).sort((a,b)=>dist(a,p)-dist(b,p))
+      if(!targets.length)continue
+      const near=targets[0]
+      const dir=Math.atan2(near.y-p.y,near.x-p.x)
+      const cd=[.82,.52,2.2,2.9,0,3.4][i]*rate
+      if(i===3&&dist(near,p)>(multi?109:87)+near.r)continue
+      this.#cool[i]=cd
+      if(this.t-this.castAt>.35&&(i!==1||dist(near,p)<=this.fireRadius+near.r)){
+        this.castAt=this.t
+        this.castSide=near.x<p.x?-1:1
+      }
+      if(i===0){
+        // A single paper tag follows one bearing. Upgrades add pierce, not another tag.
+        this.#shot(i,p,dir,12,18*power,evo?1.5:.75,evo?9:lv===6?6:multi?4:2)
+      }else if(i===1){
+        for(const m of targets){
+          if(dist(m,p)>this.fireRadius+m.r)break
+          this.#damage(m,(evo?13:9)*power,p,4)
+          if(evo)m.slow=.3
+        }
+      }else if(i===2){
+        // One landing per pair. Lock the bearing on cast, even if the player moves.
+        for(let j=0;j<(multi?2:1);j++){
+          const d=dist(near,p)
+          const range=j ? d+(d>155?-74:74) : d
+          const sacred=evo||this.#missedToss||this.rng()<.5
+          this.#missedToss=!sacred
+          this.tosses.push({from:point(p),dir,x:p.x+range*Math.cos(dir),y:p.y+range*Math.sin(dir),
+            age:0,life:(21+3*j)/fps,power,sacred})
+        }
+      }else if(i===3){
+        this.#shot(i,p,0,multi?109:87,20*power,.38)
+        if(evo)this.#shot(i,p,0,165,12*power,.6)
+      }else if(i===5){
+        const radius=multi?92:72
+        this.#shot(i,near,0,radius,7*power,2.55)
+        const far=targets.find(m=>dist(m,near)>radius*1.5)
+        if(evo)this.#shot(i,far||p,0,radius,7*power,2.55)
+      }
+    }
+  }
+  #projectiles(){
+    this.tosses=this.tosses.filter(pair=>{
+      pair.age+=dt
+      if(pair.age+1e-6<pair.life)return true
+      const {sacred,power}=pair
+      this.#shot(2,pair,pair.dir,sacred?84:43,(sacred?29:16)*power,.36).sacred=sacred
+      return false
+    })
+    for(const s of this.shots){
+      const i=s.kind
+      s.age+=dt
+      if(i===0){
+        const back=s.age>s.life/2&&s.life===1.5
+        if(back)s.dir=Math.atan2(this.pos.y-s.y,this.pos.x-s.x)
+        if(back&&dist(s,this.pos)<13){s.life=0;continue}
+        const step=(back?535:400)*dt
+        s.x+=step*Math.cos(s.dir);s.y+=step*Math.sin(s.dir)
+      }
+      if(i===2&&s.age>dt)continue
+      for(const m of this.enemies){
+        if(m.hp<=0||dist(m,s)>s.r+m.r)continue
+        const last=s.hit.get(m.id)
+        if(last!==undefined&&s.age-last<(i===0&&s.life===1.5?.5:[2,.5,.42,2,2,.5][i])-.001)continue
+        s.hit.set(m.id,s.age)
+        this.#damage(m,s.dmg,i===0?this.pos:s,i===3?42:i===5?0:4)
+        if(i===3)m.slow=1.5
+        if(--s.pierce===0){s.life=0;break}
+      }
+    }
+    this.shots=this.shots.filter(s=>s.age<s.life)
+  }
+  #collectSeed(d:Drop){
+    this.collectedSeeds.push(point(d))
+    this.xp=Math.round((this.xp+d.value*(1+.1*this.levels[10]+this.growth.experience))*100)/100
+    this.events.push('gem')
+  }
+  #pickup(){
+    this.drops=this.drops.filter(d=>{
+      const range=dist(d,this.pos)
+      if(d.item===-1){
+        if(range<this.pickupRadius)d.pull=true
+        if(d.pull&&range>16){
+          const k=Math.min(1,dt*570/range)
+          d.x+=(this.pos.x-d.x)*k;d.y+=(this.pos.y-d.y)*k
+        }
+        if(range>16)return true
+        this.#collectSeed(d)
+      }else if(range>36)return true
+      else if(d.item===-2)this.#box++
+      else{
+        this.say(foodText[d.item])
+        if(d.item===0)this.#heal(26)
+        if(d.item===1)this.#haste=10
+        if(d.item===2)this.shield=true
+        if(d.item===3)this.#regen=15
+        if(d.item===4)this.#magnet()
+        if(d.item===5){this.inv=1.5;for(const m of this.enemies)if(!m.boss&&dist(m,this.pos)<160){const k=90/(dist(m,this.pos)||1);this.#move(m,k*(m.x-this.pos.x),k*(m.y-this.pos.y))}}
+      }
+      return false
+    })
+  }
+  step(ix:number,iy:number){
+    if(this.decision||this.end)return
+    this.events.length=0
+    this.collectedSeeds.length=0
+    this.tick++
+    while(this.scraps.length&&this.t-this.scraps[0].at>.31)this.scraps.shift()
+    const regen=this.growth.recovery
+    if(regen&&Math.floor(this.tick*regen/(60*fps))>Math.floor((this.tick-1)*regen/(60*fps)))this.hp=Math.min(this.maxHP,this.hp+1)
+    this.inv-=dt;this.#regen-=dt;this.#haste-=dt;this.messageTime-=dt
+    this.effects=this.effects.filter(f=>(f.age+=dt)<.4)
+    this.#walk(ix,iy)
+    if(this.tick%fps===0)this.#special()
+    this.#hazards()
+    this.#monsters()
+    if(this.hp<=0){
+      if(!this.revive){this.end='lost';return}
+      this.revive=false
+      this.revived=true
+      this.revivedAt=this.t
+      this.inv=3
+      this.#heal(Math.ceil(this.maxHP/2))
+      this.say('復活')
+    }
+    this.#cast()
+    this.#projectiles()
+    this.enemies=this.enemies.filter(e=>e.hp>0)
+    this.#pickup()
+    if(this.t>=RUN_SECONDS){this.end='win';this.earn(40+this.stage*30);return}
+    this.#offer()
+  }
+}

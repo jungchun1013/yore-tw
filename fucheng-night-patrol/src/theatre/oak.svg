@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="60" viewBox="0 0 300 60">
+  <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence baseFrequency=".017 .32" numOctaves="3" seed="52"/>
+    <feColorMatrix values="0 0 0 0 .99 0 0 0 0 .82 0 0 0 0 .56 1.1 0 0 0 -.45"/>
+  </filter>
+  <path filter="url(#grain)" d="M0 0H300V60H0z"/>
+  <g fill="none" stroke="#522b19" stroke-opacity=".21">
+    <path d="M0 15Q35 18 61 12T120 10T211 12T304 11M0 32Q29 31 54 37T98 41T165 37T240 40T307 44"/>
+    <path d="M0 25Q35 29 61 23T98 23T168 19M190 29Q230 23 248 26T304 28M8 51Q39 48 74 52T147 50T216 51"/>
+  </g>
+</svg>

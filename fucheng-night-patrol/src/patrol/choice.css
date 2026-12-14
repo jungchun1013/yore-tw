@@ -1,0 +1,44 @@
+#night .draft{margin:auto;color:var(--paper);width:min(94%,870px);text-align:center;padding:20px 0}
+#night .draft>small,#night .draft .actions small{color:#f2dfbb}
+#night .draft .actions{color:var(--ink)}
+#night .draft .hand{display:flex;justify-content:center;gap:clamp(14px,2vw,30px);margin:26px auto}
+#night .draft .card{
+ display:flex;flex-direction:column;align-items:center;gap:14px;width:32%;min-width:0;padding:24px 23px 21px;
+ background:var(--fiber) 0 0/160px,#fdf0d6;box-shadow:0 9px 15px #120e0a44;
+ outline:1px solid #c7a572;outline-offset:-8px;color:var(--ink)
+}
+#night .draft .bonus{--theme:#933e28}
+#night .draft .card:enabled:hover,#night .draft .card:focus-visible{
+ transform:translateY(-8px);box-shadow:0 0 0 3px #eec479,0 18px 28px #160d0333
+}
+#night .draft .radioSubtitle{margin-top:6px;letter-spacing:.18em;font-weight:bold}
+#night .draft .card small{display:flex;justify-content:flex-end;align-items:center;gap:1em;width:100%;min-height:25px;color:var(--theme);font-weight:600}
+#night .draft .artwork{width:clamp(86px,min(15vw,17vh),156px);aspect-ratio:1;display:grid;place-items:center}
+#night .draft .artwork img{width:100%;max-height:100%;object-fit:contain}
+#night .draft .card b{font-size:clamp(23px,2.1vw,36px);letter-spacing:.1em;color:var(--theme)}
+#night .draft .card p{font-size:16px;margin-bottom:10px}
+#night .draft .pair{border-top:1px solid #c8aa78;padding-top:12px;font-size:14px;letter-spacing:.1em;margin-top:auto;width:100%;color:var(--theme)}
+@media(max-width:740px){
+ #night .draft{max-width:455px}
+ #night .draft .hand{flex-direction:column;gap:10px;margin:15px auto}
+ #night .draft .card{width:100%;display:grid;grid-template-columns:24% 1fr;grid-template-rows:repeat(4,auto);text-align:left;gap:4px 11px;padding:16px 19px}
+ #night .draft .card small{grid-column:2;justify-content:flex-start;font-size:12px;min-height:auto}
+ #night .draft .card .artwork{grid-column:1;grid-row:1/5;width:100%}
+ #night .draft .card b{font-size:20px}
+ #night .draft .card p{font-size:14px;margin:0;line-height:1.45}
+ #night .draft .pair{border:none;padding:0;font-size:12px}
+ #night .draft .card:enabled:hover{transform:none}
+}
+@media(max-height:530px) and (orientation:landscape) and (min-width:571px){
+ #night .draft{padding:8px 0;max-width:94%}
+ #night .draft .hand{margin:6px auto;flex-direction:row;gap:10px}
+ #night .draft .hand .card{width:32%;display:flex;padding:13px;gap:4px;text-align:center}
+ #night .draft .card .artwork{width:54px}
+ #night .draft .card b{font-size:18px}
+ #night .draft .card p{font-size:13px;margin:0;line-height:1.45}
+ #night .draft .card small,#night .draft .pair{font-size:12px;padding:0;min-height:auto;justify-content:center;gap:6px}
+ #night .draft h3{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){
+ #night .draft .card:enabled:hover,#night .draft .card:focus-visible{transform:none}
+}
