@@ -1,4 +1,4 @@
-import {drawPickets,paperLayer} from './fences'
+import {drawTempleFence,paperLayer} from './fences'
 import {gardenPrint,plantLayers} from './shopGarden'
 import {decodeSheet} from './paper'
 import {reprint} from './ink'
@@ -344,7 +344,7 @@ function drawGarden(c:C,boards:C){
     c.restore()
   }
   c.restore()
-  drawPickets(boards,232,17)
+  drawTempleFence(boards)
 }
 export const headroom = 375;
 // All large paper pieces are painted once, independently of pointer motion.
