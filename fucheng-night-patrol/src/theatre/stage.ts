@@ -1,3 +1,5 @@
+import {companions} from './companions'
+let outings:ReturnType<typeof companions>|undefined
 import {decodeSheet} from './paper'
 import './theatre.css';
 import {clock,lightStreet} from './daylight'
@@ -8,7 +10,7 @@ import { diningRoom } from './dining'
 import {preparePath} from './path'
 import { furnishings, strip } from './furnishings'
 import { colourSky, base, art, headroom, sidewalkDepth, landscape, loadScenery, paintStreet, livingStreet, paintQuay, scatter } from './scenery';
-import { streets, standingHeight, marketDepth, origin, centre, districts, dolls, ids, initial, widths, gates, residents, type Resident, type District, type Doll, type Positions } from './maps';
+import { isCook, streets, standingHeight, marketDepth, origin, centre, districts, dolls, ids, initial, widths, gates, residents, type Resident, type District, type Doll, type Positions } from './maps';
 
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -97,8 +99,9 @@ try {
   }
 } catch { /* Private browsing may disable local storage. */ }
 function remember(){
-  const landmarks=Object.fromEntries(Object.entries(layouts.landmarks).map(([id,[x,d]])=>[id,[x-origin.landmarks,d]]))
-  try { localStorage.setItem(storage,JSON.stringify({...layouts,landmarks})); } catch { /* Session only. */ }
+  const saved={...layouts,[scene]:{...layouts[scene],...Object.fromEntries(outings?.homes??[])}}
+  const landmarks=Object.fromEntries(Object.entries(saved.landmarks).map(([id,[x,d]])=>[id,[x-origin.landmarks,d]]))
+  try { localStorage.setItem(storage,JSON.stringify({...saved,landmarks})); } catch { /* Session only. */ }
 }
 function feet(depth:number){return curb+road*(.20+depth*.72)}
 let dining:ReturnType<typeof diningRoom>|undefined
@@ -179,6 +182,7 @@ function sit(id:Doll,px:number,py:number){
           const hold=id!=='huye'
           act?.(id,'eat',hold?diningTime:1510,-side,dish)
           dining?.eaten(index,meal,side,hold)
+          outings?.share(id,table)
         }
       }
     })
@@ -394,6 +398,7 @@ if(playable){
 function begin(e:PointerEvent){
   if(drag || !e.isPrimary || e.button!==0 || !app.classList.contains('ready')) return;
   const target=e.target as HTMLElement;
+  outings?.interrupt(target.closest<HTMLElement>('[data-doll]')?.dataset.doll as Doll|undefined,!!target.closest('footer,#arrange,#showCast'))
   if(stage.contains(target)||target.closest('#track,.street-strip,#patrol'))stopGlide()
   if(yard?.press(e)||target.closest('#objects button'))return
   const item=target.closest<HTMLButtonElement>('[data-doll]');
@@ -529,7 +534,11 @@ function finish(e?:PointerEvent){
     if(!g.moving){
       if(playable&&g.fromRack&&g.before&&g.wasSelected){
         delete layouts[scene][g.id];select(null)
-      }else {choose(g.id);act?.(g.id,'jump',640)}
+      }else {
+        choose(g.id)
+        const excited=(patrol?.bond(g.id)??0)>=8
+        act?.(g.id,excited?'play':'jump',excited?1480:640)
+      }
     }
     else if(sit(g.id,e.clientX,e.clientY)||sit(g.id,e.clientX+g.offsetX,e.clientY+g.offsetY)){
       nodes.get(g.id)!.classList.remove('held')
@@ -633,6 +642,7 @@ sign.onclick=()=>{
   }
 }
 function changeStreet(viaPath=false){
+  outings?.interrupt(undefined,true)
   if(selected)stopWalk(selected)
   scene=scene==='market'?'landmarks':'market';
   const url=new URL(location.href);
@@ -682,9 +692,13 @@ async function start(){
       recordStreet()
       dining=diningRoom(street,patrol.kitchen,focusKitchen)
       dining.resize(road/scale)
-      dining.render(scene==='market'&&patrol.kitchen.orders.length>0&&(!destination||destination.id==='zaojun'||destination.id==='chef'))
+      dining.render(scene==='market'&&patrol.kitchen.orders.length>0&&(!destination||destination.id==='zaojun'||isCook(destination.id)))
       clock(app)
       act=life(stage,nodes,()=>({lane:road/scale,paused:!!drag,dolls:layouts[scene],orders:patrol!.kitchen.orders}))
+      outings=companions({
+        app,nodes,seats,walk:approach,stop:stopWalk,moving:id=>journeys.has(id),place,act,bond:patrol.bond,
+        view:()=>({scene,positions:layouts[scene],left,scale,selected,curb,road,busy:!!drag||!!glide})
+      })
       get('#arrange').addEventListener('click',()=>{
         ids.forEach(stopWalk)
         seats.clear()

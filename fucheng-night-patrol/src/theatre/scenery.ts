@@ -1,9 +1,10 @@
+import {gardenPrint,plantLayers} from './shopGarden'
 import {decodeSheet} from './paper'
 import {reprint} from './ink'
 import { drawInscription } from './inscriptions'
 import harborArt from '../../docs/first-night/art/harbor.png'
 import { hash, paperFill } from '../render/kit';
-import { type District, marketDepth, streets, widths, origin, residents } from './maps';
+import { type District, isCook, marketDepth, streets, widths, origin, residents } from './maps';
 
 export const base = import.meta.env.BASE_URL + 'art/tainan/';
 export const art = (key:string) => key==='fox'||key==='fox-sit' ? base+'fox-rig/standing-preview.webp' : base + 'edition-10/' + key + '.webp';
@@ -28,7 +29,7 @@ export async function loadScenery() {
 }
 
 type C = CanvasRenderingContext2D;
-function piece(c: C, key: string, x: number, h: number, y = 0) {
+function piece(c: C, key: string, x: number, h: number, y = 0,live=false) {
   const img = cache.get(key)!;
   const w = h * img.width / img.height;
   c.save();
@@ -36,7 +37,7 @@ function piece(c: C, key: string, x: number, h: number, y = 0) {
     c.beginPath();c.rect(x-w/2,-h,w,h);c.clip()
   }
   c.shadowColor = '#57331924'; c.shadowOffsetY = 3; c.shadowOffsetX = 1.5; c.shadowBlur = 4;
-  c.drawImage(img, x-w/2, y-h, w, h);
+  c.drawImage((live&&gardenPrint(key,img)?.wall)||img, x-w/2, y-h, w, h);
   if(key==='confucius'||key==='panggong'){
     const temple=key==='confucius'
     c.shadowColor='transparent'
@@ -395,10 +396,10 @@ export function paintStreet(canvas:HTMLCanvasElement, scene:District,live=false)
   }
   for(const [key,x,h,y] of streets[scene]){
     if(live&&isTree(key))continue
-    piece(c,key,x,h,y)
+    piece(c,key,x,h,y,live)
   }
   if(live)return
-  for(const r of residents)if(r.scene===scene&&r.id!=='chef')piece(c,r.id,r.x,r.h,27)
+  for(const r of residents)if(r.scene===scene&&!isCook(r.id))piece(c,r.id,r.x,r.h,27)
   if(scene==='market') {
     fortuneDesk(c,residents.find(r=>r.id==='yue-lao')!.x)
   }
@@ -425,9 +426,11 @@ export function scatter(canvas:HTMLCanvasElement,scene:District) {
 const isTree=(key:string)=>['banyan','sakura','poinciana','maple'].includes(key)
 export function livingStreet(canvas:HTMLCanvasElement,scene:District){
   const street=canvas.parentElement!
-  street.querySelectorAll('.canopy,.hedge,.fortuneCounter').forEach(el=>el.remove())
+  street.querySelectorAll('.canopy,.hedge,.fortuneCounter,.shopPlant').forEach(el=>el.remove())
   paintStreet(canvas,scene,true)
   reprint(canvas,-headroom)
+  const ink=document.getElementById('shopsNight')!
+  for(const [key,x,h,y] of streets[scene])plantLayers(ink,key,cache.get(key)!,x,h,y)
   if(scene==='landmarks'){
     const bush=hedge!
     bush.className='hedge'

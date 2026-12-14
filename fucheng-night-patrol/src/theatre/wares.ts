@@ -1,3 +1,4 @@
+import {keepsake} from './keepsakes'
 import {gallery} from './gallery'
 import {paper} from './paper'
 
@@ -22,6 +23,11 @@ export const wares=[
   ['basin','磨石水台',35,3,84,'花磚排成一道牆，轉開黃銅水龍頭。'],
   ['folding','南美屏風',48,4,109,'木框借了美術館的階梯山牆，三扇之間藏著日夜兩幅山景。'],
   ['moonboat','月津燈舟',38,2,74,'在美食街的水面放一彎月，輕碰船身，連倒影也亮起來。'],
+  ['skiff','繫纜小舢舨',40,3,103,'繩頭拴著碼頭。碰一下船舷，點亮艙前小燈。'],
+  ['raft','竹筏花台',32,3,92,'把花園放上水面。碰一碰竹筏，又開幾朵花。'],
+  ['lion','劍獅門環',36,2,76,'劍獅守著門楣，輕碰銅環，聽一聲門響。'],
+  ['plum','蜜餞罐',24,2,71,'掀起紅布蓋，抽一小包酸甜的蜜餞。'],
+  ['terrazzo','磨石子小夜燈',28,2,69,'磨石子托住一扇小花窗。輕碰窗格點燈。'],
 ] as const
 export const artFor=(key:string,step=0)=>{
   const on=step%2===1
@@ -85,7 +91,7 @@ export const artFor=(key:string,step=0)=>{
       <ellipse cx="40" cy="28" rx="10" ry="5" fill="#723e2b" transform="rotate(-36 40 28)"/>
       ${repeat(7,i=>wood(30+i*5,61,3,10,'#713f2d'))}
       ${on?'<path fill="none" stroke="#cf8039" stroke-width="3" d="M64 15V6l15-3v12"/><circle fill="#ad5332" cx="60" cy="16" r="5"/><circle fill="#ad5332" cx="76" cy="16" r="5"/>':''}`
-    default:return gallery(key,step)
+    default:return keepsake(key,on)||gallery(key,step)
   }
 }
 export const waresArt=wares.map(([key])=>Array.from({length:key==='lift'?5:key==='perfumery'?3:2},(_,step)=>paper(artFor(key,step))))

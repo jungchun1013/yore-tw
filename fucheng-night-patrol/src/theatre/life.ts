@@ -4,11 +4,11 @@ import {type Doll,type Resident,residents} from './maps'
 import {puppet,rigReady,shortMotion,type Action} from './puppet'
 
 const greetings:Record<Resident,string>={
-  luban:'長椅要擺哪邊？',bookseller:'書籤掉了喔。',mazu:'慢慢走，別急。',chef:'小心燙！',
+  luban:'長椅要擺哪邊？',bookseller:'書籤掉了喔。',mazu:'慢慢走，別急。',chef:'小心燙！',baker:'出爐囉！',ricecook:'米飯剛蒸好。',
   'fruit-seller':'芒果剛好熟了！',boatman:'來摺船嗎？',zaojun:'吃飽了嗎？','yue-lao':'袖口借我瞧瞧。'
 }
 const afterDark:Record<Resident,string>={
-  luban:'留盞燈給晚歸的人吧。',bookseller:'再一頁就打烊。',mazu:'船回來了。',chef:'湯還熱著。',
+  luban:'留盞燈給晚歸的人吧。',bookseller:'再一頁就打烊。',mazu:'船回來了。',chef:'湯還熱著。',baker:'甜湯留了一碗。',ricecook:'晚點來也有飯。',
   'fruit-seller':'最後兩顆，一起拿吧。',boatman:'今晚月亮真圓。',zaojun:'要不要吃點宵夜？','yue-lao':'月光下才看得清這條線。'
 }
 export function hello(el:HTMLElement,id:Resident){
@@ -31,7 +31,7 @@ export function hello(el:HTMLElement,id:Resident){
   },2150)
 }
 export function touchPlant(stage:HTMLElement,x:number,y:number){
-  for(const el of stage.querySelectorAll<HTMLElement>('#objects .duck,#objects .foliage,#objects .light,.hedge,.canopy')){
+  for(const el of stage.querySelectorAll<HTMLElement>('#objects .duck,#objects .foliage,#objects .light,.shopPlant,.hedge,.canopy')){
     const b=el.getBoundingClientRect()
     if(!b.width||x<b.left||x>b.right||y<b.top||y>b.bottom)continue
     if(el.classList.contains('canopy')){
@@ -60,19 +60,19 @@ export function life(stage:HTMLElement,nodes:Map<Doll,HTMLButtonElement>,view:Pa
   const stroll=promenade(stage,view)
   const dancers=new Map<Doll,{cv:HTMLCanvasElement,im:HTMLImageElement,offset:number}>()
   const events=new Map<Doll,{action:Action,start:number,duration:number,look:number,dish?:HTMLImageElement}>()
-  const locals=new Map<Resident,{el:HTMLElement,cv:HTMLCanvasElement,im:HTMLImageElement}>()
+  const locals=new Map<Resident,{el:HTMLElement,cv:HTMLCanvasElement,im:HTMLImageElement,offset:number}>()
   for(const [id,node] of nodes){
     const im=node.querySelector('img')
     if(im)dancers.set(id,{cv:surface(node),im,offset:dancers.size*2.21})
   }
-  for(const {id,h} of residents){
+  for(const {id,h,x} of residents){
     const el=stage.querySelector<HTMLElement>('[data-visit="'+id+'"]')!
     const im=new Image()
     im.src=art(id)
     const cv=surface(el)
     cv.style.height=cv.style.width=h*1.5+'px'
     cv.style.top=-h*.25+'px'
-    locals.set(id,{el,cv,im})
+    locals.set(id,{el,cv,im,offset:x*.016})
   }
   function act(id:Doll,action:Action,duration=700,look=events.get(id)?.look??(id==='fox'?-1:1),dish?:HTMLImageElement){
     const node=nodes.get(id)!
@@ -85,7 +85,7 @@ export function life(stage:HTMLElement,nodes:Map<Doll,HTMLButtonElement>,view:Pa
     if(!im.complete||!im.naturalWidth)return
     const facing=look<0?'left':'right'
     if(shortMotion.matches&&cv.dataset.still===key&&cv.dataset.facing===facing)return
-    cv.dataset.facing=facing
+    if(cv.dataset.facing!==facing)cv.dataset.facing=facing
     if(shortMotion.matches&&rigReady(key))cv.dataset.still=key
     else if(cv.dataset.still)delete cv.dataset.still
     const ctx=cv.getContext('2d')!
@@ -98,11 +98,13 @@ export function life(stage:HTMLElement,nodes:Map<Doll,HTMLButtonElement>,view:Pa
   },{root:stage,rootMargin:'60px'})
   for(const el of nodes.values())observer.observe(el)
   for(const {el} of locals.values())observer.observe(el)
-  let last=0
+  let last=0,lastIdle=0
   function tick(now:number){
     requestAnimationFrame(tick)
-    if(now-last<1000/32||document.hidden||document.querySelector('#night[open]:is([data-page=run],[data-page=pause],[data-page=cards])'))return
+    if(now-last<1000/32||document.hidden||document.querySelector('#night[open]'))return
     last=now
+    const idleFrame=now-lastIdle>=49
+    if(idleFrame)lastIdle=now
     stroll.tick(now)
     const t=now*.001
     for(const [id,{im,cv,offset}] of dancers){
@@ -115,15 +117,17 @@ export function life(stage:HTMLElement,nodes:Map<Doll,HTMLButtonElement>,view:Pa
       const nap=id==='huye'&&stage.parentElement!.dataset.light==='night'&&!el.matches(':hover,[aria-pressed=true]')
       const action=el.classList.contains('held')?'lift':finished?(nap?'nap':seated?'rest':'idle'):e.action
       if(el.dataset.action!==action)el.dataset.action=action
+      if(!idleFrame&&finished&&!el.classList.contains('held'))continue
       pose(cv,im,id+(seated&&id!=='huye'?'-sit':''),action,t+offset,finished?0:action==='walk'?Number(el.dataset.stride??0):elapsed/e.duration,e?.look??(id==='fox'?-1:1),action==='eat'?e?.dish:undefined)
     }
-    for(const [id,{el,cv,im}] of locals){
+    for(const [id,{el,cv,im,offset}] of locals){
       if(el.hidden||!visible.has(el))continue
       const speaking=el.dataset.talk==='true'||el.matches(':hover')
       const m=stroll.motion(id)
       const action=el.classList.contains('cooking')?'cook':speaking&&m.action==='idle'?'talk':m.action
+      if(!idleFrame&&action==='idle')continue
       const look=el.dataset.talk&&el.dataset.face?(el.dataset.face==='left'?-1:1):m.look
-      pose(cv,im,id,action,t+el.offsetLeft*.016,m.phase,look)
+      pose(cv,im,id,action,t+offset,m.phase,look)
     }
   }
   requestAnimationFrame(tick)

@@ -3,14 +3,14 @@ import type {Trait} from './affinity'
 
 export const meals=[
   {name:'擔仔麵',art:'danzi',trait:'experience',station:0},
-  {name:'米糕',art:'wagui',trait:'defense',station:1},
+  {name:'米糕',art:'wagui',trait:'defense',station:2},
   {name:'滷肉飯',art:'rice',trait:'attack',station:2},
   {name:'虱目魚湯',art:'milkfish',trait:'recovery',station:0},
   {name:'棺材板',art:'toast',trait:'health',station:1},
   {name:'椪餅',art:'pastry',trait:'income',station:1},
   {name:'蝦捲',art:'shrimp',trait:'reach',station:0},
   {name:'冬瓜茶',art:'melon',trait:'speed',station:2},
-  {name:'杏仁豆腐',art:'tofu',trait:'luck',station:2},
+  {name:'杏仁豆腐',art:'tofu',trait:'luck',station:1},
 ] as const satisfies readonly {name:string,art:string,trait:Trait,station:number}[]
 export const fortunes=[
   '今晚收到的錢，明早再數。薄的那枚，別拿去找零。',

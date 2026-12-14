@@ -28,6 +28,9 @@ const personHeight=standingHeight('fox')
 const deityHeight=Math.round(personHeight*1.08)
 const marketBanyanX=2123
 
+export const cooks=['chef','baker','ricecook'] as const
+export const isCook=(id:string)=>cooks.some(c=>c===id)
+
 // Street residents never enter the movable doll layout, including on old saves.
 export const residents=[
   {id:'luban',scene:'landmarks',name:'魯班公',x:533+origin.landmarks,h:deityHeight,w:174,label:'家具'},
@@ -35,6 +38,8 @@ export const residents=[
   {id:'fruit-seller',scene:'market',name:'水果阿嬤',x:132,h:personHeight,w:80,label:'聊天'},
   {id:'mazu',scene:'market',name:'媽祖',x:580,h:deityHeight,w:110,label:'聽故事'},
   {id:'chef',scene:'market',name:'小廚師',x:844,h:personHeight,w:100,label:'看餐點'},
+  {id:'baker',scene:'market',name:'點心師阿杏',x:1445,h:personHeight,w:96,label:'看餐點'},
+  {id:'ricecook',scene:'market',name:'米店阿和',x:226,h:personHeight,w:98,label:'看餐點'},
   {id:'boatman',scene:'market',name:'船伕',x:1980,h:personHeight,w:86,label:'聊天'},
   {id:'zaojun',scene:'market',name:'灶君',x:1018,h:deityHeight,w:192,label:'點餐'},
   {id:'yue-lao',scene:'market',name:'月老',x:marketBanyanX,h:deityHeight,w:187,label:'算命'},

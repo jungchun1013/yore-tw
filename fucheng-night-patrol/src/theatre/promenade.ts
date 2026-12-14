@@ -17,9 +17,9 @@ export function promenade(stage:HTMLElement,view:()=>View){
     switch(id){
       case 'bookseller':return [{x,wait:3},{x:x+186,wait:5},{x:x+280,wait:2},home,
         {x:x-65,wait:4},{x:x+92,wait:3},home]
-      case 'fruit-seller':return [{x,wait:4},{x:275,wait:2},
+      case 'fruit-seller':return [{x,wait:4},{x:276,y:.49,wait:2},
         {x:benchXs[0]-46,y:.58,wait:8,sit:true},home,
-        {x:292,wait:5},home]
+        {x:292,y:.49,wait:5},home]
       case 'mazu':return [{x,wait:2},{x:735,wait:6,chat:['chef','今天煮什麼？','虱目魚湯，剛起鍋。']},
         {x:550,wait:4},{x:465,wait:6},home,{x:713,wait:3},home]
       case 'boatman':return [{x,wait:1.5},{x:diningSets[1].x+113.5,y:.91,wait:7,meal:true,sit:true},

@@ -423,7 +423,7 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
 
 /* Fixed dining seats share the street's world coordinates. */
 [data-scene=landmarks] #dining{display:none}
-#dining img,[data-visit=chef] img{display:block;width:100%;pointer-events:none}
+#dining img{display:block;width:100%;pointer-events:none}
 #dining .seat,.supper{position:absolute;transform:translate(-50%,-100%)}
 .longSeat{width:181px;top:calc(var(--lane)*.58)}
 #dining .seat img{height:43px}
@@ -434,19 +434,15 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
 .supper output{position:absolute;bottom:150%;left:50%;transform:translateX(-50%);white-space:pre;text-align:center;
   font:700 17px "Swei Sugar TC",serif;background:#ffefc9;color:#793b24;padding:6px 14px;border-radius:18px}
 .supper output:empty{display:none}
-[data-visit=chef] img{position:absolute;top:0;left:0;height:calc(100% - 20px);object-fit:contain}
-[data-visit=chef] progress{position:absolute;bottom:105%;left:0;width:100%;height:6px;
+.kitchen progress{position:absolute;bottom:105%;left:0;width:100%;height:6px;
   appearance:none;background:#70432888;border:0;border-radius:0;overflow:hidden;accent-color:#ffc540;box-shadow:none}
-[data-visit=chef] progress::-webkit-progress-bar{background:transparent}
-[data-visit=chef] progress::-webkit-progress-value{background:#ffc540}
-[data-visit=chef] progress::-moz-progress-bar{background:#ffc540}
-.live:is([data-tools=yard],[data-tools=cast]) [data-visit=chef]:not([hidden]){display:block;pointer-events:none}
+.kitchen progress::-webkit-progress-bar{background:transparent}
+.kitchen progress::-webkit-progress-value{background:#ffc540}
+.kitchen progress::-moz-progress-bar{background:#ffc540}
 .doll.seated::before{display:none}
 .doll.seated:not(.held) img{transform:none}
 @media(prefers-reduced-motion:no-preference){
-  .cooking img{animation:stir .57s infinite alternate ease-in-out;transform-origin:50% 95%}
   .cooking::after{content:'〰';position:absolute;right:10%;top:31%;color:#fff1d6;font-size:24px;animation:steam 1s infinite}
-  @keyframes stir{from{transform:rotate(-4deg)}to{transform:translateY(-4px) rotate(3deg)}}
   @keyframes steam{from{transform:rotate(-90deg)}to{transform:translateY(-25px) rotate(-90deg);opacity:0}}
 }
 
@@ -491,7 +487,7 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
 #moonSky,#morning{position:absolute;inset:0;pointer-events:none;width:100%;opacity:var(--nightfall,0)}
 #morning{opacity:var(--daytime,0)}
 /* Only the furniture takes street ink. Meals keep their serving colours. */
-#street :is(#passage,.canopy,.hedge,.fortuneCounter,#dining .seat img,#dining .supper > img:first-child){
+#street :is(#passage,.canopy,.shopPlant,.hedge,.fortuneCounter,#dining .seat img,#dining .supper > img:first-child){
   filter:brightness(calc(1 - .41 * var(--nightfall,0))) saturate(calc(1 - .28 * var(--nightfall,0)))
 }
 #street .inkPlate{position:absolute;left:0;width:100%;pointer-events:none}
@@ -516,4 +512,26 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
 @media(prefers-reduced-motion:no-preference){
   .live:not([data-tools=yard]) #objects .float img{animation:drift 3.7s ease-in-out var(--wind) infinite alternate}
   @keyframes drift{from{transform:translateY(-2px) rotate(-3deg)}to{transform:translateY(1px) rotate(3deg)}}
+}
+
+#street .shopPlant{position:absolute;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .shopPlant{animation:sprig 5.7s var(--wind) ease-in-out infinite}
+  @keyframes sprig{0%,100%{transform:rotate(-.9deg)}39%{transform:rotate(1.35deg)}66%{transform:rotate(-.2deg)}}
+}
+
+/* Ephemeral street conversations do not intercept a drag. */
+.chatter{position:absolute;bottom:100%;left:50%;translate:-50%;white-space:nowrap;pointer-events:none;
+  font:700 clamp(14px,1.2vw,17px) "Swei Sugar TC",serif;color:#503325;background:#ffedcf;
+  clip-path:polygon(4% 2%,96% 0,100% 42%,96% 87%,56% 86%,51% 100%,48% 86%,4% 88%,0 40%);
+  padding:9px 17px 15px;z-index:7}
+#street .visitor{position:absolute;top:-322px;width:74px;height:68px;padding:0;pointer-events:auto;translate:-50%;background:none;border:0}
+#street .visitor img{display:block;width:100%;height:100%;pointer-events:none}
+#street .visitor span{display:block;margin:auto;width:65px;height:65px;overflow:hidden}
+#street .lanternVisitor img{width:400%;height:300%;max-width:none}
+#street .visitorPetal{display:block;width:11px;height:6px;position:absolute;top:45%;left:42%;border-radius:85% 0;pointer-events:none}
+.live:is([data-tools=cast],[data-tools=yard]) .visitor{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  #street .visitor:not([hidden],.quiet) span{animation:visitBob 4s ease-in-out infinite}
+  @keyframes visitBob{50%{transform:translateY(-9px) rotate(-5deg)}}
 }

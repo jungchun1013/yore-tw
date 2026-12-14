@@ -1,6 +1,6 @@
 import {diningTime} from './dollMotion'
 import {art} from './scenery'
-import {dolls,ids,residents,districts} from './maps'
+import {dolls,ids,residents,districts,isCook} from './maps'
 import {puppet,rigReady,shortMotion,type Action} from './puppet'
 import {drawSpirit} from '../patrol/spiritMotion'
 import {spirits} from '../patrol/album'
@@ -11,12 +11,12 @@ import '../patrol/binding.css'
 type Motion=Action|'vanish'|'charge'
 const labels:Record<Motion,string>={
   idle:'待機呼吸',walk:'走路',jump:'開心跳躍',lift:'被提起',rest:'坐著休息',eat:'用餐',
-  greet:'打招呼',talk:'交談',cast:'施術',hurt:'受擊',level:'升級慶祝',nap:'打盹',
+  greet:'打招呼',talk:'交談',cast:'施術',hurt:'受擊',level:'升級慶祝',play:'歡跳招手',nap:'打盹',
   cook:'做菜',vanish:'消散',charge:'蓄力'
 }
 const span:Record<Motion,number>={
   idle:2.464,walk:.52,jump:.64,lift:1.57,rest:2.464,eat:diningTime/1000,greet:1.15,
-  talk:2.1,cast:.32,hurt:.27,level:.55,nap:4.3,cook:1.57,vanish:.31,charge:1.85
+  talk:2.1,cast:.32,hurt:.27,level:.55,play:1.5,nap:4.3,cook:1.57,vanish:.31,charge:1.85
 }
 type Entry={id:string,name:string,note:string,actions:Motion[],spirit?:number}
 const roster:Entry[][]=[
@@ -28,7 +28,7 @@ const roster:Entry[][]=[
     if(['bookseller','fruit-seller','boatman','mazu'].includes(id))actions.push('walk')
     if(id==='boatman'||id==='fruit-seller')actions.push('rest')
     if(id==='boatman')actions.push('eat')
-    if(id==='chef')actions.push('cook')
+    if(isCook(id))actions.push('cook')
     return {id,name,note:districts[scene]+'　・　'+label,actions}
   }),{id:'tudigong',name:'土地公',note:'夜巡　・　行商',actions:['idle']}],
   spirits.map((name,i)=>({id:'spirit'+i,name,note:locations[Math.floor(i/4)]+(i%4===3?'　・　首領':''),

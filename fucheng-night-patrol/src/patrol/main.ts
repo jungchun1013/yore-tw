@@ -1,3 +1,4 @@
+import {confidences} from './conversations'
 import {shortMotion,toggleMotion} from '../theatre/puppet'
 import {audition,scoreScene,scoreSound,openScore} from '../theatre/score'
 import {lightName,nextLight} from '../theatre/daylight'
@@ -11,7 +12,7 @@ import {lines,aquatic,readStock,buy,catalogue,furnishingArt} from '../theatre/wo
 import { newDishes } from './dishes'
 import { orderMeal, type Order, meals, fortunes, nextFortune } from './market'
 import { readRanks, gain, traits, keys as traitKeys, bonus, total, type Ranks } from './affinity'
-import { residents,districts,dolls,ids,diningSets,type Doll,type Resident } from '../theatre/maps'
+import { isCook,cooks,residents,districts,dolls,ids,diningSets,type Doll,type Resident } from '../theatre/maps'
 import anping from '../../docs/first-night/art/anping.png'
 import { unlockAudio,setSound,sfx } from '../core/audio'
 import { art } from '../theatre/scenery'
@@ -30,9 +31,10 @@ if(data.order>=0&&data.order<3){
 }
 const affinity=Object.fromEntries(ids.map(id=>[id,readRanks(data.affinity?.[id])])) as Record<Doll,Ranks>
 data.affinity=affinity
+function bond(id:Doll){return traitKeys.reduce((n,key)=>n+affinity[id][key],0)}
 function growthRecord(id:Doll){
   const ranks=affinity[id]
-  const hearts=traitKeys.reduce((n,key)=>n+ranks[key],0)
+  const hearts=bond(id)
   return '<details class="affinity"><summary>'+img(id)+dolls[id]+'<span>好感度　'+hearts+' / '+total+'</span></summary>'+
     '<dl>'+traitKeys.map(k=>'<div><dt>'+traits[k][0]+'</dt><dd>'+bonus(k,ranks[k])+'</dd></div>').join('')+
     '</dl><small>幸運有機會多掉一枚銅板，收益按比例增加香油錢。</small></details>'
@@ -160,18 +162,22 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   function chat(id:Resident,reply=0){
     const [intro,q1,a1,q2,a2]=talk[id]
     const history=data.chat[id]||0
-    const speech=reply===1?a1:reply===2?a2:intro
+    const companion=selected() as Doll|null
+    const closeFriend=companion&&bond(companion)>=3?companion:null
+    const secret=closeFriend?dolls[closeFriend]+'，'+confidences[id]:''
+    const speech=reply===3&&secret?secret:reply===1?a1:reply===2?a2:intro
     const options=[q1,q2].map((line,i)=>({line,i})).filter(o=>reply!==o.i+1)
     if((history&1)&&!(history&2))options.reverse()
     vendor(id,'<p class="speech">'+speech+'</p><div class="responses">'+options.map(({line,i})=>button('answer'+(i+1),line)).join('')+
-      (['chef','luban','zaojun','yue-lao'].includes(id)?button('counter',residents.find(r=>r.id===id)!.label,'bare'):'')+
+      (secret&&reply!==3?button('answer3','私房話'):'')+
+      ([...cooks,'luban','zaojun','yue-lao'].includes(id)?button('counter',residents.find(r=>r.id===id)!.label,'bare'):'')+
       button('close','下次見','bare')+'</div>',true)
   }
   function vendor(id:Resident,content:string,chatting=false){
     speaker=id
     const {name,scene}=residents.find(r=>r.id===id)!
     sheet('vendor','<section class="paper stall"><div class="line">'+button('close','← '+districts[scene],'bare')+
-      (id==='zaojun'||id==='chef'||id==='yue-lao'||id==='luban'?money(data.coins):'')+'</div><div class="host">'+img(id)+'<h3>'+name+'</h3></div>'+content+(chatting?'':button('chat','聊聊','bare'))+'</section>')
+      (id==='zaojun'||isCook(id)||id==='yue-lao'||id==='luban'?money(data.coins):'')+'</div><div class="host">'+img(id)+'<h3>'+name+'</h3></div>'+content+(chatting?'':button('chat','聊聊','bare'))+'</section>')
   }
   let ordered=false
   function menu(){
@@ -212,9 +218,9 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     audition()
     sheet('settings','<section class="paper"><h3>遊戲說明</h3>'+
       '<dl class="streetGuide">'+
-      '<dt>逛街</dt><dd>左右滑動看街景，點路牌換街。點選紙偶再點地面，紙偶會走過去。也可以按住紙偶拖曳。</dd>'+
+      '<dt>逛街</dt><dd>左右滑動看街景，點路牌換街。點選紙偶再點地面，紙偶會走過去。也可以按住紙偶拖曳。放著一會兒，紙偶會找朋友玩、坐椅子。白天找燕仔，夜裡找引路燈籠。</dd>'+
       '<dt>布置街道</dt><dd>找魯班公買家具。打開「家具」，先選物件再點格子。淺綠可放，淺紅要換位置。兩條街的格子一樣大，長椅都占三格。</dd>'+
-      '<dt>到美食街吃飯</dt><dd>向灶君點餐，等黃條跑完、料理上桌，再把紙偶拖到餐桌旁的凳子上。</dd>'+
+      '<dt>到美食街吃飯</dt><dd>向灶君點餐，等黃條跑完、料理上桌，再把紙偶拖到餐桌旁的凳子上。附近的朋友會自備點心作伴。好感度達 3 可選取紙偶找街坊聽私房話，達 8 可點紙偶看歡跳招手。</dd>'+
       '<dt>出門夜巡</dt><dd>點「夜巡」選紙偶和地點。移動躲開紙妖，紙偶會自動攻擊。撿種子升級，聽到深夜廣播時，留意街談的庇佑與咒詛。</dd>'+
       '</dl>'+primary('backSettings','返回設定')+'</section>')
   }
@@ -274,21 +280,24 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       actions(button('route','返回')+primary('start','開始巡夜'))+'</div></div>')
     void load().catch(()=>{})
   }
+  let merchantButton:HTMLElement,lastSize=0,lastX=NaN,lastY=NaN
   function positionMerchant(){
     const p=draw!.player(merchant)
-    const vendor=$('.earthGod')
     const height=Math.max(44,draw!.merchantHeight())
-    vendor.style.height=height+'px'
-    vendor.style.width=Math.max(44,height*.85)+'px'
-    vendor.style.left=p.x+'px'
-    vendor.style.top=p.y+'px'
+    if(height!==lastSize){
+      lastSize=height
+      merchantButton.style.height=height+'px'
+      merchantButton.style.width=Math.max(44,height*.85)+'px'
+    }
+    if(p.x!==lastX){lastX=p.x;merchantButton.style.left=p.x+'px'}
+    if(p.y!==lastY){lastY=p.y;merchantButton.style.top=p.y+'px'}
   }
   const broadcastText=(id:number)=>'<span class="blessing">'+rumorEffects[id][0]+'</span><span class="curse">'+rumorEffects[id][1]+'</span>'
   function updateHud(){
     positionMerchant()
     const r=run!,boss=r.boss
     const note=r.messageTime>0?r.message:r.delivery>0?'送件　'+Math.ceil(r.delivery)+' 秒':r.high?'漲潮':''
-    const hud=[r.level,r.xp,leveling(),Math.floor(r.t),r.rumor,note,boss?.hp,r.inv>(stage===0?.78:.64)&&r.inv<=1].join()
+    const hud=[r.level,r.xp,leveling(),Math.floor(r.t),r.rumor,note,boss?.hp,r.hurtAt>=0&&r.t-r.hurtAt<.22].join()
     if(oldHud===hud)return
     oldHud=hud
     const progress=leveling()?100:Math.min(100,100*r.xp/r.need)
@@ -301,7 +310,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     $('#call').textContent=note
     $('#leader').hidden=!boss
     if(boss)$('#leader').textContent=bosses[stage]+'　'+Math.ceil(100*boss.hp/boss.max)+'%'
-    $('#arena').classList.toggle('hurt',r.inv>(stage===0?.78:.64)&&r.inv<=1)
+    $('#arena').classList.toggle('hurt',r.hurtAt>=0&&r.t-r.hurtAt<.22)
   }
   async function start(){
     const startButton=$<HTMLButtonElement>('[data-cmd=start],[data-cmd=retry]')
@@ -323,6 +332,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       '<div id="arena"><canvas tabindex="0" aria-label="夜巡戰場"></canvas><button class="earthGod" data-cmd="trade" aria-label="土地公商店"></button><div id="call" role="status"></div><strong id="leader" hidden></strong><div id="stick" hidden><i></i></div></div></div><div id="overlay" hidden></div>')
     $('[data-cmd=pause]').setAttribute('aria-label','暫停')
     board=$<HTMLCanvasElement>('canvas');stick=$('#stick');modal=$('#overlay')
+    merchantButton=$('.earthGod');lastSize=0;lastX=lastY=NaN
     draw=renderer(board,stage,streetScale)
     const arena=$('#arena')
     arena.onpointerdown=e=>{
@@ -563,7 +573,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     else if(page==='vendor'&&cmd==='chat')chat(speaker)
     else if(page==='vendor'&&cmd==='counter')serveResident(speaker)
     else if(page==='vendor'&&cmd.startsWith('answer')){
-      data.chat[speaker]=(data.chat[speaker]||0)|n
+      data.chat[speaker]=(data.chat[speaker]||0)|(n===3?4:n)
       save();chat(speaker,n)
     }
     else if(page==='vendor'&&speaker==='luban'&&cmd.startsWith('aisle')&&lines[n]){
@@ -678,11 +688,13 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     if(id==='yue-lao')tellFortune()
     else if(id==='luban'){aisle=0;wood=0;displayStep=0;workshop()}
     else if(id==='zaojun'){dish=0;menu()}
-    else if(id==='chef'){
-      const next=data.orders.find(o=>o.readyAt>Date.now())
-      vendor('chef','<p>'+(next?'正在做'+meals[next.dish].name+'。':'要點餐，找灶君就好。')+'</p>'+actions(primary('close','返回')))
+    else if(isCook(id)){
+      const pending=data.orders.filter(o=>o.readyAt>Date.now())
+      const next=pending.find(o=>cooks[meals[o.dish].station]===id)
+      const message=next?(next===pending[0]?'正在做':'接著做')+meals[next.dish].name+'。':'要點餐，找灶君就好。'
+      vendor(id,'<p>'+message+'</p>'+actions(primary('close','返回')))
     }
     else chat(id)
   }
-  return {visit,eat,resize,kitchen:data,recordStreet,recordPiece:(i:number)=>register('wood'+i)}
+  return {visit,eat,resize,bond,kitchen:data,recordStreet,recordPiece:(i:number)=>register('wood'+i)}
 }

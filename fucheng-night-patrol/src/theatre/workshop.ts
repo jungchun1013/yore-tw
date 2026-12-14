@@ -26,13 +26,14 @@ const floats:Record<string,string>={
     <path fill="#edab4c" d="M35 55L88 40L51 61Z"/>
     <circle cx="31" cy="28" r="4" fill="#482f27"/>`)
 }
-export const aquatic=(i:number)=>catalogue[i]?.[0]==='moonboat'||!!floats[catalogue[i]?.[0]]
+export const aquatic=(i:number)=>['moonboat','skiff','raft','lotus','duck'].includes(catalogue[i]?.[0])
 export const lines=[
   {name:'街坊',items:[0,1,2,3,4,5]},
   {name:'巷口',items:[8,9,10,11]},
   {name:'百貨',items:[12,13,14,15]},
-  {name:'水上',items:[6,7,19]},
-  {name:'藝廊',items:[16,17,18,19]}
+  {name:'水上',items:[6,7,19,20,21]},
+  {name:'藝廊',items:[16,17,18,19]},
+  {name:'小物',items:[22,23,24]}
 ]
 export const furnishingArt=(index:number,step=0)=>waresArt[index-8]?.[step]??floats[catalogue[index][0]]??'./art/patrol/street/'+catalogue[index][0]+'.png'
 export type Wallet={coins:number,stock:number[]}

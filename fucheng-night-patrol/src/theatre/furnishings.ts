@@ -387,11 +387,13 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
       let step=((Number(el.dataset.step)||0)+1)%frames.length
       if(name==='gramophone')step=Number(previewRecord())
       if(name==='lift')chime(step)
+      if(name==='lion')chime(0)
       el.dataset.step=String(step)
       el.querySelector('img')!.src=furnishingArt(kind,step)
-      el.classList.toggle('glow',(name==='octagon'||name==='moonboat')&&step===1)
+      el.classList.toggle('glow',['octagon','moonboat','terrazzo','skiff'].includes(name)&&step===1)
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.querySelector('img')!.animate(
-        [{transform:'none'},{transform:'translateY(-3px) rotate(-2deg)'},{transform:'none'}],{duration:360})
+        name==='lion'?[{rotate:'0deg'},{rotate:'-9deg'},{rotate:'6deg'},{rotate:'-3deg'},{rotate:'0deg'}]:
+        [{transform:'none'},{transform:'translateY(-3px) rotate(-2deg)'},{transform:'none'}],{duration:name==='lion'?520:360})
       return true
     }
     return false

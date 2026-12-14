@@ -1,16 +1,18 @@
-import {servingWidth,servingHeight} from './dollMotion'
 import {art} from './scenery'
-import {benchXs,diningSets} from './maps'
+import {servingWidth,servingHeight} from './dollMotion'
+import {benchXs,diningSets,cooks} from './maps'
 import {cookTime,meals,type KitchenState,type Order} from '../patrol/market'
 import {newDishes} from '../patrol/dishes'
 
-const home=diningSets[0].shop
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const tag=(id:string)=>'<img draggable="false" alt="" src="'+art(id)+'">'
 export function diningRoom(street:HTMLElement,kitchen:KitchenState,focus:(x:number,ready:boolean)=>void){
-  const chef=street.querySelector<HTMLElement>('[data-visit=chef]')!
-  chef.innerHTML=tag('chef')+'<progress hidden aria-label="烹調進度" max="'+cookTime+'"></progress>'
-  const progress=chef.querySelector('progress')!
+  const stations=cooks.map(id=>street.querySelector<HTMLElement>('[data-visit="'+id+'"]')!)
+  for(const el of stations)el.classList.add('kitchen')
+  // There is one ticket rail. Move its indicator, never the cook.
+  const progress=document.createElement('progress')
+  progress.max=cookTime
+  progress.setAttribute('aria-label','烹調進度')
   const area=document.createElement('div')
   area.id='dining'
   area.style.setProperty('--dish-width',servingWidth+'px')
@@ -42,10 +44,10 @@ export function diningRoom(street:HTMLElement,kitchen:KitchenState,focus:(x:numb
     const now=Date.now()
     for(const o of kitchen.orders)if(o.readyAt<=now)serve(o)
     const active=kitchen.orders.find(o=>o.readyAt>now)
-    chef.style.left=(active?shop(active):home)-50+'px'
-    chef.classList.toggle('cooking',!!active)
-    progress.hidden=!active
-    if(!active){following=false;return}
+    const station=active?meals[active.dish].station:-1
+    stations.forEach((el,i)=>el.classList.toggle('cooking',i===station))
+    if(!active){progress.remove();following=false;return}
+    if(progress.parentElement!==stations[station])stations[station].append(progress)
     progress.value=cookTime-(active.readyAt-now)
     timer=window.setTimeout(tick,Math.min(active.readyAt-now,60))
   }

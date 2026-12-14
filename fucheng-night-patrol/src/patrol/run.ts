@@ -53,6 +53,8 @@ export class Patrol {
   facing=1
   castAt=-1
   castSide=1
+  #cells=new Map<number,Enemy[]>()
+  #pool:Enemy[][]=[]
   hurtAt=-1
   revivedAt=-1
   scraps:{m:Enemy,at:number}[]=[]
@@ -200,7 +202,9 @@ export class Patrol {
       })
       this.xp-=this.need
       this.level++
-      this.hp=Math.min(this.maxHP,this.hp+(this.stage===0?4:2))
+      // A low-health level is a small recovery window, not an extra life.
+      const recovery=(4-this.stage)+(this.hp<=35?2:0)
+      this.hp=Math.min(this.maxHP,this.hp+recovery)
       this.decision='level';this.deck.draw();this.events.push('level')
     }else if(this.t>=broadcastAt&&this.rumor<0){
       this.decision='rumor';this.deck.choices=[0,1,2]
@@ -342,7 +346,7 @@ export class Patrol {
     if(this.shield)this.shield=false
     else this.hp=Math.max(0,this.hp-Math.max(1,(dmg-this.levels[11]+(this.rumor===1?2:0))*this.growth.damageTaken))
     this.hurtAt=this.t
-    this.inv=this.stage===0?1:.86;this.events.push('hurt')
+    this.inv=[1.2,1.1,.9][this.stage];this.events.push('hurt')
   }
   #monsters(){
     const p=this.pos,min=this.t/60
@@ -354,7 +358,9 @@ export class Patrol {
       this.#spawn--
       if(this.enemies.length<cap)this.#enemy(this.t<35?0:this.rng()<.56?0:this.t<115||this.rng()<.65?1:2)
     }
-    const cells=new Map<number,Enemy[]>()
+    const cells=this.#cells
+    for(const bucket of cells.values()){bucket.length=0;this.#pool.push(bucket)}
+    cells.clear()
     for(const m of this.enemies){
       if(m.hp<=0)continue
       m.age+=dt;m.slow-=dt;m.flash-=dt;m.cool-=dt
@@ -383,7 +389,7 @@ export class Patrol {
       }
       let x=Math.cos(angle)*speed*dt,y=Math.sin(angle)*speed*dt
       const key=Math.floor(m.x/42)+Math.floor(m.y/42)*40
-      const bucket=cells.get(key)||[]
+      const bucket=cells.get(key)??this.#pool.pop()??[]
       for(const other of bucket){
         const distance=dist(m,other)||1
         if(distance<28){x+=(m.x-other.x)/distance*.85;y+=(m.y-other.y)/distance*.85}
@@ -391,7 +397,7 @@ export class Patrol {
       bucket.push(m);cells.set(key,bucket)
       m.gait=(m.gait??m.id*2.4)+Math.min(.78,Math.hypot(x,y)*.21)
       this.#move(m,x,y)
-      if(d<m.r+10)this.#hit(m.boss?16:m.elite?12:6+this.stage)
+      if(d<m.r+10)this.#hit(m.boss?16:m.elite?12:[5,6,8][this.stage]-(this.hp<=35?2:0))
     }
   }
   #damage(m:Enemy,n:number,p:Point,k:number){
@@ -403,7 +409,8 @@ export class Patrol {
       if(this.scraps.length>=24)this.scraps.shift()
       this.scraps.push({m,at:this.t})
       if(this.hp>0&&this.#regen>0&&this.kills%5===0)this.hp=Math.min(this.maxHP,this.hp+2)
-      if(this.kills%12===0)this.earn(1,true)
+      // Front-load five coins for early orders without inflating long runs.
+      if(this.kills<=60?this.kills%6===0:this.kills%12===0)this.earn(1,true)
       if(m.boss){this.bossDown=true;this.strikes=[];this.earn(60);this.say('首領已擊退');this.events.push('clear')}
       if(m.elite||m.boss)this.drops.push({...point(m),item:-2,value:1,pull:false})
       const value=m.elite?12:1
