@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>微縮造景 · Diorama Studies — yore art studio</title>
+  <title lang="zh">微縮造景 · Diorama Studies — yore art studio</title>
+  <title lang="en">Diorama Studies — yore art studio</title>
   <meta name="description" lang="zh" content="十四座微縮場景，從街角、濕地到果園。看動線如何決定配置，觀察如何變成可重複使用的建模工作流。">
   <meta name="description" lang="en" content="Fourteen miniature scenes and the making of a reusable workflow for building game environments. Explore the orchard in 3D.">
   <script>
@@ -13,7 +14,7 @@
   </script>
   <link rel="stylesheet" href="./study.css">
   <link rel="icon" href="../favicon.svg">
-  <script type="module" src="./study.js"></script>
+  <script type="module" src="./study.js?v=2"></script>
 </head>
 <body id="top">
 <header class="wrap">
@@ -67,20 +68,20 @@
     <div class="wrap">
       <div class="eyebrow">ORCHARD　／　<span lang="zh" data-copy="orchardTitle"></span><span lang="en">CIDER STAND</span></div>
       <h2 lang="zh" data-copy="caseTitle"></h2>
-      <h2 lang="en">Plan the paths before placing the objects.</h2>
+      <h2 lang="en">Plan the paths before placing the objects</h2>
       <div class="case">
         <div>
           <p lang="zh" data-copy="caseIntro"></p>
-          <p lang="en">In an early orchard layout the stall hid the gate. Looking at the scene from a visitor’s perspective exposed two more problems. Baskets crowded the ladder and the open gate blocked a handcart.</p>
+          <p lang="en">The cider stand hid the orchard gate. I moved the gate to the right, opened it and found it blocked the path. Baskets filled the space at the foot of the ladder, too. Where was the apple picker supposed to stand?</p>
           <div id="lens"></div>
           <button class="orbit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"><path d="M6 6 12 3 18 6 12 9ZM6 6V13L12 16 18 13V6M12 9V16M4 11C-4 19 21 22 22 15Q22 13 20 12M8 16 11 19 7 21"/></svg><span lang="zh">旋轉模型</span><span lang="en">Orbit in 3D</span></button>
         </div>
         <figure><div id="caseVisual"><img loading="lazy" alt="" id="casePic"><div id="markers"></div></div><figcaption id="caption" aria-live="polite"></figcaption></figure>
       </div>
       <div class="feedback">
-        <h3 lang="zh" data-copy="reviewTitle"></h3><h3 lang="en">One review added three checks.</h3>
+        <h3 lang="zh" data-copy="reviewTitle"></h3><h3 lang="en">Three checks I now make on the rough model</h3>
         <p lang="zh" data-copy="review"></p>
-        <p lang="en">The next blockout starts with three questions. Can someone stand at every stop? Can each gate swing clear of the path? Can you still reach every entrance in the plan?</p>
+        <p lang="en">Is there room to stand? Does the gate block the path when it opens? Once everything is in place, can you still get to every entrance on the plan?</p>
       </div>
     </div>
   </section>
@@ -88,7 +89,7 @@
     <div class="eyebrow">PRODUCTION NOTES</div>
     <h2 lang="zh" data-copy="workflow"></h2><h2 lang="en">My diorama workflow</h2>
     <p class="lead" lang="zh" data-copy="workflowIntro"></p>
-    <p class="lead" lang="en">I work with AI to study references and plan scenes, then build them with Blender scripts. Code handles measurement, camera placement and batch rendering. I review the images to decide what stays and what needs another pass.</p>
+    <p class="lead" lang="en">When I have a reference image, I start by finding the camera position. When I make up a scene, I draw the paths first. Then I work with AI to break the scene into parts and use Blender scripts to render small previews from several angles at once.</p>
     <div id="routes"></div>
     <div class="process"><div id="steps"></div><figure><button id="processZoom"><img loading="lazy" alt="" id="processPic"></button><figcaption id="processLabel"></figcaption></figure></div>
     <div class="review"><h3 lang="zh" data-copy="gates"></h3><h3 lang="en">Three full-size reviews</h3><div id="gates"></div></div>
@@ -96,7 +97,7 @@
       <div class="eyebrow">TOOLKIT &nbsp; / &nbsp; DIO + KIT</div>
       <h3 lang="zh" data-copy="library"></h3><h3 lang="en">The shared parts library</h3>
       <p lang="zh" data-copy="libraryBody"></p>
-      <p lang="en">The bar contributed stonework and planting. The stepped house contributed street furniture and terrace gardens. I keep these as adjustable parts, then use one set of commands to switch views, compare proofs and archive each image with its script.</p>
+      <p lang="en">Change the dimensions and colour of the stones in the bar wall and I can use it on another street corner. I keep parts like these in KIT. DIO switches cameras, renders the images and saves each one with its script.</p>
     </div></div>
   </section>
 </main>

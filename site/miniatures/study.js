@@ -19,20 +19,22 @@ if(!english){
   document.addEventListener('copy-saved',({detail})=>{copy[detail.key]=detail.value})
 }
 const works = [
-  ["glade","original","Woodland keep","光色變奏","Light studies","Red roofs draw the eye down the walls to the sheep and flowers. A cooler sky tests whether the foliage and roofs still separate.",[["day","冷調試作","Cool study"]]],
-  ["sakura","replica","Cherry crossing","動畫場景","Animation study","The track and tram clearances came before trees and fences. Frame 120 catches the tram at the crossing, where I checked the scale of the carriage against the trees and road.",[["tram","路面","Street"],["rail","試景","Study"]]],
-  ["corner","original","Hillside corner","街道與視線","Street composition","A tower, shop and fountain establish three heights. The stairs reveal the square before the upper windows. A separate parts lineup lets me compare the scale of openings and paving.",[["evening","黃昏試作","Dusk study"],["street","零件","Parts"]]],
-  ["jiangnan","replica","Canal crossing","材質與水色","Tinted water","The canal needs depth under the bridge and highlights in front. Subtle surface relief breaks up reflections, while the transmission tint keeps the water blue-green in warm light.",[]],
-  ["stack","original","Stepped courtyard","露台與量體","Stepped volumes","Each setback makes a usable terrace. Three camera elevations and a plan help check sightlines between stairs, rooftop equipment, planting and the street entrance.",[["sketch","草模","Blockout"],["assets","零件","Parts"]]],
-  ["wetland","replica","Autumn wetland","鏡頭與地層","Camera matching","Six measured corners anchor the camera. With the view fixed, the shoreline, house and exposed strata share the same coordinates. The window shadow sets the scale of the tabletop.",[["first","初版","First pass"],["pond","岸線","Shore"],["house","石屋","House"]]],
-  ["harvest","original","Lavender pasture","砌石與階梯","Masonry","Steps and walls follow the slope. I checked the joints between treads, walls and landings along the route from gate to pasture.",[]],
-  ["ramune","replica","Ramune shop","像素與結構","Pixel geometry","Clusters of blocks shape the foliage. Roof tiles and boards vary in colour at their own scales. Recessing the counter makes room for customers outside and a shopkeeper inside.",[]],
-  ["spring","original","The sleeping spring","生物與地景","Creature and terrain","A sleeping creature determines the curve of the clearing and the placement of the hut. The clay study checks separation between the tail and roof.",[["clay","白模","Clay"]]],
-  ["bar","replica","Stone bar","燈光與景深","Lighting and focus","A metre-high counter sets the scale. A low camera studies the light hitting the stone, while the isometric view reveals the workspace behind the bar.",[["iso","等距","Isometric"]]],
-  ["terrace","original","Three springs","地形與水流","Terrain and water","Water links the three terraces, while steps take visitors to the house. Peach tiles and flowers repeat across the different levels.",[]],
-  ["bakery","replica","Timber bakery","木構剖面","Interior cutaway","An open cutaway exposes stairs, mezzanine and load paths. I checked the beam ends and supports before arranging tables, chairs and counters.",[]],
-  ["orchard","original","Orchard cider stand","動線與停留點","Circulation","At the boundary between lane and orchard, picking, pressing, buying and tasting each need a route and room to stop. This layout became my circulation test.",[["plan","俯視","Plan"],["block","草模","Blockout"],["early","初版","First pass"],["lineup","零件","Parts"]]],
-  ["suiling","original","Suiling village","即時 3D","Real-time 3D","Each plank is narrower on the inside, joining the eight-sided mill to its outer railing. Twenty-four planks in each of two colours alternate around the full ring.",[["mill","風車","Mill"]]]
+  ["glade","original","Woodland Keep","光色變奏","Light studies","I wanted to be able to walk from the castle gate to the sheep pen. Follow the stone steps down the hill and you’ll reach the lavender and the pasture. I kept both lighting studies.",[["day","冷調試作","Cool study"]]],
+  ["sakura","replica","Cherry Blossom Crossing","動畫場景","Animation study","Would the branches brush the roof of the tram? I left room for the whole carriage to pass before putting the cherry trees and railings back. This is frame 120.",[["tram","路面","Street"],["rail","試景","Study"]]],
+  ["corner","original","Hillside Corner","街道與視線","Street composition","There’s a shop under the tower, on the square by the fountain. You can’t see the terrace from there. Take the stone steps on the right and it comes into view just around the corner.",[["evening","黃昏試作","Dusk study"],["street","零件","Parts"]]],
+  ["jiangnan","replica","Jiangnan Canal","材質與水色","Tinted water","As soon as I turned on the lamps at dusk, the canal changed colour. I tried treating the water like tinted glass to keep the blue-green and still show the depth under the bridge.",[]],
+  ["stack","original","Stepped Courtyard","露台與量體","Stepped volumes","Each time I set an upper floor back, the floor below gained a little garden. I compared a few views from above to see where the stairs came out and which trees might hide an entrance.",[["sketch","草模","Blockout"],["assets","零件","Parts"]]],
+  ["wetland","replica","Autumn Wetland","鏡頭與地層","Camera matching","I worked out the camera angle from six corners of the base. Once the view lined up, I could tell how far the stone house stood from the water and how much room to leave along the bank.",[["first","初版","First pass"],["pond","岸線","Shore"],
+  ["house","石屋","House"]]],
+  ["harvest","original","Castle and Lavender Pasture","砌石與階梯","Masonry","The ground slopes down from the castle gate to the sheep pen. The place I check most closely is the corner where the stone steps turn and meet the landing.",[]],
+  ["ramune","replica","Old Ramune Shop","像素與結構","Pixel geometry","I like building the treetops one block at a time. I also moved the shop counter several times. Customers needed a walkway in front, and the shopkeeper needed room to stand behind it.",[]],
+  ["spring","original","The Sleeping Spring","生物與地景","Creature and terrain","The cottage leans against a sleeping creature. Its walls follow the curve of the creature’s back. The clay render helped me see where the tail and the roof overlapped.",[["clay","白模","Clay"]]],
+  ["bar","replica","Stone Bar","燈光與景深","Lighting and focus","I set the bar at one metre high and used it to size the stools, shelves and glasses. Look from low down for the lamplight, or from above to see the space I left for the bartender.",[["iso","等距","Isometric"]]],
+  ["terrace","original","Three Springs","地形與水流","Terrain and water","Water spills over two ledges before it reaches the house. Climb the steps beside it and you’ll see that the flowers along the path are the same peach colour as the roof tiles.",[]],
+  ["bakery","replica","Timber Bakery","木構剖面","Interior cutaway","With the outer wall off, you can see whether the stairs reach the mezzanine and exactly where the far end of each beam rests.",[]],
+  ["orchard","original","Orchard Cider Stand","動線與停留點","Circulation","Someone coming out of the orchard to buy a drink takes a different path from someone wheeling apples to the press. I traced both routes on the plan.",[["plan","俯視","Plan"],["block","草模","Blockout"],
+  ["early","初版","First pass"],["lineup","零件","Parts"]]],
+  ["suiling","original","Suiling Village","即時 3D","Real-time 3D","The windmill has eight walls, so each deck board has to be narrower at the inner edge. It took 24 light boards and 24 dark ones to go all the way round.",[["mill","風車","Mill"]]]
 ].map(([id,type,en,a,b,body,extra],i)=>({
   id,kind:type==='original'?t('原創','Original'):t('復刻','Recreation'),
   get title(){return t(copy[id+'Title'],en)},topic:t(a,b),body,num:number(i+1),
@@ -59,10 +61,10 @@ function cover(dark){
   const mode=dark?'dark':'light'
   document.documentElement.dataset.theme=mode
   theme.setAttribute('aria-pressed',String(dark))
-  theme.title=dark?t('切換亮色・坡上轉角','Light · Hillside corner'):t('切換暗色・林間城堡','Dark · Woodland keep')
+  theme.title=dark?t('切換亮色・坡上轉角','Light · Hillside Corner'):t('切換暗色・林間城堡','Dark · Woodland Keep')
   const w=work(dark?'glade':'corner')
   put($('#feature'),w.id+'Title',w.title)
-  put($('#introNote'),mode,dark?'Of all the light studies for the keep, I like this one best. The grass is still in the sun, and the tower windows are already lit.':'The last thing I added was the bottom row of castle windows. Look closely. The one on the left is tucked behind the roof and chimney.')
+  put($('#introNote'),mode,dark?'I tried several kinds of light for Woodland Keep. Dusk is my favourite. The grass is still in the sun and the tower windows are already lit.':'I added the bottom row of castle windows last. Look closely and you’ll see the one on the left tucked behind the roof and chimney.')
   const views=dark?[t('黃昏','Dusk'),t('冷調','Cool')]:[t('日景','Day'),t('黃昏','Dusk'),t('零件','Parts')]
   choices($('#views'),views,i=>{
     const src=w.images[i][0]
@@ -167,10 +169,10 @@ $('.orbit').onclick=async()=>{
 
 // Each note pairs one decision with a render from that stage.
 const lenses=[
-  ["plan","lenses1","Context · Where do the gates lead?","The arch leads to a country lane and the gate to the orchard. At their junction the stand serves passers-by without sending them through the growing area.","The west entrance and north orchard gate."],
-  ["plan","lenses2","Circulation · Where do people stop?","A 1.4 m path leads to the counter. A 1 m cart path passes on the right. Move the baskets away from the ladder and swing the gate back against the fence, then check each branch.","Four stops for picking, pressing, buying and tasting."],
-  ["early","lenses3","Garden · What comes into view?","From the arch the table comes first, then the red roof. The early version left the near lawn empty. Adding a press meant adding an approach and space to operate it.","Early pass, before the press was added."],
-  ["orchard","lenses4","Composition · What leads the eye?","The tree, roof and seating set three heights. Moving the tree southwest to clear the ridge also moved the ladder and path. One change to the silhouette changed how people walk.","Revised view with a clear roofline and a path to the press."]
+  ["plan","lenses1","Urban planning · Where do the paths lead?","Walk in through the stone arch on the left and you can go straight to the stand. The gate at the top right gives the carts a way into the orchard that keeps them clear of customers.","A leads to the country lane. B opens into the orchard."],
+  ["plan","lenses2","Circulation · Where can people stop?","I left 1.4 metres for the main path and a metre for the path to the right of the stand. I moved the baskets to one side of the ladder. The gate now swings flat against the fence.","① Pick apples　② Press juice　③ Buy cider　④ Taste"],
+  ["early","lenses3","Garden design · What opens up around the bend?","From the arch you see a table under the tree. Round the bend and the stand comes into view under its red roof. I put the apple press on what was once a patch of grass at the front left.","In the first version the front left corner was still grass."],
+  ["orchard","lenses4","Floral design · What catches your eye first?","I wanted the apple tree to stand tallest, the red roof a little lower and the table and chairs lower still. To clear the roofline I brought the tree forward and to the left. The ladder and path had to move with it.","A sliver of space separates the canopy from the roof."]
 ]
 const compact=matchMedia('(max-width:720px)')
 function accordion(root,rows,select,start=0){
@@ -217,28 +219,28 @@ compact.addEventListener('change',()=>{
 })
 
 const original=[
-  ["kit","original1","Inventory","Check prior subjects and parts. Reuse masonry and planting methods while keeping a distinct silhouette."],
-  ["clay","original2","Find a setting","Start with a world and mood. Compare six directions for variety, appeal, coherence and consistency. A sleeping creature alone can determine a cottage site and snow line."],
-  ["street","original3","Research at six scales","Study landscape, infrastructure, street furniture, architecture, tabletop objects and finally how people use the place. The last layer determines circulation."],
-  ["plan","original4","Plan movement","Write a sixteen-part brief. Review context, movement, sequence and composition. Identify each object’s use, footprint and connections."],
-  ["sketch","original5","Compare cameras","Use simple volumes to compare 24°, 30° and 35° elevations against a plan. Lock the camera, then list parts."],
-  ["block","original6","Block in colour","Add local colours and rough light. Inspect values in greyscale so the roof and crown separate before detailing."],
-  ["lineup","original7","Build a parts lineup","Line up parts at a common scale. Join and trim geometry before bevels. Inspect the first assembly for intersections, gaps and unsupported parts."],
-  ["mill","original8","Check materials","Compare wood, stone and metal in neutral light. Alternating timber tones reveal the direction of the planks around the mill."],
-  ["orchard","original9","Dress the scene","Baskets suggest a recent harvest, but the ladder needs a clear landing. Walk the paths again after placing props."],
-  ["glade","original10","Compare light studies","Compare two or three lighting passes. Keep local colour separate from grading. The woodland keep retains warm and cool studies."],
-  ["pond","original11","Review at two scales","An independent reviewer sees the brief, renders and details. Review composition, light, materials and joins, separating faults from matters of taste."],
-  ["assets","original12","Archive and reuse","Archive renders, review notes and the matching scripts. Move reusable parts into the toolkit and recurring faults into future checks."]
+  ["kit","original1","Check the parts library","I look through the stone walls and trees I’ve already made to see what I can use again."],
+  ["clay","original2","Choose a place","I imagine the world first, then list six places in it. For this little cottage, the way the creature slept was enough to decide where the house could go."],
+  ["street","original3","From landscapes to tableware","I look at the landscape, neighbourhood, streets, buildings and the objects inside. The sixth thing I study is how people use them."],
+  ["plan","original4","Draw the routes","Walk from the street to the shop and pause at the door. Which way does it open? Can you still get past a queue? I put those details in the brief."],
+  ["sketch","original5","Try three camera angles","I look at the same rough model from 24°, 30° and 35°, then check the entrances against the plan. Once I’ve picked the view, I list the parts."],
+  ["block","original6","Check the colours","I block in the main colours, then switch to greyscale. If the canopy and roof merge, this is the easiest time to move the tree."],
+  ["lineup","original7","Compare sizes","I line up doors, windows, baskets and ladders to check their proportions. Once they’re in place, I look for gaps, floating objects and pieces poking through walls."],
+  ["mill","original8","Test materials","I compare wood, metal and stone under the same light. The windmill deck uses two shades of timber, so you can follow the direction of the boards."],
+  ["orchard","original9","Place the little things","I set a few baskets of apples beside the ladder and walk under the tree again. There has to be room to step off the bottom rung."],
+  ["glade","original10","Try different lighting","I kept two versions of the castle, one warm gold and one blue-grey. With the camera fixed I could see how the light changed the roofs, grass and stone."],
+  ["pond","original11","Get a second opinion","I ask someone who hasn’t worked on the model, or an AI, to compare the brief with wide shots and close-ups. A gap in the stairs needs fixing. If we disagree on the dusk light, I can keep both versions."],
+  ["assets","original12","Archive the scene","I save each image with the script that made it. Reusable parts go into KIT. Mistakes I keep making go on the checklist."]
 ]
 const reference=[
-  ["first","reference1","Measure the reference","Mark the base, banks and building corners. Separate points on ground and wall planes. The image shows an early wetland study."],
-  ["wetland","reference2","Fit a camera","Six corners gave a camera elevation of about 31.9°. The largest reprojection error was about 3.2 pixels. Project the other points back into the model."],
-  ["kit","reference3","List and build parts","Separate reusable elements. Set the counter height before checking seats, shelving and tableware."],
-  ["ramune","reference4","Compare the first assembly","Use the fixed camera to compare silhouettes, positions and colour masses. Correct cracks, intersections and scale errors."],
-  ["house","reference5","Inspect junctions","Check the building, water edge and substrate corners up close. Inspect the slope, steps and wall bases from more than one angle."],
-  ["bar","reference6","Grade and archive","The bar keeps a depth-of-field shot and an isometric view. Lanterns use 2450 K and the fill uses 2750 K. Archive the settings with the render."]
+  ["first","reference1","Measure the base and shoreline","I mark the corners of the base, the banks and the buildings, then sort the points by whether they lie on the ground or a wall. This is the first wetland study."],
+  ["wetland","reference2","Recover the camera angle","Six corners gave me a camera angle of about 31.9° above the horizon. Projected back onto the reference, the largest error was about 3.2 pixels. I could then locate the other points in the model."],
+  ["kit","reference3","List the parts","I set aside pieces I can reuse. In the stone bar I fixed the counter height first, then checked the stools, shelves and glasses against it."],
+  ["ramune","reference4","Compare the first model","I keep the camera still and compare outlines, positions and broad areas of colour. I fix cracks, intersections and scale errors first."],
+  ["house","reference5","Look closely at the joints","I inspect the building, water’s edge and corners of the exposed soil layers. The tapered stone base, steps and foot of the wall have to meet from every angle."],
+  ["bar","reference6","Keep the lighting studies","I saved a shallow-focus view and an isometric view of the bar. The lanterns are set to 2450 K and the fill to 2750 K. I keep the camera and light settings with each image so I can reproduce it."]
 ]
-const names={kit:['共用零件庫','Toolkit'],clay:['白息原的靠屋 · 白模','Sleeping spring · clay'],street:['坡上轉角 · 門窗與鋪面','Hillside corner · parts'],plan:['果園 · 俯視配置','Orchard · plan'],sketch:['疊院小樓 · 俯角比較','Stepped courtyard · cameras'],block:['果園 · 量體色稿','Orchard · colour blockout'],lineup:['果園 · 零件陳列','Orchard · parts'],mill:['穗鈴村 · 風車','Suiling · mill'],pond:['秋天濕地 · 岸線','Wetland · shore'],assets:['疊院小樓 · 零件陳列','Stepped courtyard · parts'],first:['秋天濕地 · 初版','Wetland · first pass'],house:['秋天濕地 · 石屋','Wetland · house']}
+const names={kit:['共用零件庫','Toolkit'],clay:['白息原的靠屋 · 白模','Sleeping spring · clay'],street:['坡上轉角 · 門窗與鋪面','Hillside Corner · parts'],plan:['果園 · 俯視配置','Orchard · plan'],sketch:['疊院小樓 · 俯角比較','Stepped courtyard · cameras'],block:['果園 · 量體色稿','Orchard · colour blockout'],lineup:['果園 · 零件陳列','Orchard · parts'],mill:['穗鈴村 · 風車','Suiling · mill'],pond:['秋天濕地 · 岸線','Wetland · shore'],assets:['疊院小樓 · 零件陳列','Stepped courtyard · parts'],first:['秋天濕地 · 初版','Wetland · first pass'],house:['秋天濕地 · 石屋','Wetland · house']}
 choices($('#routes'),[t('原創場景','Original'),t('參考圖復刻','Recreation')],i=>{
   accordion($('#steps'),i?reference:original,([id],n,entry)=>{
     const label=names[id]?t(...names[id]):works.find(w=>w.id===id).title
