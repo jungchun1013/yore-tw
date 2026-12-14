@@ -1,3 +1,6 @@
+import {loadPieces,charms} from './festivalArt'
+import {BOSS_AT} from '../data/stages'
+import {bosses} from './rules'
 import {puppet,plant,shortMotion} from '../theatre/puppet'
 import {standingHeight} from '../theatre/maps'
 import {drawSpirit} from './spiritMotion'
@@ -17,12 +20,12 @@ const sprites=['spirits','charms','lobby','flight']
 const shop=['rice-shop','brick-townhouse','pastry-shop','shophouse','market-shop','woodhouse']
 let task:Promise<void>|undefined
 export function load(){
-  return task??=Promise.all([...sprites,...heroes,...foods,...shop,'counter','banyan','seed','tudigong'].map(async k=>{
+  return task??=Promise.all([loadPieces(),...[...sprites,...heroes,...foods,...shop,'counter','banyan','seed','tudigong'].map(async k=>{
     const im=new Image()
     im.src=k==='seed'?seedUrl:sprites.includes(k)?asset(k):art(k)
     await im.decode()
     images.set(k,im)
-  })).then(()=>{}).catch(err=>{task=undefined;throw err})
+  })]).then(()=>{}).catch(err=>{task=undefined;throw err})
 }
 function ellipse(c:C,x:number,y:number,w:number,h:number,color:string){
   c.beginPath();c.ellipse(x,y,w,h,0,0,tau);c.fillStyle=color;c.fill()
@@ -158,7 +161,7 @@ function levelEffect(c:C,r:Patrol,t:number,reduced:boolean){
   }
   c.restore()
 }
-function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorUnit:number){
+function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorUnit:number,minX:number,maxX:number){
   c.lineCap='round';c.lineJoin='round'
   if(r.stage===2&&r.tide>=24){
     for(let y=140;y<488;y+=28)for(const side of [-1,1]){
@@ -194,7 +197,16 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
     c.save()
     c.lineWidth=3;c.strokeStyle=vermilion;c.fillStyle=col
     if(!active)c.setLineDash([8,6])
-    if(a.type==='lane'){
+    if(a.type==='row'){
+      c.fillRect(0,a.y-a.radius,W,a.radius*2)
+      c.strokeRect(0,a.y-a.radius,W,a.radius*2)
+    }else if(a.type==='halo'){
+      c.setLineDash([])
+      ring(c,a.x,a.y,a.radius,col,48)
+      if(!active)c.setLineDash([8,6])
+      ring(c,a.x,a.y,a.radius-24,vermilion,2)
+      ring(c,a.x,a.y,a.radius+24,vermilion,2)
+    }else if(a.type==='lane'){
       c.fillRect(a.x-a.radius,115,a.radius*2,H)
       c.strokeRect(a.x-a.radius,115,a.radius*2,H)
       label(c,'▼',a.x,140,vermilion)
@@ -204,11 +216,12 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
     }else{
       ellipse(c,a.x,a.y,a.radius,a.radius,col)
       ring(c,a.x,a.y,a.radius,vermilion,2)
-      if(!active)ring(c,a.x,a.y,a.radius*(1-a.delay/2.4),vermilion,2)
+      if(!active)ring(c,a.x,a.y,a.radius*Math.max(0,1-a.delay/3.5),vermilion,2)
     }
     c.restore()
   }
   for(const d of r.drops){
+    if(d.x<minX||d.x>maxX)continue
     if(d.item===-1){
       const size=d.value>3?21:16
       pic(c,'seed',d.x,d.y+size/2,size)
@@ -237,9 +250,19 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
     c.restore()
   }
   for(const s of r.shots){
+    if(s.age<0)continue
     c.save()
     c.translate(s.x,s.y)
-    if(s.kind===5){
+    if(s.kind===15){
+      c.rotate(s.dir+Math.PI/2+Math.cos(s.age*10)*(s.sacred?-.46:.46))
+      c.drawImage(charms[0],-25,-22,50,44)
+    }else if(s.kind===16){
+      const radius=s.r*Math.min(1,s.age/.36)
+      c.globalAlpha=1-s.age/s.life
+      ring(c,0,0,radius,'#c88631',6);ring(c,0,0,radius,cream,3)
+      ring(c,0,0,radius*.65,cream,1.5)
+      c.drawImage(charms[1],-25,-22,50,44)
+    }else if(s.kind===5){
       c.globalAlpha=Math.min(1,(s.life-s.age)*3)
       ellipse(c,0,0,s.r,s.r,'#20686032')
       ring(c,0,0,s.r,'#2c756ae0',2)
@@ -277,9 +300,10 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
     drawSpirit(c,atlas,r.stage,m,m.boss?99:m.elite?63:46,Math.min(1,(r.t-at)/.31))
   }
   for(const m of r.enemies){
+    if((m.x<minX||m.x>maxX)&&m.cool<=4)continue
     const size=m.boss?99:m.elite?63:46
 
-    if(m.kind===1&&m.cool>4)line(c,[m,{x:m.x+125*Math.cos(m.angle),y:m.y+125*Math.sin(m.angle)}],'#a2423288',4)
+    if((m.kind===1||m.kind===4&&r.stage===2)&&m.cool>4)line(c,[m,{x:m.x+125*Math.cos(m.angle),y:m.y+125*Math.sin(m.angle)}],'#a2423288',4)
     ellipse(c,m.x,m.y+size*.31,size*.35,size*.105,'#63391e30')
     if(m.elite||m.boss){
       ring(c,m.x,m.y,size*.55,vermilion,2)
@@ -327,13 +351,24 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
   c.strokeStyle='#fff';c.lineWidth=pixel
   c.strokeRect(barX-pixel/2,barY-pixel/2,hpBar.width+pixel,hpBar.height+pixel)
   if(levelTime>0){levelEffect(c,r,levelTime,reduced);return}
-  for(const f of r.effects){c.globalAlpha=1-f.age/.4;label(c,f.text,f.x,f.y-25-f.age*56);c.globalAlpha=1}
+  // Keep the hero and the health bar legible when a whole pack takes a hit.
+  const busy=r.effects.length>7
+  for(const f of r.effects){
+    const y=f.y-25-f.age*56
+    if(f.x<minX||f.x>maxX||busy&&Math.abs(f.x-p.x)<45&&y>p.y-106&&y<p.y+32)continue
+    c.globalAlpha=1-f.age/.4
+    label(c,f.text,f.x,y)
+  }
+  c.globalAlpha=1
 }
 export function renderer(canvas:HTMLCanvasElement,stage:number,streetScale:()=>number){
   const c=canvas.getContext('2d')!,bg=board(stage)
-  let left=0,up=0,scale=1
+  let left=0,up=0,scale=1,dense=false
   function render(r:Patrol,levelTime=0,reduced=false){
-    const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2)
+    // Keep the HUD at native resolution and avoid reallocations at the threshold.
+    if(r.enemies.length>=50)dense=true
+    if(r.enemies.length<32)dense=false
+    const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,dense?1.25:2)
     if(!w||!h)return
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
       canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
@@ -345,10 +380,29 @@ export function renderer(canvas:HTMLCanvasElement,stage:number,streetScale:()=>n
     c.setTransform(dpr,0,0,dpr,0,0)
     c.clearRect(0,0,w,h)
     c.save();c.translate(-left,-up);c.scale(scale,scale)
-    c.imageSmoothingQuality='medium'
+    c.imageSmoothingQuality=dense?'low':'medium'
     c.beginPath();c.rect(0,0,W,H);c.clip()
-    c.drawImage(bg,0,0,W,H);field(c,r,levelTime,reduced,1/scale,streetScale()/scale)
+    c.drawImage(bg,0,0,W,H);field(c,r,levelTime,reduced,1/scale,streetScale()/scale,left/scale-64,(left+w)/scale+64)
     c.restore()
+    const arrival=r.t-BOSS_AT
+    if(arrival>=0&&arrival<1.9&&r.boss){
+      const u=reduced?1:Math.min(1,arrival*4,(1.9-arrival)*3)
+      c.save()
+      c.globalAlpha=u
+      c.translate(w/2-(1-u)*44,r.pos.y*scale-up>h*.56?Math.min(h*.41,165):h-101)
+      const k=Math.min(1,w/390,h/470)
+      c.scale(k,k)
+      for(const [offset,color] of [[7,'#d59b51'],[0,'#963a2b']] as const){
+        c.save();c.translate(0,offset);c.rotate(offset?.018:-.018)
+        c.beginPath();c.moveTo(-162,-32);c.lineTo(164,-32);c.lineTo(143,0);c.lineTo(161,32);c.lineTo(-162,32);c.lineTo(-146,0);c.closePath()
+        c.fillStyle=color;c.fill();c.restore()
+      }
+      drawSpirit(c,images.get('spirits')!,r.stage,{...r.boss,x:-96,y:3},103)
+      c.fillStyle=cream;c.font='bold 25px serif';c.textAlign='center';c.textBaseline='middle'
+      c.fillText(bosses[r.stage],41,9)
+      c.font='bold 12px serif';c.fillStyle='#fbd696';c.fillText('◆　首 領 登 場　◆',41,-17)
+      c.restore()
+    }
     if(scale*W>w||scale*H>h){
       for(const target of [...r.drops.filter(d=>d.item===-2),...r.enemies.filter(e=>e.elite||e.boss),...(r.delivery?[r.delivery<0?{x:530,y:174}:{x:920,y:510}]:[])]){
         const x=target.x*scale-left,y=target.y*scale-up

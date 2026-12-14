@@ -289,3 +289,25 @@
 @media(max-width:390px){
  #night #broadcast{margin-left:calc(50% - 28px)}
 }
+
+#night .training{width:min(96%,560px);gap:12px}
+#night .practice{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #bd97686b}
+#night .practice .ranks{font:14px serif;color:var(--red);letter-spacing:2px}
+#night .practice button{min-width:90px;padding:12px 14px}
+#night .favor{color:var(--marine);text-align:center}
+.live .visitor .chatter{white-space:pre-line;width:max-content;max-width:245px;text-align:center}
+@media(max-width:490px){
+  #night .practice{grid-template-columns:40px 1fr auto;gap:6px}
+  #night .practice small{font-size:12px}
+  #night .practice button{min-width:70px;padding-inline:10px;font-size:14px}
+  #night .route .line button{font-size:14px}
+}
+
+#night .paper.recipes{max-height:96dvh;padding-block:clamp(28px,5vh,46px);grid-template-rows:auto auto minmax(0,1fr)}
+#night .recipeScroll{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#night .recipeScroll th{position:sticky;top:0;background:var(--fiber) 0 0/160px,#f8ebce}
+#night .paper.training{padding-block:clamp(29px,5vh,43px)}
+@media(max-height:430px){
+  #night .paper.recipes{gap:4px;padding-block:18px}
+  #night .recipes small{font-size:12px}
+}

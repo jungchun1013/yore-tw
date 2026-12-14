@@ -1,4 +1,6 @@
 import {art} from './scenery'
+import {timberPrint} from './ink'
+import {decodeSheet} from './paper'
 import {servingWidth,servingHeight} from './dollMotion'
 import {benchXs,diningSets,cooks} from './maps'
 import {cookTime,meals,type KitchenState,type Order} from '../patrol/market'
@@ -20,6 +22,13 @@ export function diningRoom(street:HTMLElement,kitchen:KitchenState,focus:(x:numb
   area.innerHTML=benchXs.map(x=>'<div class="seat longSeat" style="left:'+x+'px">'+tag('low-bench')+'</div>').join('')+
     diningSets.map(({x},i)=>'<div class="supper" data-table="'+i+'" style="left:'+x+'px">'+tag('dining-table')+
       '<div class="seat stool">'+tag('round-stool')+'</div><div class="seat stool">'+tag('round-stool')+'</div><output></output></div>').join('')
+  // Each of the three sheets is tinted once, regardless of the number of seats.
+  const sources=new Map<string,Promise<string>>()
+  for(const img of area.querySelectorAll('img')){
+    const url=img.src
+    if(!sources.has(url))sources.set(url,decodeSheet(img).then(()=>timberPrint(img).toDataURL()).catch(()=>url))
+    void sources.get(url)!.then(src=>{if(src!==url)img.src=src})
+  }
   street.append(area)
   const tables=area.querySelectorAll<HTMLElement>('.supper')
   const shop=(o:Order)=>diningSets[meals[o.dish].station].shop

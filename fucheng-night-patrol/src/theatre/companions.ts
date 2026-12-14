@@ -12,6 +12,7 @@ type Control={
   walk:(id:Doll,x:number,y:number,done:()=>void)=>void,
   moving:(id:Doll)=>boolean,stop:(id:Doll)=>void,place:(id:Doll)=>void,
   act:(id:Doll,a:Action,time:number,look?:number,dish?:HTMLImageElement)=>void,
+  encounter:()=>string[]
   bond:(id:Doll)=>number
 }
 const stories=[
@@ -31,7 +32,7 @@ function say(el:HTMLElement,message:string){
   el.append(b)
   const rect=b.getBoundingClientRect(),zoom=el.getBoundingClientRect().width/el.offsetWidth||1
   b.style.marginLeft=Math.max(8-rect.left,Math.min(0,innerWidth-8-rect.right))/zoom+'px'
-  setTimeout(()=>b.remove(),2300)
+  setTimeout(()=>b.remove(),message.includes('\n')?4400:2300)
 }
 export function companions(api:Control){
   const {nodes,view,app,seats,act,walk}=api
@@ -72,7 +73,9 @@ export function companions(api:Control){
   guest.onclick=()=>{
     const night=app.dataset.light==='night'
     const lines=night?['跟著我，別踩到影子。','咦？多了一個影子！','是虎爺的尾巴。']:['接住這片花瓣！','屋簷下還有一窩小燕子。','明天也來玩。']
-    say(guest,lines[line++%lines.length])
+    const [god,gift,story]=api.encounter()
+    lines.splice(1,0,story)
+    say(guest,lines[line++%lines.length]+'\n'+god+'　'+gift)
     if(!shortMotion.matches){
       guest.querySelector('span')!.animate([{translate:'0 0'},{translate:'0 -18px'},{translate:'0 0'}],{duration:520})
       const id=view().selected??ids.find(free)

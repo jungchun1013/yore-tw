@@ -4,7 +4,7 @@ import { mulberry32 } from '../game/world'
 import type { SfxEvent } from '../game/types'
 import { BOSS_AT, ELITE_AT, RUN_SECONDS, RING_AT, PARADE_AT } from '../data/stages'
 import { Deck } from './deck'
-import { broadcastAt, skipDuration, skipLoss, type Point, W, H, blocks, clamp, dist, doors, floor, foodText, top, water } from './rules'
+import { supply, weaponIds, readPractice, broadcastAt, skipDuration, skipLoss, type Point, W, blocks, clamp, dist, doors, floor, foodText, top, water } from './rules'
 
 export const fps=30
 export const enemyLimit=80
@@ -32,7 +32,7 @@ export function cupPose(pair:Toss,side:number){
   }
 }
 type Drop=Point & {item:number,value:number,pull:boolean}
-type Strike=Point & {radius:number,delay:number,life:number,type:'lane'|'seal'|'wave'}
+type Strike=Point & {local?:boolean,radius:number,delay:number,life:number,type:'lane'|'seal'|'wave'|'row'|'halo'}
 export type Decision='level'|'box'|'rumor'|'evolve'
 export type End='win'|'lost'|'quit'
 const point=(p:Point)=>({x:p.x,y:p.y})
@@ -123,16 +123,24 @@ export class Patrol {
   #spawn=10
   #box=0
   savedBox=false
-  #cool=[0,0,0,0,0,0]
+  #cool:number[]=Array(Math.max(...weaponIds)+1).fill(0)
+  #shieldTime=0
+  readonly practice:number[]
   #nextBoss=0
   #regen=0
   #haste=0
   #food=0
-  constructor(readonly stage:number,readonly hero:number,seed:number,readonly rubbing=false,ranks:Ranks=readRanks()){
+  constructor(readonly stage:number,readonly hero:number,seed:number,readonly rubbing=false,ranks:Ranks=readRanks(),training:number[]=[],readonly favor=-1){
+    this.practice=readPractice(training)
     this.growth=benefits(ranks)
+    this.growth.maxHP+=3*this.practice[0]
+    this.growth.reach+=6*this.practice[2]
     this.hp=this.maxHP
     this.rng=mulberry32(seed)
     this.deck=new Deck(hero,this.rng)
+    if(favor===0)this.shield=true
+    if(favor===1)this.deck.rerolls++
+    if(favor===2)this.xp+=6
 
   }
   meal=-1
@@ -158,7 +166,7 @@ export class Patrol {
     }else if(this.decision==='evolve'){
       this.deck.evolved.add(id)
       this.events.push('evolve')
-    }else if(id<12)this.levels[id]++
+    }else if(!supply(id))this.levels[id]++
     else if(id===12)this.#heal(28)
     else if(id===13)this.earn(25)
     else{this.#magnet();this.shield=true}
@@ -168,7 +176,7 @@ export class Patrol {
     this.#offer()
   }
   reroll(){
-    if(this.decision!=='level'||!this.deck.rerolls||this.deck.choices.every(i=>i>=12))return
+    if(this.decision!=='level'||!this.deck.rerolls||this.deck.choices.every(supply))return
     this.deck.rerolls--
     this.deck.draw(true)
   }
@@ -248,20 +256,21 @@ export class Patrol {
     // Reserve room for all three elites and the boss, including during special waves.
     if(!elite&&!boss&&this.enemies.length>=enemyLimit-ELITE_AT.length-1)return
     const min=this.t/60
-    const hp=boss?[4400,5150,5800][this.stage]:(11+min*3.5)*(1+.07*this.stage)*[1,1.3,.86][kind]*(elite?12:1)
+    const hp=boss?[4400,5150,5800][this.stage]:(11+min*3.5)*(1+.07*this.stage)*[1,1.3,.86,1,1.15][kind]*(elite?12:1)
     const e:Enemy={...where,id:++this.#id,kind:boss?3:kind,hp,max:hp,r:boss?38:elite?24:14,
-      speed:boss?49:(44+min*2.4+this.stage*3)*[1,.86,1.06][kind],elite,boss,age:0,slow:0,flash:0,cool:2+this.rng()*3,angle:0}
+      speed:boss?49:(44+min*2.4+this.stage*3)*[1,.86,1.06,1,.91][kind],elite,boss,age:0,slow:0,flash:0,cool:2+this.rng()*3,angle:0}
     this.encounters|=1<<e.kind
     this.#move(e,0,0);this.enemies.push(e)
   }
-  #burst(type:Strike['type'],x:number,y:number,radius:number,delay:number,life=.18){
-    this.strikes.push({type,x,y,radius,delay,life})
+  #burst(type:Strike['type'],x:number,y:number,radius:number,delay:number,life=.18,local=false){
+    this.strikes.push({type,x,y,radius,delay,life,local})
   }
   #special(){
     const t=this.t,stage=this.stage,p=this.pos,b=this.boss
     if((t===22&&this.level===1)||t%60===0)this.#magnet()
+    if(t===75)this.#enemy(4)
     if(ELITE_AT.includes(t)){
-      this.#enemy(ELITE_AT.indexOf(t),this.#edge(),true)
+      this.#enemy(t===ELITE_AT[1]?4:ELITE_AT.indexOf(t),this.#edge(),true)
       this.events.push('parade')
     }
     if(RING_AT.includes(t)){
@@ -297,13 +306,16 @@ export class Patrol {
       if(stage===0){
         const lane=doors.reduce((x,y)=>Math.abs(x-p.x)<Math.abs(y-p.x)?x:y)
         this.#burst('lane',lane,top,88,2,.7)
-        if(second)this.#burst('lane',doors[(doors.indexOf(lane)+1)%3],top,86,3,.7)
+        if(second)this.#burst('row',0,p.y,47,2.65,.45)
       }else if(stage===1){
         this.#burst('seal',p.x,p.y,92,1.55)
-        if(second)this.#burst('seal',W-p.x,H+100-p.y,96,2.25)
+        if(second)for(let j=0;j<4;j++){
+          const a=Math.atan2(b.y-p.y,b.x-p.x)+j*Math.PI/2
+          this.#burst('seal',p.x+118*Math.cos(a),p.y+118*Math.sin(a),64,2.1+j*.38)
+        }
       }else{
         this.#burst('wave',0,0,25,2,6)
-        if(second)this.#burst('wave',0,1,25,5,6)
+        if(second)this.#burst('halo',p.x,p.y,141,3.8,.55)
       }
       this.#nextBoss=t+(stage===2?16:second?5:7)
     }
@@ -312,7 +324,14 @@ export class Patrol {
         this.drops.splice(this.drops.findIndex(d=>d.item>=0),1)
       }
       this.#food=this.hp<=35?0:Math.floor(this.rng()*6)
-      this.drops.push({...this.#edge(),item:this.#food,value:0,pull:false})
+      // Bring emergency soup within a short detour, on the playable side of obstacles.
+      const spot=this.#edge()
+      if(this.hp<=35){
+        const a=Math.atan2(spot.y-p.y,spot.x-p.x)
+        spot.x=p.x;spot.y=p.y
+        this.#move(spot,70*Math.cos(a),70*Math.sin(a))
+      }
+      this.drops.push({...spot,item:this.#food,value:0,pull:false})
     }
   }
   #hazards(){
@@ -332,8 +351,12 @@ export class Patrol {
       if(a.type==='lane'){
         if(Math.abs(a.x-p.x)<a.radius)this.#hit(12)
         if(a.delay>=-dt)this.#enemy(1,{x:a.x,y:top})
+      }else if(a.type==='row'){
+        if(Math.abs(p.y-a.y)<a.radius)this.#hit(12)
+      }else if(a.type==='halo'){
+        if(Math.abs(dist(a,p)-a.radius)<24)this.#hit(a.local?4:14)
       }else if(a.type==='seal'){
-        if(dist(a,p)<a.radius)this.#hit(13)
+        if(dist(a,p)<a.radius)this.#hit(a.local?6:13)
       }else{
         a.x=W*(a.y?1+a.delay/6:-a.delay/6)
         if(Math.abs(p.x-a.x)<a.radius&&p.y<497&&!this.onBridge)this.#hit(16)
@@ -346,7 +369,7 @@ export class Patrol {
     if(this.shield)this.shield=false
     else this.hp=Math.max(0,this.hp-Math.max(1,(dmg-this.levels[11]+(this.rumor===1?2:0))*this.growth.damageTaken))
     this.hurtAt=this.t
-    this.inv=[1.2,1.1,.9][this.stage];this.events.push('hurt')
+    this.inv=[1.2,1.1,.9][this.stage]+(this.hp<=35?.45:0);this.events.push('hurt')
   }
   #monsters(){
     const p=this.pos,min=this.t/60
@@ -356,7 +379,7 @@ export class Patrol {
     const cap=(21+min*3.6)*crowd
     while(this.#spawn>=1){
       this.#spawn--
-      if(this.enemies.length<cap)this.#enemy(this.t<35?0:this.rng()<.56?0:this.t<115||this.rng()<.65?1:2)
+      if(this.enemies.length<cap)this.#enemy(this.t>=75&&this.#id%15===0?4:this.t<35?0:this.rng()<.56?0:this.t<115||this.rng()<.65?1:2)
     }
     const cells=this.#cells
     for(const bucket of cells.values()){bucket.length=0;this.#pool.push(bucket)}
@@ -378,10 +401,17 @@ export class Patrol {
         }
       }
       let angle=Math.atan2(dy,dx),speed=m.speed*(m.slow>0?.45:1)*(this.rumor===0?1.06:1)
-      if(m.kind===1){
+      if(m.kind===1||(m.kind===4&&this.stage===2)){
         if(m.cool<=0){m.cool=4.8;m.angle=angle}
         if(m.cool>4)speed=0
-        else if(m.cool>3.36){angle=m.angle;speed*=3.4}
+        else if(m.cool>3.36){angle=m.angle;speed*=m.kind===4?(m.elite?5:4):3.4}
+      }
+      if(m.kind===4&&this.stage!==2&&m.cool<=0&&d<150&&(m.elite||!this.strikes.some(s=>s.local))){
+        if(this.stage===0)this.#burst('halo',m.x,m.y,m.elite?112:74,1.45,.18,true)
+        else for(let j=0;j<(m.elite?4:2);j++){
+          this.#burst('seal',m.x+j*65*Math.cos(angle),m.y+j*65*Math.sin(angle),36,1.25+j*.42,.18,true)
+        }
+        m.cool=m.elite?4.5:7
       }
       if(m.kind===2){
         angle+=Math.sin(m.age*4)*.6
@@ -402,7 +432,9 @@ export class Patrol {
   }
   #damage(m:Enemy,n:number,p:Point,k:number){
     if(m.hp<=0)return
-    const dmg=Math.round(n*(this.rumor===1?1.18:1))*this.growth.attack
+    const crit=this.levels[17]&&this.rng()<.05*this.levels[17]
+    const dmg=Math.round(n*(this.rumor===1?1.18:1))*this.growth.attack*(crit?2:1)*
+      (m.elite||m.boss?1+.04*this.practice[1]:1)
     m.hp-=dmg;m.flash=.13
     if(m.hp<=0){
       this.kills++
@@ -435,7 +467,7 @@ export class Patrol {
   #cast(){
     const p=this.pos
     const rate=(1-.05*this.levels[6]-(this.hero?0:.08))*(this.#haste>0?.7:1)
-    for(let i=0;i<6;i++){
+    for(const i of weaponIds){
       const lv=this.levels[i]
       if(!lv)continue
       const evo=this.deck.evolved.has(i),multi=lv>=3,power=1+.2*(lv-1)
@@ -452,23 +484,33 @@ export class Patrol {
         continue
       }
       if((this.#cool[i]-=dt)>0)continue
-      const targets=this.enemies.filter(m=>m.hp>0).sort((a,b)=>dist(a,p)-dist(b,p))
-      if(!targets.length)continue
-      const near=targets[0]
+      const targets=this.enemies
+      let near:Enemy|undefined,best=Infinity
+      for(const m of targets){
+        const d=(m.x-p.x)**2+(m.y-p.y)**2
+        if(m.hp>0&&d<best){near=m;best=d}
+      }
+      if(!near)continue
       const dir=Math.atan2(near.y-p.y,near.x-p.x)
-      const cd=[.82,.52,2.2,2.9,0,3.4][i]*rate
+      const cd=(i===15?1.2:i===16?2.6:[.82,.52,2.2,2.9,0,3.4][i])*rate
       if(i===3&&dist(near,p)>(multi?109:87)+near.r)continue
       this.#cool[i]=cd
       if(this.t-this.castAt>.35&&(i!==1||dist(near,p)<=this.fireRadius+near.r)){
         this.castAt=this.t
         this.castSide=near.x<p.x?-1:1
       }
-      if(i===0){
+      if(i===15){
+        for(let j=0;j<(evo?2:1);j++)this.#shot(i,p,dir,18,16*power,1.3,multi?6:3).sacred=!!j
+      }else if(i===16){
+        const radius=multi?98:74
+        this.#shot(i,near,0,radius,24*power,.48)
+        if(evo)this.#shot(i,near,0,radius*1.35,18*power,.48).age=-.52
+      }else if(i===0){
         // A single paper tag follows one bearing. Upgrades add pierce, not another tag.
         this.#shot(i,p,dir,12,18*power,evo?1.5:.75,evo?9:lv===6?6:multi?4:2)
       }else if(i===1){
         for(const m of targets){
-          if(dist(m,p)>this.fireRadius+m.r)break
+          if(dist(m,p)>this.fireRadius+m.r)continue
           this.#damage(m,(evo?13:9)*power,p,4)
           if(evo)m.slow=.3
         }
@@ -488,7 +530,7 @@ export class Patrol {
       }else if(i===5){
         const radius=multi?92:72
         this.#shot(i,near,0,radius,7*power,2.55)
-        const far=targets.find(m=>dist(m,near)>radius*1.5)
+        const far=evo?targets.find(m=>m.hp>0&&dist(m,near)>radius*1.5):undefined
         if(evo)this.#shot(i,far||p,0,radius,7*power,2.55)
       }
     }
@@ -504,6 +546,12 @@ export class Patrol {
     for(const s of this.shots){
       const i=s.kind
       s.age+=dt
+      if(s.age<0)continue
+      if(i===15){
+        const side=(s.sacred?-1:1)*21*(Math.sin(s.age*10)-Math.sin((s.age-dt)*10))
+        s.x+=330*dt*Math.cos(s.dir)-side*Math.sin(s.dir)
+        s.y+=330*dt*Math.sin(s.dir)+side*Math.cos(s.dir)
+      }
       if(i===0){
         const back=s.age>s.life/2&&s.life===1.5
         if(back)s.dir=Math.atan2(this.pos.y-s.y,this.pos.x-s.x)
@@ -513,11 +561,11 @@ export class Patrol {
       }
       if(i===2&&s.age>dt)continue
       for(const m of this.enemies){
-        if(m.hp<=0||dist(m,s)>s.r+m.r)continue
+        if(m.hp<=0||dist(m,s)>s.r*(i===16?Math.min(1,s.age/.36):1)+m.r)continue
         const last=s.hit.get(m.id)
-        if(last!==undefined&&s.age-last<(i===0&&s.life===1.5?.5:[2,.5,.42,2,2,.5][i])-.001)continue
+        if(last!==undefined&&s.age-last<(i===0&&s.life===1.5?.5:i===1||i===5?.5:2)-.001)continue
         s.hit.set(m.id,s.age)
-        this.#damage(m,s.dmg,i===0?this.pos:s,i===3?42:i===5?0:4)
+        this.#damage(m,s.dmg,i===0?this.pos:s,i===3?42:i===16?19:i===5?0:4)
         if(i===3)m.slow=1.5
         if(--s.pierce===0){s.life=0;break}
       }
@@ -560,6 +608,9 @@ export class Patrol {
     this.collectedSeeds.length=0
     this.tick++
     while(this.scraps.length&&this.t-this.scraps[0].at>.31)this.scraps.shift()
+    if(this.levels[18]&&++this.#shieldTime>=(105-15*this.levels[18])*fps){
+      this.shield=true;this.#shieldTime=0
+    }
     const regen=this.growth.recovery
     if(regen&&Math.floor(this.tick*regen/(60*fps))>Math.floor((this.tick-1)*regen/(60*fps)))this.hp=Math.min(this.maxHP,this.hp+1)
     this.inv-=dt;this.#regen-=dt;this.#haste-=dt;this.messageTime-=dt

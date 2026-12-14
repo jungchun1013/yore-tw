@@ -696,7 +696,7 @@ async function start(){
       clock(app)
       act=life(stage,nodes,()=>({lane:road/scale,paused:!!drag,dolls:layouts[scene],orders:patrol!.kitchen.orders}))
       outings=companions({
-        app,nodes,seats,walk:approach,stop:stopWalk,moving:id=>journeys.has(id),place,act,bond:patrol.bond,
+        app,nodes,seats,walk:approach,stop:stopWalk,moving:id=>journeys.has(id),place,act,bond:patrol.bond,encounter:patrol.encounter,
         view:()=>({scene,positions:layouts[scene],left,scale,selected,curb,road,busy:!!drag||!!glide})
       })
       get('#arrange').addEventListener('click',()=>{

@@ -1,5 +1,6 @@
 import {diningTime} from './dollMotion'
 import {art} from './scenery'
+import {timberPrint} from './ink'
 import {dolls,ids,residents,districts,isCook} from './maps'
 import {puppet,rigReady,shortMotion,type Action} from './puppet'
 import {drawSpirit} from '../patrol/spiritMotion'
@@ -31,8 +32,8 @@ const roster:Entry[][]=[
     if(isCook(id))actions.push('cook')
     return {id,name,note:districts[scene]+'　・　'+label,actions}
   }),{id:'tudigong',name:'土地公',note:'夜巡　・　行商',actions:['idle']}],
-  spirits.map((name,i)=>({id:'spirit'+i,name,note:locations[Math.floor(i/4)]+(i%4===3?'　・　首領':''),
-    actions:i%4===1?['idle','walk','charge','hurt','vanish']:['idle','walk','hurt','vanish'],spirit:i}))
+  spirits.map((name,i)=>({id:'spirit'+i,name,note:locations[i>=12?i-12:Math.floor(i/4)]+(i%4===3?'　・　首領':''),
+    actions:(i<12?i%4===1:i===14)?['idle','walk','charge','hurt','vanish']:['idle','walk','hurt','vanish'],spirit:i}))
 ]
 const gapAfter=(a:Motion)=>['jump','greet','cast','hurt','level','vanish','eat'].includes(a)?.66:0
 const cache=new Map<string,HTMLImageElement>()
@@ -67,8 +68,8 @@ function paint(cv:HTMLCanvasElement,actor:Entry,a:Motion,t:number,look:number){
     const i=actor.spirit
     c.save()
     c.translate(200,197);c.scale(look,1)
-    drawSpirit(c,im,Math.floor(i/4),{
-      x:0,y:0,id:i,kind:i%4,age:t,cool:a==='charge'?5:0,
+    drawSpirit(c,im,i>=12?i-12:Math.floor(i/4),{
+      x:0,y:0,id:i,kind:i>=12?4:i%4,age:t,cool:a==='charge'?5:0,
       flash:a==='hurt'?.13*(1-phase):0,gait:a==='walk'?t*12:0
     },264,a==='vanish'?phase:0,true)
     c.restore()
@@ -76,7 +77,7 @@ function paint(cv:HTMLCanvasElement,actor:Entry,a:Motion,t:number,look:number){
   }
   if(seated){
     const stool=sheet('round-stool')
-    if(decoded.has(stool))c.drawImage(stool,145,223,110,94)
+    if(decoded.has(stool))c.drawImage(timberPrint(stool),145,223,110,94)
   }
   const foot=seated?(tiger?244:277):floor
   if(a==='level'||a==='cast'){

@@ -1,3 +1,4 @@
+import {pieces} from './festivalArt'
 import {spiritParts,animateParts} from './spiritParts'
 import type {Patrol} from './run'
 import {shortMotion} from '../theatre/puppet'
@@ -5,12 +6,12 @@ type C=CanvasRenderingContext2D
 type Spirit=Pick<Patrol['enemies'][number],'id'|'x'|'y'|'gait'|'flash'|'kind'|'age'|'cool'>
 const cache=new Map<number,ReturnType<typeof spiritParts>>()
 export function drawSpirit(c:C,atlas:HTMLImageElement,stage:number,m:Spirit,size:number,vanish=0,preview=false){
-  const id=stage*4+m.kind
+  const id=m.kind===4?12+stage:stage*4+m.kind
   let parts=cache.get(id)
-  if(!parts){parts=spiritParts(atlas,id);cache.set(id,parts)}
+  if(m.kind!==4&&!parts){parts=spiritParts(atlas,id);cache.set(id,parts)}
   const still=!preview&&shortMotion.matches
   const t=still?0:m.age+m.id*1.83,breath=Math.sin(t*3.4)
-  const waiting=m.kind===1&&m.cool>4
+  const waiting=(m.kind===1||id===14)&&m.cool>4
   const cycle=still?0:Math.sin(m.gait??0)
   const bob=id===0?Math.sin(t*4)*6:id===11?Math.sin(t*3.4)*5:Math.abs(cycle)*(id===2||id===5?11:4)
   const recoil=still?0:Math.max(0,m.flash/.13)
@@ -23,7 +24,12 @@ export function drawSpirit(c:C,atlas:HTMLImageElement,stage:number,m:Spirit,size
   c.scale((1+.017*breath+crushed+recoil*.13)*(1-vanish*.66),(1-.026*breath-crushed-recoil*.14)*(1-vanish*.72))
   c.translate(-65,-102)
   c.globalAlpha=(m.flash>0?.68:1)*(1-vanish)
-  animateParts(c,parts,t,cycle,recoil,waiting&&!still,vanish)
+  if(m.kind===4){
+    const [body,trim]=pieces[stage]
+    c.drawImage(body,0,8,130,114)
+    c.translate(65,59);c.rotate(.09*breath+.10*cycle+.21*recoil)
+    c.drawImage(trim,-65,-51-vanish*25,130,114)
+  }else animateParts(c,parts!,t,cycle,recoil,waiting&&!still,vanish)
   c.restore()
   if(vanish&&!still){
     c.save();c.translate(m.x,m.y-6)

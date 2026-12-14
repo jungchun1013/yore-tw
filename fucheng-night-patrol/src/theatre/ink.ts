@@ -49,3 +49,37 @@ export function reprint(source:HTMLCanvasElement,top:number){
     source.after(layer)
   }
 }
+
+// Gunwale, planks and shaded hull sampled from the moored boat in harbor.png.
+// Interpolate by the paper's original green channel to retain the fibre grain.
+// R-G separates the wood from the sage runner and its ivory blossoms.
+const boatTimber:[number,RGB][]=[
+  [0,[0,0,0]], [68,[124,70,41]], [97,[150,87,50]],
+  [128,[196,122,67]], [164,[233,167,103]], [255,[255,246,212]]
+]
+const timberLut=Array.from({length:256},(_,value)=>{
+  const upper=boatTimber.findIndex(([stop])=>value<=stop)
+  if(!upper)return boatTimber[0][1]
+  const [lo,a]=boatTimber[upper-1],[hi,b]=boatTimber[upper]
+  return a.map((v,i)=>v+(b[i]-v)*(value-lo)/(hi-lo))
+})
+const timbers=new WeakMap<HTMLImageElement,HTMLCanvasElement>()
+export function timberPrint(image:HTMLImageElement){
+  const cached=timbers.get(image)
+  if(cached)return cached
+  const sheet=document.createElement('canvas')
+  sheet.width=image.naturalWidth;sheet.height=image.naturalHeight
+  const c=sheet.getContext('2d')!
+  c.drawImage(image,0,0)
+  const pixels=c.getImageData(0,0,sheet.width,sheet.height),d=pixels.data
+  for(let i=0;i<d.length;i+=4){
+    if(!d[i+3])continue
+    const coverage=Math.min(1,Math.max(0,(d[i]-d[i+1]-14)/14))
+    if(!coverage)continue
+    const wood=timberLut[d[i+1]]
+    for(let k=0;k<3;k++)d[i+k]+=coverage*(wood[k]-d[i+k])
+  }
+  c.putImageData(pixels,0,0)
+  timbers.set(image,sheet)
+  return sheet
+}

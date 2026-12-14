@@ -165,6 +165,9 @@ function resident(key:keyof typeof patterns,im:HTMLImageElement){
   fill(body,`M${mid-25} ${y+6}H${mid+25}L${mid+48} ${bottom}H${mid-48}Z`,r.cloth,[mid-49,y,98,110])
   for(const piece of hands)join(body,piece.x,piece.y,21,21,r.cloth)
   if(r.hands.length>1){
+    // The raised utensil and bowl pivot independently. Back both shoulder
+    // cuts with cloth from the same apron, below the moving sleeves.
+    for(const arm of hands)join(body,arm.x,arm.y-11,15,13,r.cloth)
     const spoon=hands[0]
     join(body,spoon.x,spoon.y,18,16,[spoon.x-10,spoon.y,7,8])
     join(head,mid-48,y-22,22,12,[mid-35,y-20,12,9])

@@ -7,7 +7,7 @@ import {catalogue,furnishingArt} from '../theatre/workshop'
 import {meals} from './market'
 import {newDishes} from './dishes'
 import {traits,bonus} from './affinity'
-import {bosses,evolutions,names,evoEffects,locations} from './rules'
+import {weaponIds,mate,bosses,evolutions,names,evoEffects,locations} from './rules'
 import anping from '../../docs/first-night/art/anping.png'
 
 export const sections=['扉頁','紙妖','神明','地標','美食','家具','武器進化','地方傳說']
@@ -20,7 +20,8 @@ const placeNotes=[
   '從榕樹旁穿過石坊，就能回到孔廟前。','水路穿過街屋。紙船運來一批貨，等人趁夜送往碼頭。',
   '白塔望著海。潮水高過沙洲時，有人說看得見鯨背。'
 ]
-export const spirits=['燈籠仔','提袋仔','收傘精',bosses[0],'飯碗仔','粽仔','信封精',bosses[1],'貝殼仔','招潮蟹','水滴仔',bosses[2]]
+export const spirits=['燈籠仔','提袋仔','收傘精',bosses[0],'飯碗仔','粽仔','信封精',bosses[1],'貝殼仔','招潮蟹','水滴仔',bosses[2],'鬧鐘仔','帆船仔','劍獅仔']
+const locals=['打烊了還在叫。鈴聲響起時，退到紅圈外或躲進正中央。','船尾拖著一串紅印，往航道兩側讓開。','低頭蓄力後沿直線撲來，等牠站定再側身。']
 const habits=['一路跟著腳步靠近。','站定蓄力後，會沿著預告的方向衝過來。','繞著彎靠近，會在腳下留下印記。']
 const details=[
   '燈芯朝哪裡晃，流蘇就往反方向擺。','袋裡只裝了兩聲木屐響。','天晴也不肯把傘打開。',
@@ -47,12 +48,12 @@ export function entries(icon:(i:number,spirit?:boolean)=>string):Item[][]{
   const image=(id:string)=>id==='ports'?'<span class="harborPrint">'+['rice-shop','brick-townhouse','narrow-oden'].map(k=>picture(art(k))).join('')+'</span>':
     ['confucius','panggong'].includes(id)?'<img alt="" draggable="false" data-gate="'+id+'" src="'+folioArt(id)+'">':picture(folioArt(id))
   return [[],
-    spirits.map((name,i)=>({key:'spirit'+i,name,art:icon(i,true),line:locations[Math.floor(i/4)]+(i%4===3?'　首領':''),text:details[i]+(habits[i%4]||''),hint:'到'+locations[Math.floor(i/4)]+'遇見牠'})),
+    spirits.map((name,i)=>({key:'spirit'+i,name,art:icon(i,true),line:locations[i>=12?i-12:Math.floor(i/4)]+(i%4===3?'　首領':''),text:i>=12?locals[i-12]:details[i]+(habits[i%4]||''),hint:'到'+locations[i>=12?i-12:Math.floor(i/4)]+'遇見牠'})),
     gods.map(([id,name,line,text])=>({key:id,name,art:image(id),line,text,hint:id==='tudigong'?'在關卡裡拜訪土地公':'到'+line+'拜訪'+name})),
     placeNames.map((name,i)=>({key:places[i]??(i===7?'ports':'anping'),name,art:image(places[i]??(i===7?'ports':'anping')),line:i===6?'美食街':i<6?'府城大街':'夜巡關卡',text:placeNotes[i],hint:i<7?'移動街景，找到'+name:'進入'+name+'關卡'})),
     meals.map(({name,art,trait},i)=>({key:'meal'+i,name,art:image(art),line:'美食街　・　'+traits[trait][0]+bonus(trait,1),text:['紙蝦歇在麵上，香菜只擱一片。','米飯蒸成一小座山，頂上灑了肉燥。','盛飯時，記得多留一匙滷汁。','薑絲浮在湯面，喝完再去吹海風。','把厚片吐司的蓋子輕輕掀開。','輕輕敲一下，糖香就從空心的餅裡跑出來。','趁外皮還酥，把蝦捲分給隔壁桌。','杯底還留著一點冬瓜糖。','杏仁香很淡，留給最後一口。'][i],hint:'在美食街吃過一次'})),
     catalogue.map((p,i)=>({key:'wood'+i,name:p[1],art:picture(furnishingArt(i)),line:'魯班公　・　'+p[2]+' 枚　・　'+p[3]+' 格',text:['把紙偶放上去歇歇腳。','把白花沿著木欄排開。','一人坐剛好，端菜請用餐桌。','輕碰葉尖，整株都會搖晃。','翻個面，接著下一段圍籬。','輕點燈籠就能點燈，再點一次熄燈。','放在美食街的水面，輕點花心就會亮。','在美食街碼頭放下紙鴨，點一下，牠會點頭。',...wares.map(w=>w[5])][i],hint:'在街上擺一次，或向魯班公購買'})),
-    evolutions.map((name,i)=>({key:'evo'+i,name,art:icon(i),line:names[i]+'　＋　'+names[i+6],text:evoEffects[i],hint:'武器六級並持有配對信物，七分鐘後開供盒'})),
+    weaponIds.map((i,j)=>({key:'evo'+i,name:evolutions[j],art:icon(i),line:names[i]+'　＋　'+names[mate(i)],text:evoEffects[j],hint:'武器六級並持有配對信物，七分鐘後開供盒'})),
     stories.map(([name,id,hint,text],i)=>({key:'story'+i,name,art:image(id),line:'府城口傳　・　遊戲改編',text,hint}))
   ]
 }

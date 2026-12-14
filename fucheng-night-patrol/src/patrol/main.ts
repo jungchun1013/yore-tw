@@ -1,3 +1,5 @@
+import {prints,portraits} from './festivalArt'
+import {practice,readPractice,fees,favors,weaponIds,isWeapon,mate,supply} from './rules'
 import {confidences} from './conversations'
 import {shortMotion,toggleMotion} from '../theatre/puppet'
 import {audition,scoreScene,scoreSound,openScore} from '../theatre/score'
@@ -22,8 +24,10 @@ import { locations,chapters,hints,heroes,heroNames,names,evolutions,evoEffects,b
 
 const saveKey='fucheng.night.chapter1.v1'
 const stages=['hayashi','ports','anping']
-const data={seen:[] as string[],stock:[] as number[],chat:{} as Partial<Record<Resident,number>>,affinity:{} as Partial<Record<Doll,Ranks>>,orders:[] as Order[],order:-1,readyAt:0,meal:-1,treated:false,fortune:-1,taught:false,hero:0,coins:0,cleared:[] as string[],pages:[] as string[],sound:true,print:false,best:[0,0,0]}
+const data={practice:[] as number[],favor:-1,seen:[] as string[],stock:[] as number[],chat:{} as Partial<Record<Resident,number>>,affinity:{} as Partial<Record<Doll,Ranks>>,orders:[] as Order[],order:-1,readyAt:0,meal:-1,treated:false,fortune:-1,taught:false,hero:0,coins:0,cleared:[] as string[],pages:[] as string[],sound:true,print:false,best:[0,0,0]}
 try{Object.assign(data,JSON.parse(localStorage.getItem(saveKey)||'{}'))}catch{/* session only */}
+data.practice=readPractice(data.practice)
+if(!Number.isInteger(data.favor)||!favors[data.favor])data.favor=-1
 // Migrate a paid meal from the single-table save format.
 if(data.order>=0&&data.order<3){
   data.orders.push({dish:data.order,table:data.order,readyAt:data.readyAt})
@@ -42,9 +46,13 @@ function growthRecord(id:Doll){
 function save(){try{localStorage.setItem(saveKey,JSON.stringify(data))}catch{/* session only */}}
 const open=(i:number)=>!i||data.cleared.includes(stages[i-1])
 const img=(id:string)=>'<img draggable="false" alt="" src="'+(newDishes[id]??art(id))+'">'
-const icon=(id:number,spirits=false)=>!spirits&&[0,4,13].includes(id)
+const icon=(id:number,spirits=false)=>{
+  const url=spirits?portraits[id-12]:prints[id]
+  if(url)return `<span class="n-icon" style="background:center / contain no-repeat url('${url}')"></span>`
+  return !spirits&&[0,4,13].includes(id)
   ?'<span class="n-icon flight" style="background-position:'+(id===0?'0 0':id===4?'100% 0':'100% 100%')+'"></span>':
   '<span class="n-icon '+(spirits?'spirit':'')+'" style="background-position:'+((id%4)*100/3)+'% '+(Math.floor(id/4)*50)+'%"></span>'
+}
 const button=(action:string,label:string,cls='',disabled=false)=>'<button data-cmd="'+action+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 const primary=(action:string,label:string)=>button(action,label,'primary')
 const title=(tag:string,name:string)=>'<small class="eyebrow">'+tag+'</small><h3>'+name+'</h3>'
@@ -54,7 +62,7 @@ const journal=['收據背面蓋著「北勢街」。五條港開放了。','巷�
 const keyCodes=['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
 const voice=(on:boolean)=>{setSound(on);scoreSound(on)}
 const money=(amount:number)=>'<span class="money">'+icon(13)+'香油錢　'+amount+' 枚</span>'
-type Page='trader'|'vendor'|'recipes'|'guide'|'settings'|'roles'|'route'|'intro'|'run'|'pause'|'cards'|'leave'|'result'|'book'|'pond'
+type Page='training'|'trader'|'vendor'|'recipes'|'guide'|'settings'|'roles'|'route'|'intro'|'run'|'pause'|'cards'|'leave'|'result'|'book'|'pond'
 export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(market:boolean,hero?:'miko'|'fox')=>void,showOrder:()=>void,yard:{used:()=>number[],inventory:(stock:number[])=>void},streetScale:()=>number){
   setSound(data.sound)
   openScore(data.sound)
@@ -113,11 +121,30 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     dialog.focus({preventScroll:true})
   }
   const soundButton=()=>button('sound',data.sound?'聲音　開':'聲音　關','bare')
+  function encounter(){
+    if(data.favor===-1){
+      data.favor=Math.floor(Math.random()*favors.length)
+      save()
+    }
+    return favors[data.favor]
+  }
+  function training(){
+    sheet('training','<section class="paper training"><div class="line">'+button('roles','← 紙偶','bare')+money(data.coins)+'</div>'+
+      title('府城大街　／　紙偶共用','夜巡修習')+
+      '<small>花費香油錢永久提升能力，每項可修習三次。</small>'+
+      practice.map(([name,stat,value],i)=>{
+        const rank=data.practice[i],price=fees[rank]
+        return '<div class="practice">'+icon([18,16,17][i])+'<div><b>'+name+'　<span class="ranks">'+('◆'.repeat(rank)+'◇'.repeat(fees.length-rank))+'</span></b>'+
+          '<small>'+stat+' '+value+' ／級</small></div>'+
+          button('train'+i,price?price+' 枚':'圓滿','primary',!price||price>data.coins)+'</div>'
+      }).join('')+'</section>')
+  }
   function roles(){
     run=undefined;draw=undefined
     sheet('roles','<div class="paper route">'+
-      '<div class="line">'+button('close','← 大街','bare')+button('book','夜巡冊　'+data.pages.length+' / 3','bare')+'</div>'+
+      '<div class="line">'+button('close','← 大街','bare')+button('training','修習','bare')+button('book','夜巡冊　'+data.pages.length+' / 3','bare')+'</div>'+
       title('第一章　／　最後一班流籠','選擇出巡紙偶')+mealNote(data.meal)+
+      '<small class="favor">'+(data.favor<0?'點街上的燕仔或引路燈籠，可得一次出巡庇佑。':'下次出巡　'+favors[data.favor].slice(0,2).join('　'))+'</small>'+
       '<div class="roles">'+heroes.map((hero,i)=>button('hero'+i,img(hero)+'<span><b>'+heroNames[i]+'</b><small>'+heroInfo[i]+'</small></span>',data.hero===i?'selected':'')).join('')+
       '<div class="vacancy" aria-label="預留紙偶位置"><span>？</span></div></div>'+
       '</div>')
@@ -221,7 +248,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       '<dt>逛街</dt><dd>左右滑動看街景，點路牌換街。點選紙偶再點地面，紙偶會走過去。也可以按住紙偶拖曳。放著一會兒，紙偶會找朋友玩、坐椅子。白天找燕仔，夜裡找引路燈籠。</dd>'+
       '<dt>布置街道</dt><dd>找魯班公買家具。打開「家具」，先選物件再點格子。淺綠可放，淺紅要換位置。兩條街的格子一樣大，長椅都占三格。</dd>'+
       '<dt>到美食街吃飯</dt><dd>向灶君點餐，等黃條跑完、料理上桌，再把紙偶拖到餐桌旁的凳子上。附近的朋友會自備點心作伴。好感度達 3 可選取紙偶找街坊聽私房話，達 8 可點紙偶看歡跳招手。</dd>'+
-      '<dt>出門夜巡</dt><dd>點「夜巡」選紙偶和地點。移動躲開紙妖，紙偶會自動攻擊。撿種子升級，聽到深夜廣播時，留意街談的庇佑與咒詛。</dd>'+
+      '<dt>出門夜巡</dt><dd>點街上的燕仔或引路燈籠，下一局可得神明庇佑。點「夜巡」選紙偶和地點，或進入「修習」永久提升能力。移動躲開紙妖，紙偶會自動攻擊。撿種子升級，聽到深夜廣播時，留意街談的庇佑與咒詛。</dd>'+
       '</dl>'+primary('backSettings','返回設定')+'</section>')
   }
   function returnFromBook(){if(fromStreet)close();else roles()}
@@ -321,7 +348,11 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     if(!startButton.isConnected||!dialog.open)return
     scoreScene('patrol',page==='result')
     register(stages[stage]);if(stage===2)register('story2')
-    run=new Patrol(stage,data.hero,crypto.getRandomValues(new Uint32Array(1))[0],data.print,affinity[heroes[data.hero] as Doll])
+    run=new Patrol(stage,data.hero,crypto.getRandomValues(new Uint32Array(1))[0],data.print,affinity[heroes[data.hero] as Doll],data.practice,data.favor)
+    if(data.favor>=0){
+      run.say(favors[data.favor].slice(0,2).join('　'))
+      data.favor=-1;save()
+    }
     if(legacyEffects[data.meal]){
       run.applyMeal(data.meal)
       data.meal=-1
@@ -394,6 +425,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     }
     if(r.encounters!==remembered){
       for(let k=0;k<4;k++)if(r.encounters&(1<<k))register('spirit'+(4*stage+k))
+      if(r.encounters&16)register('spirit'+(12+stage))
       remembered=r.encounters
     }
     if(leveling()){
@@ -413,7 +445,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       levelTime=0
       delete board.dataset.level
     }
-    updateHud();draw!.render(r)
+    updateHud();draw!.render(r,0,reducedMotion.matches)
     if(r.end){result();return}
     if(r.decision){cards();return}
     frame=requestAnimationFrame(loop)
@@ -467,18 +499,18 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     if(leveling()){resume();return}
     const r=run!,d=r.deck,rumor=r.decision==='rumor',evolve=r.decision==='evolve',normal=r.decision==='level'
     const choices=d.choices.map((id,i)=>{
-      const level=r.levels[id]||0,category=rumor||id>=12?'bonus':id<6?'weapon':'passive'
-      const head=rumor?'街談':evolve?'進化':id>=12?'補給':id<6?'武器':'信物・加成'
-      const name=rumor?rumors[id]:evolve?evolutions[id]:names[id]
+      const level=r.levels[id]||0,category=rumor||supply(id)?'bonus':isWeapon(id)?'weapon':'passive'
+      const head=rumor?'街談':evolve?'進化':supply(id)?'補給':isWeapon(id)?'武器':'信物・加成'
+      const name=rumor?rumors[id]:evolve?evolutions[weaponIds.indexOf(id)]:names[id]
       const desc=rumor?broadcastText(id):evolve?d.preview(id):d.benefit(id)
-      const hint=rumor?(id===2?'立即生效':'此局有效'):evolve?names[id]+' ＋ '+names[id+6]:id>=12?'立即生效':(r.levels[id<6?id+6:id-6]?'已配對　':'搭配　')+names[id<6?id+6:id-6]
-      const drawing=rumor?icon([2,0,4][id],true):id<12?icon(id):id===12?img('milkfish'):icon(id===13?13:1)
-      const rank=!evolve&&!rumor&&id<12?(level?'Lv.'+level+' → '+(level+1):'新獲得'):''
+      const hint=rumor?(id===2?'立即生效':'此局有效'):evolve?names[id]+' ＋ '+names[mate(id)]:supply(id)?'立即生效':(r.levels[mate(id)]?'已配對　':'搭配　')+names[mate(id)]
+      const drawing=rumor?icon([2,0,4][id],true):!supply(id)?icon(id):id===12?img('milkfish'):icon(id===13?13:1)
+      const rank=!evolve&&!rumor&&!supply(id)?(level?'Lv.'+level+' → '+(level+1):'新獲得'):''
       return button('take'+i,choiceFace(head,rank,drawing,name,desc,hint),'card '+category+(rumor?' story':''))
     }).join('')
     overlay('cards','<div class="draft">'+title(locations[stage]+'　／　'+time(r.t)+'　・　Lv.'+r.level,rumor?'深夜廣播':evolve?'供盒進化':normal?'選擇一項能力':'打開供盒')+
       (rumor?'<p class="radioSubtitle">選擇庇佑與咒詛</p>':'')+
-      '<div class="hand">'+choices+'</div>'+actions((normal?button('recipes','合成表'):'')+(normal?button('reroll','重抽　× '+d.rerolls,'',d.rerolls===0||d.choices.every(i=>i>=12)):r.decision==='box'&&!r.savedBox&&r.t<780?button('hold','留待進化')+'<small>滿六級並持有配對信物，07:00 後自動開盒</small>':''))+'</div>')
+      '<div class="hand">'+choices+'</div>'+actions((normal?button('recipes','合成表'):'')+(normal?button('reroll','重抽　× '+d.rerolls,'',d.rerolls===0||d.choices.every(supply)):r.decision==='box'&&!r.savedBox&&r.t<780?button('hold','留待進化')+'<small>滿六級並持有配對信物，07:00 後自動開盒</small>':''))+'</div>')
   }
   let recipeOrigin:Page='book'
   function recipes(){
@@ -486,14 +518,14 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     const r=page==='book'?undefined:run
     const part=(i:number)=>{
       const lv=r?.levels[i]
-      return '<span class="part '+(i<6?'weapon':'passive')+'">'+icon(i)+'<span>'+names[i]+(lv?'<small>Lv.'+lv+'</small>':'')+'</span></span>'
+      return '<span class="part '+(isWeapon(i)?'weapon':'passive')+'">'+icon(i)+'<span>'+names[i]+(lv?'<small>Lv.'+lv+'</small>':'')+'</span></span>'
     }
-    const rows=evolutions.map((name,i)=>
-      '<tr><td>'+part(i)+'</td><td>'+part(i+6)+'</td><td><b>'+name+'</b>'+
-      (r?.deck.evolved.has(i)?'　已進化':r?.deck.ready().includes(i)?'　已配對':'')+'<small>'+evoEffects[i]+'</small></td></tr>').join('')
+    const rows=weaponIds.map((i,j)=>
+      '<tr><td>'+part(i)+'</td><td>'+part(mate(i))+'</td><td><b>'+evolutions[j]+'</b>'+
+      (r?.deck.evolved.has(i)?'　已進化':r?.deck.ready().includes(i)?'　已配對':'')+'<small>'+evoEffects[j]+'</small></td></tr>').join('')
     const html='<section class="paper recipes"><div class="line"><h3>合成表</h3>'+button('returnRecipes','返回')+'</div>'+
       '<small>武器達到六級，持有對應信物，07:00 後開啟供盒即可進化。</small>'+
-      '<table><thead><tr><th>武器</th><th>信物</th><th>進化</th></tr></thead><tbody>'+rows+'</tbody></table></section>'
+      '<div class="recipeScroll"><table><thead><tr><th>武器</th><th>信物</th><th>進化</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'
     if(r)overlay('recipes',html)
     else sheet('recipes',html)
   }
@@ -510,6 +542,8 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       '<div class="stats"><b>'+heroNames[r.hero]+'　Lv.'+r.level+'</b>'+money(r.coins)+
       '<span>生命　'+Math.ceil(r.hp)+' / '+r.maxHP+(r.shield?'　盾':'')+'</span><span>經驗　'+Number(r.xp.toFixed(2))+' / '+r.need+'</span>'+
       '<span>驅散　'+r.kills+' 隻</span><span>重抽　'+r.deck.rerolls+' 次</span>'+(r.revive?'<span>復活　1 次</span>':'')+'</div>'+
+      (r.practice.some(Boolean)?'<small>修習　'+practice.map(([name],i)=>name+' '+r.practice[i]).join('　')+'</small>':'')+
+      (r.favor>=0?'<small>出巡庇佑　'+favors[r.favor].slice(0,2).join('　')+'</small>':'')+
       growthRecord(heroes[r.hero] as Doll)+mealNote(r.meal)+'<div class="kit">'+gear+'</div>'+
       (r.savedBox?'<small>已保留供盒</small>':'')+
       (r.rumor>=0?'<small>深夜廣播　'+rumors[r.rumor]+broadcastText(r.rumor)+'</small>':'')+
@@ -544,7 +578,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     else if(page==='recipes')returnRecipes()
     else if(page==='pond')book()
     else if(page==='guide')finishGuide()
-    else if(page==='route')roles()
+    else if(page==='route'||page==='training')roles()
     else if(page==='book')returnFromBook()
     else if(page==='settings'||page==='vendor')close()
     else if(page==='roles'||page==='result')close()
@@ -605,6 +639,13 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     else if(cmd==='returnRecipes')returnRecipes()
     else if(cmd==='pond')pond()
     else if(cmd==='rub'){data.print=true;register('story1');save();pond()}
+    else if(cmd==='training'&&page==='roles')training()
+    else if(page==='training'&&cmd.startsWith('train')){
+      const price=fees[data.practice[n]]
+      if(price&&data.coins>=price){
+        data.coins-=price;data.practice[n]++;save();training()
+      }
+    }
     else if(cmd==='roles')roles()
     else if(cmd==='fromBook')returnFromBook()
     else if(cmd==='motion'){toggleMotion();settings()}
@@ -696,5 +737,5 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     }
     else chat(id)
   }
-  return {visit,eat,resize,bond,kitchen:data,recordStreet,recordPiece:(i:number)=>register('wood'+i)}
+  return {visit,eat,resize,bond,encounter,kitchen:data,recordStreet,recordPiece:(i:number)=>register('wood'+i)}
 }
