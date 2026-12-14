@@ -1,5 +1,6 @@
 import {companions} from './companions'
 let outings:ReturnType<typeof companions>|undefined
+import {mapScroll} from './mapScroll'
 import {decodeSheet} from './paper'
 import './theatre.css';
 import {clock,lightStreet} from './daylight'
@@ -23,6 +24,7 @@ function icon(path:string) {
 }
 const arrow = icon('M4 12h16m-7-7 7 7-7 7');
 const reset = icon('M3 5v6h6 M3.4 10A8.8 8.8 0 1 1 5 18');
+const controls=`<div id="pan"><button aria-label="向左看">${arrow}</button><div id="track"><i></i></div><button id="panRight" aria-label="向右看">${arrow}</button></div>`
 app.innerHTML = `
 <main id="stage" aria-label="府城街景">
   <canvas id="backdrop"></canvas><canvas id="moonSky"></canvas><canvas id="morning"></canvas>
@@ -39,7 +41,7 @@ app.innerHTML = `
     ${ids.map(id=>`<button data-doll="${id}" aria-pressed="false"><span><img draggable="false" src="${source(id)}" alt=""></span>${dolls[id]}</button>`).join('')}
     ${playable?'<button id="castDone">完成</button>':''}
   </div>
-  <div id="pan"><button aria-label="向左看">${arrow}</button><div id="track"><i></i></div><button id="panRight" aria-label="向右看">${arrow}</button></div>
+  ${playable?mapScroll(controls):controls}
   ${playable?strip():''}
 </footer>
 <div id="notice" role="status"></div>
@@ -64,16 +66,22 @@ const shops = get<HTMLCanvasElement>('#shops'), scraps = get<HTMLCanvasElement>(
 const quay=get<HTMLCanvasElement>('#quay')
 const passage=get('#passage')
 const prev = get<HTMLButtonElement>('#pan button:first-child'), next = get<HTMLButtonElement>('#panRight');
+const mapToggle=playable?get<HTMLButtonElement>('#mapToggle'):null
 const track=get('#track'), frame=get('#track i')
 const miniature=document.createElement('canvas')
 const scrubber=document.createElement('input')
-if(playable){
+if(mapToggle){
   scrubber.type='range'
   scrubber.min='0'
   scrubber.max='1000'
   scrubber.setAttribute('aria-label','街景小地圖')
   scrubber.oninput=()=>pan(visible/2+(width-visible)*scrubber.valueAsNumber/1000)
   track.append(miniature,scrubber)
+  mapToggle.onclick=()=>{
+    const open=mapToggle.getAttribute('aria-expanded')!=='true'
+    mapToggle.setAttribute('aria-expanded',String(open))
+    mapToggle.title=open?'收起地圖繪卷':'展開地圖繪卷'
+  }
 }
 let scene:District = params.get('street')==='market' ? 'market' : 'landmarks';
 let width=widths[scene]
@@ -422,7 +430,8 @@ function begin(e:PointerEvent){
 function clearControls(id:Doll,position=layouts[scene][id]!){
   const center=(position[0]-left)*scale;
   const radius=(id==='huye'?55:66)*scale;
-  for(const control of [sign,prev,next,track]){
+  for(const control of [sign,prev,next,track,mapToggle]){
+    if(!control||getComputedStyle(control).visibility==='hidden')continue
     const box=control.getBoundingClientRect();
     if(!box.width || box.top>=stage.clientHeight || center<box.left-radius || center>box.right+radius) continue;
     const limit=((box.top-7-curb)/road-.20)/.72;
@@ -479,6 +488,7 @@ function clearance(x:number) {
   return Math.min(width,...Object.values(layouts[scene]).map(p=>Math.abs(p[0]-x)));
 }
 function greetNeighbour(id:Doll,jump=true){
+  if(!playable)return
   const pos=layouts[scene][id]!
   for(const {id:local,scene:dist} of residents){
     if(dist!==scene)continue
@@ -618,7 +628,14 @@ function glideTo(x:number){
 prev.onclick=()=>slide(-1); next.onclick=()=>slide(1);
 window.addEventListener('keydown',e=>{
   if(params.has('poses')||document.querySelector('#night[open]'))return;
-  if(e.key==='Escape'){finish();yard?.close();select(null);return}
+  if(e.key==='Escape'){
+    if(mapToggle?.getAttribute('aria-expanded')==='true'&&!app.dataset.tools){
+      mapToggle.click()
+      mapToggle.focus({preventScroll:true})
+      return
+    }
+    finish();yard?.close();select(null);return
+  }
   if(e.target===scrubber||!e.key.startsWith('Arrow') || drag || e.metaKey || e.ctrlKey || e.altKey) return;
   e.preventDefault();
   const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');

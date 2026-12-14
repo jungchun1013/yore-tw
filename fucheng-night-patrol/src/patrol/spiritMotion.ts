@@ -27,8 +27,10 @@ export function drawSpirit(c:C,atlas:HTMLImageElement,stage:number,m:Spirit,size
   if(m.kind===4){
     const [body,trim]=pieces[stage]
     c.drawImage(body,0,8,130,114)
-    c.translate(65,59);c.rotate(.09*breath+.10*cycle+.21*recoil)
-    c.drawImage(trim,-65,-51-vanish*25,130,114)
+    const pivot=stage===0?49*114/84:51
+    c.translate(65,8+pivot)
+    c.rotate(stage===0?-Math.floor(t*2)*Math.PI/30:.09*breath+.10*cycle+.21*recoil)
+    c.drawImage(trim,-65,-pivot-vanish*25,130,114)
   }else animateParts(c,parts!,t,cycle,recoil,waiting&&!still,vanish)
   c.restore()
   if(vanish&&!still){

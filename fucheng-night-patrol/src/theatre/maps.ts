@@ -75,5 +75,6 @@ export const diningSets=[
   {shop:1445,x:1740},
   {shop:226,x:178},
 ] as const
+export const diningDepth={table:.61,bench:.91} as const
 export const benchXs=[415,1481]
 export const marketDepth=106

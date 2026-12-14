@@ -2,7 +2,7 @@ import {art} from './scenery'
 import {timberPrint} from './ink'
 import {decodeSheet} from './paper'
 import {servingWidth,servingHeight} from './dollMotion'
-import {benchXs,diningSets,cooks} from './maps'
+import {diningDepth,benchXs,diningSets,cooks} from './maps'
 import {cookTime,meals,type KitchenState,type Order} from '../patrol/market'
 import {newDishes} from '../patrol/dishes'
 
@@ -45,7 +45,8 @@ export function diningRoom(street:HTMLElement,kitchen:KitchenState,focus:(x:numb
     if(following)focus(x,true)
     if(!reduced()&&following){
       const dx=shop(o)-x
-      food.animate([{transform:'translate('+dx+'px,-104px) scale(.56)'},{transform:'translate('+dx*.42+'px,-172px)'},{transform:'none'}],
+      const dy=27-parseFloat(area.style.getPropertyValue('--table-y'))
+      food.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(.56)'},{transform:'translate('+dx*.42+'px,'+(dy-62)+'px)'},{transform:'none'}],
         {duration:650,easing:'ease-in-out'})
     }
   }
@@ -85,6 +86,9 @@ export function diningRoom(street:HTMLElement,kitchen:KitchenState,focus:(x:numb
     const anim=food.animate([{transform:'none'},{transform:'translate('+end*.6+'px,-40px)'},{transform:'translate('+end+'px,-24px) scale(.15)',opacity:0}],{duration:480})
     anim.onfinish=done
   }
-  function resize(height:number){area.style.setProperty('--lane',height+'px')}
+  function resize(height:number){
+    area.style.setProperty('--bench-y',height*diningDepth.bench+'px')
+    area.style.setProperty('--table-y',height*diningDepth.table+'px')
+  }
   return {render,eaten,resize}
 }

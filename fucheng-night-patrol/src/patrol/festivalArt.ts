@@ -23,8 +23,13 @@ export const prints:Record<number,string>={15:paper(kite),16:paper(bell),17:pape
 
 const eyes=mirror(dot(36,49,4.8,'#824628')+dot(36,48,4.5,ivory))
 const bodies=[
-  mirror(path(ink,'M29 63L20 79H33L37 67Z'))+dot(48,44,32,red)+dot(48,43,29,gold)+dot(48,43,25,jade)+
-    path(ivory,'M46 20H50V34L60 28L62 31L47 40Z')+eyes,
+  // A wound brass watch with a recessed enamel dial. The bow is hollow.
+  '<g fill="none" stroke="#a86a36" stroke-width="3"><path d="M42 6Q24 25 14 10T6 30"/><circle cx="48" cy="9" r="7"/></g>'+
+    path('#8c4c28','M41 13H55V23H41Z')+path(gold,'M40 12H56V17H40Z')+
+    dot(48,51,32,'#814228')+dot(48,49,32,'#d69a4e')+dot(48,48,30,'#f8d28a')+
+    dot(48,49,26,'#985832')+dot(48,50,25,'#28494b')+dot(48,51,23,jade)+
+    Array.from({length:12},(_,i)=>'<path transform="rotate('+30*i+' 48 49)" fill="'+ivory+'" d="M46.7 26h2.6v'+(i%3?3:5)+'h-2.6Z"/>').join('')+
+    mirror(dot(37,56,4.4,'#253e43')+dot(37,55,4.2,ivory)),
   path('#7e4932','M4 41L92 39L72 71H28Z')+path(jade,'M6 42L90 40L76 63H22Z')+eyes+
     path('#8fb6ac','M8 64Q28 72 47 64Q65 73 88 63L82 74H14Z'),
   mirror(path(red,'M48 13L21 6L19 23L4 29L15 43L4 60L22 66L32 79L48 70Z'))+
@@ -33,7 +38,8 @@ const bodies=[
     path('#794331','M34 58H62L56 67H40Z')+path(ivory,'M35 58H42V65ZM61 58H54V65Z')
 ]
 const trims=[
-  mirror(path(ink,'M29 12L37 21L34 23L26 15Z')+path('#9c462f','M10 27Q1 4 27 3L37 11Z')+path(red,'M9 22Q6 4 27 3Z')),
+  path('#233f44','M47 53L32 40L35 37L48 47L61 33L64 36Z')+
+    path(ivory,'M47 51L32 39L35 36L48 46L61 32L64 35Z')+dot(48,49,4,red)+dot(48,48,2.5,gold),
   path('#724531','M44 4H48V44H44Z')+path(ivory,'M42 4L9 37H42ZM51 12Q80 17 79 36H51Z')+
     path('#dcb678','M42 4L29 37H42Z')+path(red,'M46 4L69 7L46 13Z'),
   path(jade,'M29 10L48 1L67 10L48 33Z')+dot(48,16,9,gold)+path(red,'M42 15L48 8L54 15L48 22Z')

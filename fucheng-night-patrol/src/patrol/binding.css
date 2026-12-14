@@ -1,6 +1,12 @@
 /* Folded endpapers and hanging ties shared by the two collections. */
 #app #proof .binding,#night .album .binding{
- position:relative;isolation:isolate;border:0;border-radius:0;
+ position:relative;isolation:isolate;border:0;border-radius:0
+}
+#night .album .binding{
+ background:url(../theatre/fibre.svg) 0 0/92px,linear-gradient(90deg,#626043 1.7%,#d7bd89 1.7% 2.2%,#81805d 2.2% 98%,#676649 98%);
+ box-shadow:0 4px #474831,0 12px 22px #42291545
+}
+#app #proof .binding{
  background:var(--fiber) 0 0/112px,linear-gradient(90deg,#862f1e 1.7%,#edbb71 1.7% 2.2%,#a03e29 2.2% 98%,#7f281c 98%);
  box-shadow:0 4px #72301f,0 12px 22px #4c221d4f
 }

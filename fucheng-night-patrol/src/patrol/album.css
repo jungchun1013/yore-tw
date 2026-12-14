@@ -109,7 +109,7 @@
 }
 @media(max-width:780px){
   #night .album{margin-top:0}
-  #night .album .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 3px}
+  #night .album .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 3px}
   #night .album .tabs button{padding:3px 1px;height:29px;letter-spacing:0}
   #night .album .tabs button:nth-child(-n+4){border-radius:5px 5px 1px 1px}
   #night .album .tabs button:nth-child(n+5){border-radius:1px}

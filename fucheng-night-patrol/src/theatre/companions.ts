@@ -166,7 +166,7 @@ export function companions(api:Control){
   }
   function furniture(id:Doll){
     const v=view(),p=v.positions[id]!
-    const choices=Array.from(app.querySelectorAll<HTMLElement>('#objects button:not(.float),#dining .longSeat'))
+    const choices=Array.from(app.querySelectorAll<HTMLElement>('#objects button:not(.float,.ground),#dining .longSeat'))
       .map(el=>{
         const b=el.getBoundingClientRect()
         const rightTaken=[...seats.values()].some(s=>s.el===el&&s.part===.76)

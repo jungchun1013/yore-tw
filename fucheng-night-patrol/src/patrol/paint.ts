@@ -18,13 +18,16 @@ const tau=Math.PI*2
 const ink='#3b4357',vermilion='#ae402b',cream='#fff2d3'
 const sprites=['spirits','charms','lobby','flight']
 const shop=['rice-shop','brick-townhouse','pastry-shop','shophouse','market-shop','woodhouse']
+const seedSheet=document.createElement('canvas')
+seedSheet.width=seedSheet.height=96
 let task:Promise<void>|undefined
 export function load(){
   return task??=Promise.all([loadPieces(),...[...sprites,...heroes,...foods,...shop,'counter','banyan','seed','tudigong'].map(async k=>{
     const im=new Image()
     im.src=k==='seed'?seedUrl:sprites.includes(k)?asset(k):art(k)
     await im.decode()
-    images.set(k,im)
+    if(k==='seed')seedSheet.getContext('2d')!.drawImage(im,0,0)
+    else images.set(k,im)
   })]).then(()=>{}).catch(err=>{task=undefined;throw err})
 }
 function ellipse(c:C,x:number,y:number,w:number,h:number,color:string){
@@ -34,7 +37,7 @@ function ring(c:C,x:number,y:number,r:number,color:string,width=1,end=tau){
   c.beginPath();c.arc(x,y,r,-Math.PI/2,end-Math.PI/2);c.strokeStyle=color;c.lineWidth=width;c.stroke()
 }
 function pic(c:C,key:string,x:number,y:number,h:number,w?:number){
-  const im=images.get(key)!
+  const im=key==='seed'?seedSheet:images.get(key)!
   w??=im.width/im.height*h
   c.drawImage(im,x-w/2,y-h,w,h)
 }

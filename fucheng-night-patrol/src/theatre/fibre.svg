@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+  <filter id="pulp" x="0" y="0" width="100%" height="100%">
+    <feTurbulence baseFrequency=".76" numOctaves="3" type="fractalNoise" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer>
+      <feFuncR type="linear" slope="2.6" intercept="-.8"/>
+      <feFuncG type="linear" slope="2.6" intercept="-.8"/>
+      <feFuncB type="linear" slope="2.6" intercept="-.8"/>
+      <feFuncA type="linear" slope=".16"/>
+    </feComponentTransfer>
+  </filter>
+  <rect width="96" height="96" filter="url(#pulp)"/>
+  <g stroke-width=".53" fill="none" stroke-linecap="round">
+    <path stroke="#fffee8" opacity=".34" d="M5 17q3-3 7-4M30 9l6 1M80 5l4 4M39 20l-6 7M56 20l6 3M17 34l2 5M75 29q4 1 7 4M6 55l8-4M39 46l5 5M51 35l5-2M65 48l-5-2M23 63l8-6M45 72q1-6 4-8M76 54l7-1M86 66l4-6M8 87l-4-6M28 91l8-4M61 78l6 5M69 69l4-6M90 87l-7 4"/>
+    <path stroke="#56331c" opacity=".18" d="M29 15l-3 4M56 5l-8 1M75 17l5-1M2 28l6 3M47 28l-3 4M89 42l4-5M30 43l-3-6M59 52l8 5M13 70l-3 3M42 61l-3-1M80 75l5-1M27 73l4 4M57 90l1-5"/>
+  </g>
+</svg>

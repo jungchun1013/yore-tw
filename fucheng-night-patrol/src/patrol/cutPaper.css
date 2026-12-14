@@ -155,3 +155,15 @@
   #night .wares{gap:0;padding-inline:0}
   #night .wares button{padding-inline:0;font-size:clamp(10px,2.9vw,13px);letter-spacing:0}
 }
+
+#night .gift{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--seal);font-size:22px}
+#night .gift img{width:70px;filter:drop-shadow(1px 2px 1px #56281740)}
+#night .objective,#night .album .jobState{color:#386354}
+#night .album .jobState{font-size:13px}
+#streetBook[data-report]::before{
+  content:attr(data-report);position:absolute;right:4%;top:0;pointer-events:none;
+  padding:2px 6px 3px;color:#fff3d0;background:var(--fiber,none),#ad3826;
+  clip-path:polygon(13% 0,94% 4%,100% 92%,2% 100%,0 16%);transform:rotate(5deg);
+  font:bold 13px/1.2 "Swei Sugar TC",serif;
+}
+#night .stall .speech{margin:0}

@@ -1,4 +1,5 @@
 import {wares,waresArt} from './wares'
+import {floorArt,flooring} from './flooring'
 import {paper} from './paper'
 export const catalogue=[
   ['benchSeat','長椅',24,3,62],
@@ -9,7 +10,8 @@ export const catalogue=[
   ['lantern','燈籠',18,1,64],
   ['lotus','荷花燈',18,2,54],
   ['duck','紙鴨',12,2,56],
-  ...wares
+  ...wares,
+  ...flooring
 ] as const
 const floats:Record<string,string>={
   lotus:paper(`<path fill="#506455" d="M3 61Q16 46 46 48L54 57L64 49Q90 49 93 61Q88 78 47 78Q12 78 3 61"/>
@@ -26,6 +28,7 @@ const floats:Record<string,string>={
     <path fill="#edab4c" d="M35 55L88 40L51 61Z"/>
     <circle cx="31" cy="28" r="4" fill="#482f27"/>`)
 }
+export const groundCover=(i:number)=>floorArt.has(catalogue[i]?.[0])
 export const aquatic=(i:number)=>['moonboat','skiff','raft','lotus','duck'].includes(catalogue[i]?.[0])
 export const lines=[
   {name:'街坊',items:[0,1,2,3,4,5]},
@@ -33,9 +36,10 @@ export const lines=[
   {name:'百貨',items:[12,13,14,15]},
   {name:'水上',items:[6,7,19,20,21]},
   {name:'藝廊',items:[16,17,18,19]},
-  {name:'小物',items:[22,23,24]}
+  {name:'小物',items:[22,23,24]},
+  {name:'鋪地',items:flooring.map((_,i)=>catalogue.length-flooring.length+i)}
 ]
-export const furnishingArt=(index:number,step=0)=>waresArt[index-8]?.[step]??floats[catalogue[index][0]]??'./art/patrol/street/'+catalogue[index][0]+'.png'
+export const furnishingArt=(index:number,step=0)=>floorArt.get(catalogue[index][0])??waresArt[index-8]?.[step]??floats[catalogue[index][0]]??'./art/patrol/street/'+catalogue[index][0]+'.png'
 export type Wallet={coins:number,stock:number[]}
 export function readStock(w:Wallet,inUse:number[]){
   // Import both districts before enabling sales, including copies placed

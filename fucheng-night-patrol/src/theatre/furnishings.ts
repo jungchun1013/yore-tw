@@ -3,7 +3,7 @@ import {previewRecord,chime} from './score'
 import type {District} from './maps'
 import {diningSets,benchXs,widths,gates,origin,tilePitch} from './maps'
 import {placementLines} from './placementLines'
-import {catalogue,aquatic,furnishingArt} from './workshop'
+import {catalogue,groundCover,aquatic,furnishingArt} from './workshop'
 import {art} from './scenery'
 const streetArt=(key:string)=>import.meta.env.BASE_URL+'art/patrol/street/'+key+(key.startsWith('ico')?'.webp':'.png')
 const kinds=catalogue.map(p=>p[0])
@@ -150,7 +150,7 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
   }
   function position(v:View,m:Layout,cell:Cell,i:number){
     return {left:((cell.col+spans[i]/2)*m.pitch-v.left)*v.scale+'px',
-      top:m.top+(cell.row+.76)*m.size+'px'}
+      top:m.top+(cell.row+(groundCover(i)?1:.76))*m.size+'px'}
   }
   function traceGrid(m:Layout,preview?:Cell,span=0){
     lines.setAttribute('d',placementLines(m.cols,m.rows,m.size,(col,row)=>{
@@ -178,7 +178,7 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     cells.clear()
     const occupied=new Map<string,string>()
     for(const [index,obj] of saved[v.scene].entries()){
-      if(moving&&obj===selected||aquatic(obj.kind)!==m.water)continue
+      if(moving&&obj===selected||aquatic(obj.kind)!==m.water||groundCover(obj.kind)!==groundCover(kind()))continue
       const {col,row}=anchors.get(obj)!
       for(let j=0;j<spans[obj.kind];j++)occupied.set(tileKey(col+j,row),'placed-'+index)
     }
@@ -199,7 +199,7 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     traceGrid(m)
     if(moving){
       ghost.src=furnishingArt(kind())
-      ghost.style.height=Math.round(sizes[kind()]*v.scale)+'px'
+      ghost.style.height=sizes[kind()]*v.scale+'px'
       ghost.style.transform='translate(-50%,-100%) scaleX('+(selected?.flip?-1:1)+')'
     }
   }
@@ -265,7 +265,8 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     const open=app.dataset.tools==='yard'
     anchors.clear()
     const land=metrics(v,false),water=metrics(v,true)
-    layoutPieces(items.filter(o=>!aquatic(o.kind)),land)
+    layoutPieces(items.filter(o=>!aquatic(o.kind)&&!groundCover(o.kind)),land)
+    layoutPieces(items.filter(o=>groundCover(o.kind)),land)
     layoutPieces(items.filter(o=>aquatic(o.kind)),water)
     if(last!==v.scene||layer.children.length!==items.length){
       layer.innerHTML=items.map((o,i)=>'<button data-piece="'+i+'" aria-label="'+names[o.kind]+'"><img draggable="false" alt="" src="'+furnishingArt(o.kind)+'"></button>').join('')
@@ -274,6 +275,8 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     items.forEach((o,i)=>{
       const el=layer.children[i] as HTMLButtonElement
       el.dataset.kind=String(o.kind)
+      const flat=groundCover(o.kind)
+      el.classList.toggle('ground',flat)
       el.classList.toggle('float',aquatic(o.kind))
       el.classList.toggle('light',o.kind===5||kinds[o.kind]==='lotus')
       el.classList.toggle('duck',kinds[o.kind]==='duck')
@@ -282,7 +285,7 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
       el.disabled=!open
       el.setAttribute('aria-pressed',String(selected===o))
       el.classList.toggle('lifting',moving&&selected===o)
-      Object.assign(el.style,{height:Math.round(sizes[o.kind]*v.scale)+'px',...position(v,aquatic(o.kind)?water:land,anchors.get(o)!,o.kind),transform:'translate(-50%,-100%) scaleX('+(o.flip?-1:1)+')',zIndex:String(Math.round(100*o.d))})
+      Object.assign(el.style,{height:(flat?land.size:Math.round(sizes[o.kind]*v.scale))+'px',...position(v,aquatic(o.kind)?water:land,anchors.get(o)!,o.kind),transform:'translate(-50%,-100%) scaleX('+(o.flip?-1:1)+')',zIndex:String(flat?-1:Math.round(100*o.d))})
     })
     app.querySelectorAll('[data-place]').forEach((el,i)=>{
       el.setAttribute('aria-pressed',String(i===held))
@@ -354,7 +357,8 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     if((e.target as Element).closest('#stage'))preview(e.clientX,e.clientY)
     else clearPreview()
   })
-  app.addEventListener('pointerleave',()=>clearPreview())
+  // Touch emits pointerleave on release. Leave the red footprint visible briefly.
+  app.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')clearPreview()})
   function press(e:PointerEvent){
     const target=e.target as HTMLElement
     if(app.dataset.tools!=='yard'||!target.closest('#stage'))return false
@@ -365,14 +369,21 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
       return false
     }
     preview(e.clientX,e.clientY)
-    if(!active?.valid)return true
+    if(!active?.valid){
+      if(e.pointerType==='touch'){
+        clearTimeout(flash)
+        flash=window.setTimeout(()=>clearPreview(),800)
+      }
+      return true
+    }
     if(!selected&&owned[held]<=used()[held])return true
     const drop=active,m=metrics(view())
     const obj=selected??{kind:held,x:0,d:0,flip:false}
     obj.x=(drop.col+spans[obj.kind]/2)*m.pitch-origin[m.scene]
     obj.d=m.rows>1?drop.row/(m.rows-1):.5
-    if(!selected){saved[view().scene].push(obj);placed?.(held)}
+    if(!selected)saved[view().scene].push(obj)
     selected=obj;held=-1;moving=false;save()
+    placed?.(obj.kind,view().scene)
     mark(drop,spans[obj.kind],true)
     flash=window.setTimeout(()=>clearPreview(),480)
     return true
@@ -380,7 +391,7 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
   function interact(x:number,y:number){
     for(const el of Array.from(layer.querySelectorAll('button')).reverse()){
       const kind=Number(el.dataset.kind)
-      if(kind<9)continue
+      if(kind<9||groundCover(kind))continue
       const b=el.getBoundingClientRect()
       if(x<b.left||x>b.right||y<b.top||y>b.bottom)continue
       const frames=waresArt[kind-8],name=kinds[kind]
@@ -398,6 +409,6 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     }
     return false
   }
-  let placed:((i:number)=>void)|undefined
-  return {render,pan,press,interact,close,inventory,used,onPlace:(f:(i:number)=>void)=>{placed=f}}
+  let placed:((i:number,scene:District)=>void)|undefined
+  return {render,pan,press,interact,close,inventory,used,onPlace:(f:(i:number,scene:District)=>void)=>{placed=f}}
 }
