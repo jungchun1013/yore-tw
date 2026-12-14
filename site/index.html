@@ -27,6 +27,31 @@
   <link rel="stylesheet" href="style.css" />
   <script src="_shared.js"></script>
   <style>
+    .welcome { display: grid; grid-template-columns: 1.13fr 1fr; align-items: center; gap: 5%; padding: 18px 0 36px; border-bottom: 1px solid var(--line); }
+    .welcome p.lede { max-width: 24em; text-wrap: pretty; }
+    .miniature-feature { width: min(100%, 360px); justify-self: center; }
+    .miniature-feature a { text-decoration: none; }
+    .miniature-cover { display: block; color: var(--ink); }
+    .miniature-cover img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.075; object-fit: cover; object-position: 50% 44%; mix-blend-mode: multiply; filter: brightness(1.13) saturate(1.035); }
+    .miniature-caption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 0; font-size: 14px; }
+    .miniature-caption strong { font-size: 19px; white-space: nowrap; }
+    .miniature-caption span { color: var(--muted); }
+    .miniature-feature .tutorial { display: inline-block; padding: 6px 0; font-weight: 700; font-size: 15px; }
+    .miniature-cover:is(:hover,:focus-visible) strong, .tutorial:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: .24em; }
+    @media (max-width: 680px) {
+      header.top { position: relative; display: block; padding-bottom: 8px; }
+      header.top nav { margin-top: 12px; justify-content: space-between; }
+      header.top nav > a { margin: 0; padding: 6px 0; font-size: clamp(13px, 3.8vw, 15px); }
+      header.top nav > #lang { position: absolute; right: 0; top: 16px; }
+      .welcome { grid-template-columns: 1fr; gap: 16px; padding-bottom: 20px; }
+      .welcome p.lede { font-size: 17px; }
+      .miniature-feature { width: min(100%, 350px); }
+      .miniature-cover img { max-width: 285px; margin: auto; }
+    }
+    @media (max-width: 370px), (min-width: 681px) and (max-width: 760px) {
+      .miniature-caption { font-size: 13px; gap: 6px; }
+      .miniature-caption strong { font-size: 16px; }
+    }
     .pet { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 56px 0 18px; user-select: none; -webkit-user-select: none; }
     .pet-stage { position: relative; width: 192px; height: 192px; display: grid; place-items: end center; cursor: pointer; touch-action: manipulation; }
     .pet img { width: 168px; height: 168px; image-rendering: pixelated; transition: transform 0.12s ease-out; }
@@ -44,12 +69,22 @@
   <div class="wrap">
     <header class="top">
       <a class="brand" href="./"><img src="favicon.svg" alt="" />yore.tw</a>
-      <nav><a href="./#games"><span lang="zh">遊戲</span><span lang="en">Games</span></a><a href="devlog/index.html"><span lang="zh">日誌</span><span lang="en">Devlog</span></a><a href="about.html"><span lang="zh">關於</span><span lang="en">About</span></a><a href="contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a><button id="lang" class="lang-btn" type="button">EN</button></nav>
+      <nav><a href="./#games"><span lang="zh">遊戲</span><span lang="en">Games</span></a><a href="miniatures/index.html"><span lang="zh">微縮造景</span><span lang="en">Miniatures</span></a><a href="devlog/index.html"><span lang="zh">日誌</span><span lang="en">Devlog</span></a><a href="about.html"><span lang="zh">關於</span><span lang="en">About</span></a><a href="contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a><button id="lang" class="lang-btn" type="button">EN</button></nav>
     </header>
     <section class="welcome">
-      <h1 lang="zh">yore game studio</h1><h1 lang="en">yore game studio</h1>
-      <p lang="zh" class="lede">來自台灣的小型遊戲工作室。目前有三款遊戲和三個沙盒。</p><p lang="en" class="lede">A small game studio from Taiwan. Three games and three sandboxes so far.</p>
-      <div class="actions"><a class="btn ghost" href="about.html"><span lang="zh">關於工作室</span><span lang="en">About the studio</span></a></div>
+      <div>
+        <h1 lang="zh">yore game studio</h1><h1 lang="en">yore game studio</h1>
+        <p lang="zh" class="lede">來自台灣的小型遊戲工作室。<br />三款遊戲、三個沙盒，還有十四座微縮造景。</p><p lang="en" class="lede">A small game studio from Taiwan. Explore three games, three sandboxes and fourteen miniature scenes.</p>
+        <div class="actions"><a class="btn ghost" href="about.html"><span lang="zh">關於工作室</span><span lang="en">About the studio</span></a></div>
+      </div>
+      <div class="miniature-feature">
+        <a class="miniature-cover" href="miniatures/index.html">
+          <img src="miniatures/images/corner.webp" alt="" width="932" height="1198" fetchpriority="high" />
+          <span class="miniature-caption" lang="zh"><strong>微縮造景 →</strong><span>坡上轉角</span></span>
+          <span class="miniature-caption" lang="en"><strong>Diorama Studies →</strong><span>Hillside Corner</span></span>
+        </a>
+        <a class="tutorial" href="miniatures/index.html#workflow"><span lang="zh">模型製作教學</span><span lang="en">Model-making tutorials</span></a>
+      </div>
     </section>
 
     <h2 lang="zh" class="section" id="games"><svg class="ic h2" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M247.44 173.75a.7.7 0 0 0 0-.14l-16.39-84.17v-.18A60.08 60.08 0 0 0 172 40H83.89a59.88 59.88 0 0 0-59 49.52L8.58 173.61a.7.7 0 0 0 0 .14a36 36 0 0 0 60.9 31.71l.35-.37L109.52 160h37l39.71 45.09c.11.13.23.25.35.37A36.08 36.08 0 0 0 212 216a36 36 0 0 0 35.43-42.25ZM104 112h-8v8a8 8 0 0 1-16 0v-8h-8a8 8 0 0 1 0-16h8v-8a8 8 0 0 1 16 0v8h8a8 8 0 0 1 0 16m40-8a8 8 0 0 1 8-8h24a8 8 0 0 1 0 16h-24a8 8 0 0 1-8-8m84.37 87.47a19.84 19.84 0 0 1-12.9 8.23a20.09 20.09 0 0 1-17.47-5.39L167.8 160h4.2a60 60 0 0 0 51-28.38l8.74 45a19.82 19.82 0 0 1-3.37 14.85"/></svg>遊戲</h2><h2 lang="en" class="section"><svg class="ic h2" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M247.44 173.75a.7.7 0 0 0 0-.14l-16.39-84.17v-.18A60.08 60.08 0 0 0 172 40H83.89a59.88 59.88 0 0 0-59 49.52L8.58 173.61a.7.7 0 0 0 0 .14a36 36 0 0 0 60.9 31.71l.35-.37L109.52 160h37l39.71 45.09c.11.13.23.25.35.37A36.08 36.08 0 0 0 212 216a36 36 0 0 0 35.43-42.25ZM104 112h-8v8a8 8 0 0 1-16 0v-8h-8a8 8 0 0 1 0-16h8v-8a8 8 0 0 1 16 0v8h8a8 8 0 0 1 0 16m40-8a8 8 0 0 1 8-8h24a8 8 0 0 1 0 16h-24a8 8 0 0 1-8-8m84.37 87.47a19.84 19.84 0 0 1-12.9 8.23a20.09 20.09 0 0 1-17.47-5.39L167.8 160h4.2a60 60 0 0 0 51-28.38l8.74 45a19.82 19.82 0 0 1-3.37 14.85"/></svg>Games</h2>
