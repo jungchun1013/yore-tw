@@ -52,8 +52,6 @@
       .miniature-caption { font-size: 13px; gap: 6px; }
       .miniature-caption strong { font-size: 16px; }
     }
-    .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    @media (max-width: 640px) { .games-grid { grid-template-columns: 1fr; } }
     .pet { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 56px 0 18px; user-select: none; -webkit-user-select: none; }
     .pet-stage { position: relative; width: 192px; height: 192px; display: grid; place-items: end center; cursor: pointer; touch-action: manipulation; }
     .pet img { width: 168px; height: 168px; image-rendering: pixelated; transition: transform 0.12s ease-out; }
@@ -90,16 +88,7 @@
     </section>
 
     <h2 lang="zh" class="section" id="games"><svg class="ic h2" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M247.44 173.75a.7.7 0 0 0 0-.14l-16.39-84.17v-.18A60.08 60.08 0 0 0 172 40H83.89a59.88 59.88 0 0 0-59 49.52L8.58 173.61a.7.7 0 0 0 0 .14a36 36 0 0 0 60.9 31.71l.35-.37L109.52 160h37l39.71 45.09c.11.13.23.25.35.37A36.08 36.08 0 0 0 212 216a36 36 0 0 0 35.43-42.25ZM104 112h-8v8a8 8 0 0 1-16 0v-8h-8a8 8 0 0 1 0-16h8v-8a8 8 0 0 1 16 0v8h8a8 8 0 0 1 0 16m40-8a8 8 0 0 1 8-8h24a8 8 0 0 1 0 16h-24a8 8 0 0 1-8-8m84.37 87.47a19.84 19.84 0 0 1-12.9 8.23a20.09 20.09 0 0 1-17.47-5.39L167.8 160h4.2a60 60 0 0 0 51-28.38l8.74 45a19.82 19.82 0 0 1-3.37 14.85"/></svg>遊戲</h2><h2 lang="en" class="section"><svg class="ic h2" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M247.44 173.75a.7.7 0 0 0 0-.14l-16.39-84.17v-.18A60.08 60.08 0 0 0 172 40H83.89a59.88 59.88 0 0 0-59 49.52L8.58 173.61a.7.7 0 0 0 0 .14a36 36 0 0 0 60.9 31.71l.35-.37L109.52 160h37l39.71 45.09c.11.13.23.25.35.37A36.08 36.08 0 0 0 212 216a36 36 0 0 0 35.43-42.25ZM104 112h-8v8a8 8 0 0 1-16 0v-8h-8a8 8 0 0 1 0-16h8v-8a8 8 0 0 1 16 0v8h8a8 8 0 0 1 0 16m40-8a8 8 0 0 1 8-8h24a8 8 0 0 1 0 16h-24a8 8 0 0 1-8-8m84.37 87.47a19.84 19.84 0 0 1-12.9 8.23a20.09 20.09 0 0 1-17.47-5.39L167.8 160h4.2a60 60 0 0 0 51-28.38l8.74 45a19.82 19.82 0 0 1-3.37 14.85"/></svg>Games</h2>
-    <div class="cards games-grid">
-      <a class="card" href="games/fucheng-night-patrol.html" style="text-decoration:none;color:inherit">
-        <img src="assets/fucheng-cover.jpg" alt="府城夜巡 · Fucheng Night Patrol" style="image-rendering:auto" />
-        <div class="body">
-          <h3><span lang="zh">府城夜巡</span><span lang="en">Fucheng Night Patrol</span></h3>
-          <div class="tags"><span class="tag"><span lang="zh">街景布置</span><span lang="en">Decorating</span></span><span class="tag pink"><span lang="zh">生存動作</span><span lang="en">Survival</span></span></div>
-          <p lang="zh" class="blurb">在孔廟旁擺張長椅，找灶君點一碗米糕。等林百貨亮起燈，跟小滿和狐靈去巡夜，看看紙妖都躲在哪裡。</p><p lang="en" class="blurb">Set a bench by the Confucius Temple and order sticky rice from the Kitchen God. When the lights come on at Hayashi, head out to hunt paper spirits. Played in Traditional Chinese.</p>
-          <span class="more"><span lang="zh">遊戲介紹<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M16 13v-2h-2v2h2Zm-2-2V9h-2v2h2Zm0 4v-2h-2v2h2Zm-2-6V7h-2v2h2Zm0 8v-2h-2v2h2ZM10 7V5H8v2h2Zm0 12v-2H8v2h2Z"/></svg></span><span lang="en">Read more<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M16 13v-2h-2v2h2Zm-2-2V9h-2v2h2Zm0 4v-2h-2v2h2Zm-2-6V7h-2v2h2Zm0 8v-2h-2v2h2ZM10 7V5H8v2h2Zm0 12v-2H8v2h2Z"/></svg></span></span>
-        </div>
-      </a>
+    <div class="cards">
       <a class="card" href="games/souls-in-abyss.html" style="text-decoration:none;color:inherit">
         <img src="assets/souls-cover.png" alt="Souls in Abyss 奈落魂迴" />
         <div class="body">
@@ -124,6 +113,15 @@
           <h3>Meowcaron <span lang="zh">喵卡龍</span></h3>
           <div class="tags"><span class="tag"><span lang="zh">經營</span><span lang="en">Management</span></span><span class="tag pink"><span lang="zh">放置</span><span lang="en">Idle</span></span></div>
           <p lang="zh" class="blurb">這是一間由貓貓經營的馬卡龍烘焙坊。拍拍店長，升級設備，拍拍小貓，招呼來買點心的鄰居。小幫手又在溫暖的烤箱旁邊睡著了，趕緊 po 上社群，流量爆炸！</p><p lang="en" class="blurb">A macaron bakery run by cats. Pat the owner, upgrade the equipment, pet the kittens, and serve the neighbours who drop by for something sweet. A helper has dozed off beside the warm oven again. Post it, and watch the shop blow up online.</p>
+          <span class="more"><span lang="zh">遊戲介紹<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M16 13v-2h-2v2h2Zm-2-2V9h-2v2h2Zm0 4v-2h-2v2h2Zm-2-6V7h-2v2h2Zm0 8v-2h-2v2h2ZM10 7V5H8v2h2Zm0 12v-2H8v2h2Z"/></svg></span><span lang="en">Read more<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M16 13v-2h-2v2h2Zm-2-2V9h-2v2h2Zm0 4v-2h-2v2h2Zm-2-6V7h-2v2h2Zm0 8v-2h-2v2h2ZM10 7V5H8v2h2Zm0 12v-2H8v2h2Z"/></svg></span></span>
+        </div>
+      </a>
+      <a class="card" href="games/fucheng-night-patrol.html" style="text-decoration:none;color:inherit">
+        <img src="assets/fucheng-cover.jpg" alt="府城夜巡 · Fucheng Night Patrol" style="image-rendering:auto" />
+        <div class="body">
+          <h3><span lang="zh">府城夜巡</span><span lang="en">Fucheng Night Patrol</span></h3>
+          <div class="tags"><span class="tag"><span lang="zh">街景布置</span><span lang="en">Decorating</span></span><span class="tag pink"><span lang="zh">生存動作</span><span lang="en">Survival</span></span></div>
+          <p lang="zh" class="blurb">在孔廟旁擺張長椅，找灶君點一碗米糕。等林百貨亮起燈，跟小滿和狐靈去巡夜，看看紙妖都躲在哪裡。</p><p lang="en" class="blurb">Set a bench by the Confucius Temple and order sticky rice from the Kitchen God. When the lights come on at Hayashi, head out to hunt paper spirits. Played in Traditional Chinese.</p>
           <span class="more"><span lang="zh">遊戲介紹<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M16 13v-2h-2v2h2Zm-2-2V9h-2v2h2Zm0 4v-2h-2v2h2Zm-2-6V7h-2v2h2Zm0 8v-2h-2v2h2ZM10 7V5H8v2h2Zm0 12v-2H8v2h2Z"/></svg></span><span lang="en">Read more<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M16 13v-2h-2v2h2Zm-2-2V9h-2v2h2Zm0 4v-2h-2v2h2Zm-2-6V7h-2v2h2Zm0 8v-2h-2v2h2ZM10 7V5H8v2h2Zm0 12v-2H8v2h2Z"/></svg></span></span>
         </div>
       </a>
