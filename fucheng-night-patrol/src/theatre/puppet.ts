@@ -3,7 +3,7 @@ import {foxDoll} from './foxRig'
 import {drawCast} from './paperCast'
 type C=CanvasRenderingContext2D
 export type Action='idle'|'walk'|'jump'|'eat'|'greet'|'talk'|'lift'|'cook'|'hurt'|'cast'|'level'|'rest'|'nap'|'play'
-export type Pose={dish?:HTMLImageElement,action:Action,phase:number,eyes?:'auto'|'open'|'closed'|'base',look?:number,stride?:number,quiet?:boolean,preview?:boolean}
+export type Pose={dish?:HTMLImageElement,action:Action,phase:number,wincing?:boolean,eyes?:'auto'|'open'|'closed'|'base',look?:number,stride?:number,quiet?:boolean,preview?:boolean}
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const pref='fucheng.actor.motion'
 let choice:string|null=null

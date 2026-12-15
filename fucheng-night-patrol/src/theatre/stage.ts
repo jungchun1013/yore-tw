@@ -7,11 +7,11 @@ import {clock,lightStreet} from './daylight'
 import {diningTime,seatedHeight} from './dollMotion'
 import {life,hello,touchPlant} from './life'
 let act:ReturnType<typeof life>|undefined
-import { diningRoom } from './dining'
+import { diningRoom, nearTable, seatSelector } from './dining'
 import {preparePath} from './path'
 import { furnishings, strip } from './furnishings'
 import { colourSky, base, art, headroom, sidewalkDepth, landscape, loadScenery, paintStreet, livingStreet, paintQuay, scatter } from './scenery';
-import { isCook, streets, standingHeight, marketDepth, origin, centre, districts, dolls, ids, initial, widths, gates, residents, type Resident, type District, type Doll, type Positions } from './maps';
+import { isCook, streets, standingHeight, templeDepth, origin, centre, districts, dolls, ids, initial, widths, gates, residents, type Resident, type District, type Doll, type Positions } from './maps';
 
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -27,7 +27,7 @@ const reset = icon('M3 5v6h6 M3.4 10A8.8 8.8 0 1 1 5 18');
 const controls=`<div id="pan"><button aria-label="向左看">${arrow}</button><div id="track"><i></i></div><button id="panRight" aria-label="向右看">${arrow}</button></div>`
 app.innerHTML = `
 <main id="stage" aria-label="府城街景">
-  <canvas id="backdrop"></canvas><canvas id="moonSky"></canvas><canvas id="morning"></canvas>
+  <canvas id="backdrop"></canvas><canvas id="moonSky"></canvas><canvas id="blueHour"></canvas><canvas id="morning"></canvas>
   <div id="street"><canvas id="quay"></canvas><canvas id="scraps"></canvas><div id="passage" aria-hidden="true"><canvas></canvas></div><canvas id="shops"></canvas></div><div id="cast"></div>
   <button id="sign">${playable?'':'<img alt="" draggable="false" src="'+art('sign')+'">'}<span></span></button>
 </main>
@@ -118,7 +118,13 @@ const seats=new Map<Doll,{el:HTMLElement,part:number}>()
 // The layout tracks the feet, never a future destination. Re-targeting, panning
 // and picking up a moving doll all start from the last frame actually drawn.
 const journeys=new Map<Doll,number>()
+type Reservation={el?:HTMLElement,part:number,food?:HTMLImageElement}
+const reservations=new Map<Doll,Reservation>()
+function taken(id:Doll,el:HTMLElement,part:number){
+  return [...seats,...reservations].some(([other,s])=>other!==id&&s.el===el&&s.part===part)
+}
 function stopWalk(id:Doll){
+  reservations.delete(id)
   const frame=journeys.get(id)
   if(frame===undefined)return
   cancelAnimationFrame(frame)
@@ -161,50 +167,70 @@ function approach(id:Doll,x:number,depth:number,arrive?:()=>void){
 }
 function sit(id:Doll,px:number,py:number){
   if(!playable||app.dataset.tools==='yard')return false
-  const seatOptions=Array.from(app.querySelectorAll<HTMLElement>('#dining .seat,#objects button[aria-label=長椅],#objects button[aria-label=石凳],#objects button[aria-label=包管竹椅]'))
-  // Accept either a direct drop onto the bowl or a drop on one of the seats.
-  const target=Array.from(app.querySelectorAll<HTMLElement>('.supper')).find(table=>{
-    const r=table.getBoundingClientRect()
-    return r.width&&px>=r.left&&px<=r.right&&py>=r.top-18&&py<=r.bottom+6
-  })
-  if(target)seatOptions.sort((a,b)=>Math.abs(a.getBoundingClientRect().left-px)-Math.abs(b.getBoundingClientRect().left-px))
-  for(const el of seatOptions){
-    const box=el.getBoundingClientRect(),table=el.closest('.supper')
-    if(!box.width)continue
-    if(target?table!==target:px<box.left-10||px>box.right+10||py<box.top-14||py>box.bottom+10)continue
-    const part=el.classList.contains('longSeat')?(px<box.left+box.width/2?.24:.76):.5
-    if([...seats].some(([key,s])=>key!==id&&s.el===el&&s.part===part))continue
-    const x=box.left+box.width*part
-    select(id)
-    const side=table&&x<table.getBoundingClientRect().left+table.clientWidth*scale/2?-1:1
-    approach(id,left+x/scale,clamp(((box.bottom-curb)/road-.2)/.72,0,1),()=>{
-      if(!el.isConnected||[...seats.values()].some(s=>s.el===el&&s.part===part))return
-      seats.set(id,{el,part})
+  const hit=(el:HTMLElement,pad:number)=>{
+    const r=el.getBoundingClientRect()
+    return r.width&&px>=r.left-pad&&px<=r.right+pad&&py>=r.top-12&&py<=r.bottom+6
+  }
+  const tables=Array.from(app.querySelectorAll<HTMLElement>('.supper:not([hidden])'))
+  const ready=(t:HTMLElement)=>t.querySelector<HTMLImageElement>('.supperDish:not(.eating)')??undefined
+  const options=Array.from(app.querySelectorAll<HTMLElement>(seatSelector))
+  const target=tables.find(t=>{const dish=ready(t);return dish&&hit(dish,0)})??tables.find(t=>hit(t,0))
+  const direct=options.find(el=>hit(el,6))
+  const table=target??(direct&&tables.find(t=>nearTable(direct,t)&&ready(t)))
+  const food=table&&ready(table)
+  if(food&&[...reservations].some(([other,r])=>other!==id&&r.food===food))return true
+  if(!table&&!direct)return false
+  const box=table?.getBoundingClientRect()
+  const center=box?box.left+box.width/2:px
+  const candidates=options.filter(el=>el===direct&&!target||table&&nearTable(el,table))
+    .flatMap(el=>(el.classList.contains('longSeat')?[.24,.76]:[.5]).map(part=>{
+      const b=el.getBoundingClientRect(),x=b.left+b.width*part
+      return {el,part,x,bottom:b.bottom,dist:Math.abs(x-px)}
+    })).filter(s=>!taken(id,s.el,s.part)).sort((a,b)=>a.dist-b.dist)
+  const seat=candidates[0]
+  if(!seat&&!food)return !!direct
+  let side=(seat?.x??((layouts[scene][id]?.[0]??left)-left)*scale)<center?-1:1
+  if(table?.classList.contains('fixedTable')){
+    // Approach from the street, keeping the cook and the storefront clear.
+    side=0
+  }else if(!seat&&box){
+    // Prefer a free side. With two occupied chairs, stand in front.
+    const blocked=(sign:number)=>options.some(el=>nearTable(el,table!)&&Math.sign(el.getBoundingClientRect().left-center)===sign)
+    if(blocked(side))side=blocked(-side)?0:-side
+    const spot=left+(center+side*(box.width/2+30*scale))/scale
+    if(spot<40||spot>width-40)side=0
+  }
+  const x=seat?.x??center+side*(box!.width/2+30*scale)
+  const y=seat?.bottom??box!.bottom+(side?0:28*scale)
+  select(id)
+  approach(id,left+x/scale,clamp(((y-curb)/road-.2)/.72,0,1),()=>{
+    reservations.delete(id)
+    if(seat&&seat.el.isConnected&&!taken(id,seat.el,seat.part)){
+      seats.set(id,{el:seat.el,part:seat.part})
       act?.(id,'rest',0,table?-side:undefined)
       place(id)
-      const dish=table?.querySelector<HTMLImageElement>('.supperDish:not(.eating)')
-      if(table&&dish){
-        const index=Number(table.getAttribute('data-table'))
-        const meal=patrol?.eat(id,index)
-        if(meal){
-          const hold=id!=='huye'
-          act?.(id,'eat',hold?diningTime:1510,-side,dish)
-          dining?.eaten(index,meal,side,hold)
-          outings?.share(id,table)
-        }
+    }
+    if(table&&food&&food.isConnected&&ready(table)===food){
+      const index=Number(table.dataset.table)
+      const meal=patrol?.eat(id,index)
+      if(meal){
+        const hold=id!=='huye'
+        act?.(id,'eat',hold?diningTime:1510,-side||1,food)
+        dining?.eaten(index,meal,side,hold)
+        if(seat)outings?.share(id,table)
       }
-    })
-    remember()
-    return true
-  }
-  return false
+    }
+  })
+  if(journeys.has(id))reservations.set(id,{el:seat?.el,part:seat?.part??.5,food})
+  remember()
+  return true
 }
 function focusKitchen(x:number,ready:boolean){
   if(scene!=='market'||drag||app.dataset.tools||document.querySelector('#night[open]'))return
   if(ready){
     const id=selected??ids.find(key=>layouts.market[key])??'miko'
     const pos=layouts.market[id]
-    if(seats.has(id)){glideTo(x);return}
+    if(journeys.has(id)||seats.has(id)||nodes.get(id)?.dataset.action==='eat'){glideTo(x);return}
     if(!pos||Math.abs(pos[0]-x)>visible*.44){
       const side=x+visible*.5>width?-1:1
       if(!pos){
@@ -326,9 +352,8 @@ function resize(){
   passage.style.left=gates[scene]+'px'
   // Keep the last course tappable above the menu when it covers this end of the street.
   if(market){
-    passage.style.height=marketDepth+'px'
-    passage.style.top=-marketDepth+'px'
-    dining?.resize(road/scale)
+    passage.style.height=templeDepth+'px'
+    passage.style.top=-templeDepth+'px'
   }else{
     // On narrow layouts the path finishes just above the lower controls.
     const reserve=playable&&w<=790&&stage.clientHeight>530
@@ -342,10 +367,10 @@ function resize(){
   scraps.style.height=Math.max(1,road/scale-29)+'px';
   landscape(backdrop,scene,curb,ridgeStyle,scale);
   if(playable){
-    for(const id of ['#moonSky','#morning']){
+    for(const [id,light] of [['#moonSky','night'],['#morning','day'],['#blueHour','blue']] as const){
       const layer=get<HTMLCanvasElement>(id)
       layer.width=w;layer.height=stage.clientHeight
-      colourSky(layer,scene,curb,ridgeStyle,scale,id==='#moonSky')
+      colourSky(layer,scene,curb,ridgeStyle,scale,light)
     }
   }
   yard?.render()
@@ -389,10 +414,10 @@ function show(){
 type Gesture = {
   pointer:number; wasSelected:boolean; id:Doll|null; fromRack:boolean; moving:boolean;
   startX:number; startY:number; camera:number; offsetX:number; offsetY:number;
-  before?:[number,number]; visitor?:Resident;
+  before?:[number,number]; visitor?:Resident; yardTap?:PointerEvent;
 };
 let drag:Gesture|null=null;
-const yard=playable?furnishings(app,()=>({scene,left,roadStart,roadEnd:gridEnd,scale}),()=>select(null)):null
+const yard=playable?furnishings(app,()=>({scene,left,curb,roadStart,roadEnd:gridEnd,scale}),()=>select(null)):null
 if(playable){
   app.classList.add('live')
   get('#castDone').onclick=yard!.close
@@ -409,8 +434,23 @@ function begin(e:PointerEvent){
   const target=e.target as HTMLElement;
   outings?.interrupt(target.closest<HTMLElement>('[data-doll]')?.dataset.doll as Doll|undefined,!!target.closest('footer,#arrange,#showCast'))
   if(stage.contains(target)||target.closest('#track,.street-strip,#patrol'))stopGlide()
+  // A swipe on the grid scrolls the street even when a piece is in hand.
+  // Keep the original hit target because pointer capture retargets pointerup.
+  if(e.pointerType==='touch'&&app.dataset.tools==='yard'&&stage.contains(target)){
+    drag={pointer:e.pointerId,wasSelected:false,id:null,fromRack:false,moving:false,yardTap:e,
+      startX:e.clientX,startY:e.clientY,camera:cameras[scene],offsetX:0,offsetY:0}
+    stage.setPointerCapture(e.pointerId)
+    return
+  }
   if(yard?.press(e)||target.closest('#objects button'))return
-  const item=target.closest<HTMLButtonElement>('[data-doll]');
+  // The bowl can overlap another doll or the cook in a shallow row.
+  // Keep the current diner selected on a tap, while still allowing a pan.
+  const plate=selected&&scene==='market'&&stage.contains(target)&&!app.dataset.tools&&
+    Array.from(stage.querySelectorAll('.supperDish:not(.eating)')).some(el=>{
+      const r=el.getBoundingClientRect()
+      return r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom
+    })
+  const item=plate?null:target.closest<HTMLButtonElement>('[data-doll]');
   if(!item && (!stage.contains(target) || sign.contains(target))) return;
   const id=item?.dataset.doll as Doll|undefined;
   const fromRack=rack.contains(target);
@@ -538,6 +578,11 @@ function finish(e?:PointerEvent){
     if(g.id){
       if(g.before) layouts[scene][g.id]=g.before; else delete layouts[scene][g.id];
     }else pan(g.camera);
+  }else if(g.yardTap&&!g.moving){
+    yard?.press(g.yardTap)
+    return
+  }else if(!g.id&&!g.moving&&selected&&!app.dataset.tools&&sit(selected,e.clientX,e.clientY)){
+    return
   }else if(g.visitor&&!g.moving){
     converse(g.visitor)
     return
@@ -570,7 +615,6 @@ function finish(e?:PointerEvent){
   }else if(!g.moving&&playable&&!app.dataset.tools&&(yard?.interact(e.clientX,e.clientY)||touchPlant(stage,e.clientX,e.clientY))){
     if(selected&&!seats.has(selected)&&!journeys.has(selected))act?.(selected,'greet')
   }else if(!g.moving && selected && e.clientY>=curb-40 && e.clientY<curb+road) {
-    if(sit(selected,e.clientX,e.clientY))return
     const walker=selected
     approach(walker,...streetPoint(walker,e.clientX,e.clientY),()=>{
       if(playable&&selected===walker&&!drag&&!app.dataset.tools&&!seats.has(walker)&&!document.querySelector('#night[open]'))greetNeighbour(walker,false)
@@ -708,13 +752,17 @@ async function start(){
       visit=patrol.visit
       yard!.onPlace(patrol.recordPiece)
       recordStreet()
-      dining=diningRoom(street,patrol.kitchen,focusKitchen)
-      dining.resize(road/scale)
+      dining=diningRoom(stage,patrol.kitchen,focusKitchen,yard!.tables,()=>scale,()=>{
+        patrol!.save()
+        patrol!.walk.refresh()
+      })
+      yard!.onLayout(dining.layout)
+      dining.layout()
       dining.render(scene==='market'&&patrol.kitchen.orders.length>0&&(!destination||destination.id==='zaojun'||isCook(destination.id)))
       clock(app)
       act=life(stage,nodes,()=>({lane:road/scale,paused:!!drag,dolls:layouts[scene],orders:patrol!.kitchen.orders}))
       outings=companions({
-        app,nodes,seats,walk:approach,stop:stopWalk,moving:id=>journeys.has(id),place,act,bond:patrol.bond,encounter:patrol.encounter,
+        app,nodes,seats,taken,walk:approach,stop:stopWalk,moving:id=>journeys.has(id),place,act,bond:patrol.bond,encounter:patrol.encounter,
         view:()=>({scene,positions:layouts[scene],left,scale,selected,curb,road,busy:!!drag||!!glide})
       })
       get('#arrange').addEventListener('click',()=>{

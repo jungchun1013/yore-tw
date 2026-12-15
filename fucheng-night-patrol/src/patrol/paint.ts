@@ -1,3 +1,6 @@
+import {court,spring,caneTrain} from './garden'
+import {contact,saltReach,type Strike} from './outings'
+import {banners,grounds} from './sights'
 import {loadPieces,charms} from './festivalArt'
 import {BOSS_AT} from '../data/stages'
 import {bosses} from './rules'
@@ -22,7 +25,7 @@ const seedSheet=document.createElement('canvas')
 seedSheet.width=seedSheet.height=96
 let task:Promise<void>|undefined
 export function load(){
-  return task??=Promise.all([loadPieces(),...[...sprites,...heroes,...foods,...shop,'counter','banyan','seed','tudigong'].map(async k=>{
+  return task??=Promise.all([loadPieces(),...banners.map(async(src,i)=>{const im=new Image();im.src=src;await im.decode();images.set('site'+i,im)}),...[...sprites,...heroes,...foods,...shop,'chikan','stoneLantern','counter','banyan','seed','tudigong'].map(async k=>{
     const im=new Image()
     im.src=k==='seed'?seedUrl:sprites.includes(k)?asset(k):art(k)
     await im.decode()
@@ -88,12 +91,32 @@ function sea(c:C){
 
   c.fillStyle='#bc5541';c.fillRect(866,23,65,3)
 }
-function board(stage:number){
+function board(stage:number,site=-1){
   const cv=document.createElement('canvas')
   cv.width=W*2;cv.height=H*2
   const c=cv.getContext('2d')!
   c.scale(2,2);c.imageSmoothingQuality='high'
   paperFill(c,0,0,W,H,'#f0dfc1')
+  if(site===0){court(c,images);return cv}
+  if(site>0){
+    paperFill(c,0,0,W,H,grounds[site])
+    c.drawImage(images.get('site'+site)!,0,0,W,120)
+    c.strokeStyle='#fff5db70';c.lineWidth=3
+    if(site===1)for(let i=0;i<4;i++){
+      c.beginPath();c.ellipse(540,362,410+i*24,144+i*22,0,0,tau);c.stroke()
+    }
+    if(site===4)path(c,'M0 493Q280 480 560 497T1080 496V610H0Z','#fff0c0')
+    if(site===3||site===5)for(let i=0;i<90;i++){
+      const x=hash(i,8)*W,y=130+hash(i,17)*470
+      ellipse(c,x,y,5,2,site===3?'#7c883c66':'#c0504766')
+    }
+    if(site===2||site===6){
+      for(let x=0;x<W;x+=90)for(let y=120;y<H;y+=54){
+        c.fillStyle='#9358371c';c.fillRect(x+(y%108?45:0),y,87,1);c.fillRect(x+(y%108?45:0),y,1,52)
+      }
+    }
+    return cv
+  }
   if(stage===2)sea(c)
   if(stage===0){
     const im=images.get('lobby')!
@@ -164,6 +187,154 @@ function levelEffect(c:C,r:Patrol,t:number,reduced:boolean){
   }
   c.restore()
 }
+function pathAt(c:C,x:number,y:number,d:string,color:string){
+  c.save();c.translate(x,y);path(c,d,color);c.restore()
+}
+function crystals(c:C,s:Patrol['shots'][number]){
+  const r=saltReach(s.r,s.age,s.life),t=s.age/s.life
+  c.save();c.translate(s.x,s.y)
+  c.globalAlpha=Math.min(1,(1-t)*4)
+  for(let i=0;i<14;i++){
+    c.rotate(tau/14)
+    c.save();c.translate(0,-r)
+    const k=(i%2?.72:1)*Math.min(1,r/50)
+    c.scale(k,k)
+    path(c,'M0 -17L10 -3L5 9L0 15L-9 4L-9 -5Z','#527c80')
+    path(c,'M0 -17L9 -4L0 10L-9 -5Z','#f6ffff')
+    path(c,'M0 -17L9 -4L0 10Z','#b3dfdd')
+    path(c,'M-9 -5L0 10L-1 13L-8 4Z','#87b6bc')
+    c.restore()
+  }
+  c.restore()
+}
+function drawStrike(c:C,a:Strike,now:number){
+  if(a.type==='spring'){spring(c,a,now,shortMotion.matches);return}
+  const {x,y,halfW:w,halfH:h}=contact(a)
+  const warn=a.delay>0,red='#b53028'
+  c.save()
+  if(a.type==='lane'||a.type==='row'){
+    const row=a.type==='row'
+    if(warn){
+      // Short chevrons show movement, never a solid damaging column.
+      c.translate(row?0:x,row?y:top)
+      if(row)c.rotate(-Math.PI/2)
+      c.fillStyle='#c3422716';c.fillRect(row?-h:-w,-2,2*(row?h:w),row?W:H)
+      c.fillStyle='#7d54304a'
+      for(const side of [-1,1])c.fillRect(side*(row?h:w)*.55,0,2,row?W:H-top)
+      for(let j=0;j<(row?W:H-top);j+=88){
+        const d=j+(shortMotion.matches?0:now*52%88)
+        pathAt(c,0,d,'M-10 -7L0 -1L10 -7L10 -1L0 6L-10 -1Z',red)
+      }
+    }else caneTrain(c,x,y,w,h,row)
+  }else if(a.type==='wave'){
+    const front=warn?(a.y?W-18:18):x
+    for(let j=top;j<497;j+=29){
+      if(warn)pathAt(c,front,j,'M-10 -7L0 0L10 -7V0L0 8L-10 0Z',red)
+      else{
+        c.fillStyle='#366e89';c.fillRect(front-w,j,2*w,Math.min(29,497-j))
+        ellipse(c,front+(a.y?-1:1)*(w-8),j+8,8,12,cream)
+        ellipse(c,front,j+9,10,7,'#76c2c0')
+      }
+    }
+  }else if(a.type==='halo'){
+    if(warn){
+      c.setLineDash([7,7])
+      for(const edge of [w-24,w+24])ring(c,x,y,edge,red,2)
+    }else{
+      ring(c,x,y,w,red,48);ring(c,x,y,w,'#ed8c31',38);ring(c,x,y,w,cream,12)
+    }
+  }else if(warn){
+    ellipse(c,x,y,w,w,'#a6271c18')
+    c.setLineDash([7,6]);ring(c,x,y,w,red,2);c.setLineDash([])
+    // A descending stamp stops above the ground until the strike lands.
+    const k=Math.min(1,a.delay/.7)
+    ellipse(c,x,y,12,6,'#74342677')
+    if(a.type==='fruit')ellipse(c,x,y-54*k,12,14,'#c55025')
+    else pathAt(c,x,y-54*k,'M-17 0V-10H-7V-24H7V-10H17V0Z',red)
+  }else{
+    c.translate(x,y);c.scale(w/40,w/40)
+    ellipse(c,0,0,40,40,red)
+    ring(c,0,0,36,cream,2)
+    c.font='bold 39px serif';c.textAlign='center';c.fillStyle=cream
+    c.fillText(a.type==='fruit'?'果':'封',0,13)
+  }
+  c.restore()
+}
+
+// Impacts are anchored to the target at the instant of contact, never the weapon origin.
+function hitPaper(c:C,r:Patrol,reduced:boolean,pixel:number){
+  const busy=r.hits.length>9
+  let count=0
+  c.save()
+  c.textAlign='center';c.lineJoin='round'
+  for(let i=r.hits.length-1;i>=0;i--){
+    const hit=r.hits[i],age=r.t-hit.at
+    const x=hit.x,y=hit.y-5
+    if(age<.23&&!reduced){
+      const u=age/.23
+      c.save()
+      c.translate(x,y);c.rotate(hit.id*1.9)
+      c.globalAlpha=Math.min(1,(1-u)*2)
+      const rays=busy?4:6
+      for(let j=0;j<rays;j++){
+        c.rotate(tau/rays)
+        const k=5+u*(j%2?13:21)
+        c.beginPath();c.moveTo(k,-3);c.lineTo(k+13*(1-u*.5),0);c.lineTo(k,3)
+        c.fillStyle=j%2?'#ffdc57':'#fffcec';c.strokeStyle='#a25c17';c.lineWidth=1.8
+        c.closePath();c.stroke();c.fill()
+      }
+      c.restore()
+    }
+    if(count>=(busy?7:10)&&!hit.crit)continue
+    const rise=reduced?0:Math.min(1,age/.34)*18
+    const side=x<r.pos.x?-1:1
+    const near=Math.abs(x-r.pos.x)<40&&Math.abs(y-r.pos.y)<85
+    const tx=near?r.pos.x+side*46:x
+    const ty=y-19-rise
+    c.globalAlpha=clamp((.49-age)*7,0,1)
+    const text=(hit.crit?'✦':'')+Math.round(hit.amount)
+    c.font='900 '+Math.max(hit.crit?23:17,13*pixel)+'px system-ui'
+    c.strokeStyle='#633811';c.lineWidth=3.8
+    c.strokeText(text,tx,ty)
+    c.fillStyle=hit.crit?'#ffdd41':'#fff2a1';c.fillText(text,tx,ty)
+    count++
+  }
+  c.restore()
+}
+
+// Screen-space typography stays readable on portrait and landscape phones.
+function damageSlip(c:C,r:Patrol,x:number,y:number,h:number,w:number,height:number,reduced:boolean){
+  const hit=r.contactNotice
+  if(!hit)return
+  const age=r.t-hit.at
+  if(age>=.84)return
+  const guard=hit.loss===0
+  const key=guard?'#236957':'#ac241e',paper='#fff3cd'
+  const text=hit.source+(guard?'　擋':'  −'+Number(hit.loss.toFixed(1)))
+  c.save()
+  c.globalAlpha=clamp((.84-age)*6,0,1)
+  c.font='bold '+clamp(Math.round(h*.26),15,21)+'px system-ui'
+  c.lineJoin='round';c.textAlign='center';c.textBaseline='middle'
+  const half=c.measureText(text).width/2+13
+  const lift=reduced?0:Math.min(1,age/.22)*9
+  const above=y-h-18-lift
+  const ty=above<100&&y+64<height?y+45+lift:above
+  c.translate(clamp(x,half+3,w-half-3),clamp(ty,18,height-18))
+  c.beginPath();c.moveTo(-half+5,-15);c.lineTo(half,-16);c.lineTo(half-4,0)
+  c.lineTo(half,15);c.lineTo(-half,16);c.lineTo(-half+3,0);c.closePath()
+  c.strokeStyle=paper;c.lineWidth=3;c.stroke();c.fillStyle=key;c.fill()
+  c.fillStyle='#fff9dd';c.fillText(text,0,0)
+  c.restore()
+  if(age>.42)return
+  c.save()
+  c.globalAlpha=clamp((.42-age)*6,0,1)
+  c.translate(x,y-h*.35);c.rotate(hit.angle)
+  c.translate(Math.max(32,h*.53)+(reduced?0:9*Math.max(0,1-age*6)),0)
+  c.beginPath();c.moveTo(-8,0);c.lineTo(9,-11);c.lineTo(6,0);c.lineTo(9,11);c.closePath()
+  c.strokeStyle=paper;c.lineWidth=3;c.stroke();c.fillStyle=key;c.fill()
+  c.restore()
+}
+
 function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorUnit:number,minX:number,maxX:number){
   c.lineCap='round';c.lineJoin='round'
   if(r.stage===2&&r.tide>=24){
@@ -179,13 +350,13 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
   // Keep the merchant under actors, pickups and hazard markers.
   const tree=images.get('banyan')!
   if(r.stage===1)plant(c,tree,98,372,93,r.t)
-  if(r.stage===2)plant(c,tree,793,79,71,r.t)
+  if(!r.touring&&r.stage===2)plant(c,tree,793,79,71,r.t)
   const vendor=merchantHeight*actorUnit
   puppet(c,'tudigong',images.get('tudigong')!,merchant.x,merchant.y,vendor,r.t,{action:'idle',phase:0})
   sprite(c,'flight',3,merchant.x+vendor*.38,merchant.y-vendor*.84,vendor*.31)
   if(r.delivery){
     const active=r.delivery>0,x=active?920:530,y=active?510:174
-    ring(c,x,y,37+3*Math.sin(r.t*4),vermilion,3)
+    pathAt(c,x,y,'M-38 -30H38L31 0L38 30H-38L-31 0Z','#e1aa43')
     sprite(c,'charms',active?4:10,x,y,48)
     label(c,active?'送達':'接件',x,y-44)
   }
@@ -194,42 +365,13 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
     ring(c,destination.x,destination.y,10,vermilion,2)
     ellipse(c,destination.x,destination.y,3,3,vermilion)
   }
-  for(const a of r.strikes){
-    const active=a.delay<=0
-    const col=active?'#a83632a0':'#be372828'
-    c.save()
-    c.lineWidth=3;c.strokeStyle=vermilion;c.fillStyle=col
-    if(!active)c.setLineDash([8,6])
-    if(a.type==='row'){
-      c.fillRect(0,a.y-a.radius,W,a.radius*2)
-      c.strokeRect(0,a.y-a.radius,W,a.radius*2)
-    }else if(a.type==='halo'){
-      c.setLineDash([])
-      ring(c,a.x,a.y,a.radius,col,48)
-      if(!active)c.setLineDash([8,6])
-      ring(c,a.x,a.y,a.radius-24,vermilion,2)
-      ring(c,a.x,a.y,a.radius+24,vermilion,2)
-    }else if(a.type==='lane'){
-      c.fillRect(a.x-a.radius,115,a.radius*2,H)
-      c.strokeRect(a.x-a.radius,115,a.radius*2,H)
-      label(c,'▼',a.x,140,vermilion)
-    }else if(a.type==='wave'){
-      const x=active?a.x:a.y?W-16:16
-      c.fillStyle=active?'#34466bcc':col;c.fillRect(x-25,115,50,382);c.strokeRect(x-25,115,50,382)
-    }else{
-      ellipse(c,a.x,a.y,a.radius,a.radius,col)
-      ring(c,a.x,a.y,a.radius,vermilion,2)
-      if(!active)ring(c,a.x,a.y,a.radius*Math.max(0,1-a.delay/3.5),vermilion,2)
-    }
-    c.restore()
-  }
   for(const d of r.drops){
     if(d.x<minX||d.x>maxX)continue
     if(d.item===-1){
       const size=d.value>3?21:16
       pic(c,'seed',d.x,d.y+size/2,size)
     }else if(d.item===-2){
-      ring(c,d.x,d.y,30+2*Math.sin(r.t*4),vermilion,2)
+      ring(c,d.x,d.y,30+2*Math.sin(r.t*4),'#da9c34',2)
       c.fillStyle='#ad4230';c.fillRect(d.x-17,d.y-12,34,27)
       c.fillStyle='#ffda80';c.fillRect(d.x-19,d.y-9,38,5);c.fillRect(d.x-2,d.y-12,4,27)
       label(c,'供盒',d.x,d.y-32)
@@ -237,11 +379,14 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
   }
   if(r.levels[1]){
     const {x,y}=r.pos,rad=r.fireRadius
-    ellipse(c,x,y,rad,rad,'#445d9f20')
-    ring(c,x,y,rad,'#42518f73',1.5)
+
     for(let i=0;i<3;i++){
       const a=r.t*1.9+tau*i/3
-      sprite(c,'charms',1,x+rad*.81*Math.cos(a),y+rad*.81*Math.sin(a),27)
+      for(let j=4;j>=0;j--){
+        const angle=a-j*.13
+        ellipse(c,x+rad*.84*Math.cos(angle),y+rad*.84*Math.sin(angle),8-j,9-j,'#459db977')
+      }
+      sprite(c,'charms',1,x+rad*.84*Math.cos(a),y+rad*.84*Math.sin(a),36)
     }
   }
   for(let i=0;i<r.birdCount;i++){
@@ -253,7 +398,7 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
     c.restore()
   }
   for(const s of r.shots){
-    if(s.age<0)continue
+    if(s.age<0||s.kind===3)continue
     c.save()
     c.translate(s.x,s.y)
     if(s.kind===15){
@@ -271,18 +416,16 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
       ring(c,0,0,s.r,'#2c756ae0',2)
       c.globalAlpha*=.58
       sprite(c,'charms',5,0,0,s.r*1.6)
-    }else if(s.kind===3){
-      ring(c,0,0,s.r*s.age/s.life,'#68978d',5);ring(c,0,0,s.r*s.age/s.life-0.01,'#fff8dd',2)
     }else if(s.kind===2){
       const t=s.age/s.life,blast=s.sacred,rad=s.r*(1-(1-t)**3)
       c.globalAlpha=1-t
       if(blast){
         ellipse(c,0,0,rad,rad,'#e6a32a48')
-        ring(c,0,0,rad,vermilion,3)
+        ring(c,0,0,rad,'#c68622',3)
         ring(c,0,0,rad*.89,cream,2)
         for(let j=0;j<8;j++){
           c.rotate(tau/8)
-          c.fillStyle=j%2?cream:vermilion
+          c.fillStyle=j%2?cream:'#c98a2f'
           c.fillRect(rad*.94,-2,9,4)
         }
       }else ring(c,0,0,rad,'#905237',2)
@@ -309,33 +452,43 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
     if((m.kind===1||m.kind===4&&r.stage===2)&&m.cool>4)line(c,[m,{x:m.x+125*Math.cos(m.angle),y:m.y+125*Math.sin(m.angle)}],'#a2423288',4)
     ellipse(c,m.x,m.y+size*.31,size*.35,size*.105,'#63391e30')
     if(m.elite||m.boss){
-      ring(c,m.x,m.y,size*.55,vermilion,2)
+      ring(c,m.x,m.y,size*.55,'#996323',2)
       c.fillStyle=ink;c.fillRect(m.x-size/2,m.y-size*.69,size,6)
       c.fillStyle='#c94931';c.fillRect(m.x-size/2+1,m.y-size*.69+1,(size-2)*m.hp/m.max,4)
     }
+    if(m.emissary){
+      for(const i of [-1,0,1])pathAt(c,m.x+i*12,m.y-56+Math.abs(i)*4,'M0 -8L6 0L0 8L-6 0Z','#e58c0a')
+    }
     drawSpirit(c,atlas,r.stage,m,size)
   }
+  // Resolve hostile prints above the crowd so a contact cannot hide behind a sprite.
+  for(const a of r.strikes)drawStrike(c,a,r.t)
+  for(const shot of r.shots)if(shot.kind===3)crystals(c,shot)
+  hitPaper(c,r,reduced,pixel)
   const p=r.pos
   ellipse(c,p.x,p.y+4,22,7,'#5b381f47')
   ring(c,p.x,p.y,15,cream,3)
-  ring(c,p.x,p.y,14,vermilion,1.5)
-  if(r.shield)ring(c,p.x,p.y-18,42,'#1c7c89',3)
+  ring(c,p.x,p.y,14,ink,1.5)
+  if(r.shield){
+    pathAt(c,p.x-26,p.y-46,'M0 -14L13 -9V1Q12 11 0 16Q-12 11 -13 1V-9Z','#1c6866')
+    pathAt(c,p.x-26,p.y-46,'M0 -10L9 -6V0Q8 8 0 12Z','#b5dfbd')
+  }
   if(levelTime>=.46){
     const pulse=Math.sin((levelTime-.46)/.54*Math.PI)
     c.globalAlpha=pulse*.65
     ellipse(c,p.x,p.y-28,47,47,'#ffe290')
   }
-  c.globalAlpha=!levelTime&&r.inv>0&&Math.floor(r.t*12)%2?.5:1
+  c.globalAlpha=1
   const id=heroes[r.hero]
   const glow=levelTime>0?(levelTime-.46)/.54:(r.t-r.revivedAt)/.55
-  const hurt=(r.t-r.hurtAt)/.27,cast=(r.t-r.castAt)/.32
-  const action=levelTime>0||glow<1?'level':hurt<1?'hurt':cast<1?'cast':r.moving?'walk':'idle'
-  const phase=action==='level'?glow:action==='hurt'?hurt:action==='cast'?cast:0
+  const cast=(r.t-r.castAt)/.32
+  const action=levelTime>0||glow<1?'level':cast<1?'cast':r.moving?'walk':'idle'
+  const phase=action==='level'?glow:action==='cast'?cast:0
   puppet(c,id,images.get(id)!,p.x,p.y+4,standingHeight(id)*actorUnit,r.t+levelTime*.9,{
-    action,phase,look:action==='cast'?r.castSide:r.facing,
+    action,phase,wincing:action!=='level'&&r.wincing,
+    look:action==='cast'?r.castSide:r.facing,
     stride:r.moving&&action!=='level'?r.stride:0,quiet:reduced
   })
-  c.globalAlpha=1
   for(const pair of r.tosses){
     for(const side of [-1,1]){
       const cup=cupPose(pair,side)
@@ -349,6 +502,11 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
   }
   const barX=p.x-hpBar.width/2,barY=p.y+hpBar.offset
   c.fillStyle='#70432888';c.fillRect(barX,barY,hpBar.width,hpBar.height)
+  const hit=r.contactNotice
+  if(hit&&hit.loss>0&&r.t-hit.at<.6){
+    const rest=clamp((.6-r.t+hit.at)/.35,0,1)
+    c.fillStyle='#ffda77';c.fillRect(barX,barY,hpBar.width*(r.hp+Math.max(0,hit.before-r.hp)*rest)/r.maxHP,hpBar.height)
+  }
   c.fillStyle=vermilion;c.fillRect(barX,barY,hpBar.width*r.hp/r.maxHP,hpBar.height)
   // Keep the outline at one CSS pixel as the arena scales to the viewport.
   c.strokeStyle='#fff';c.lineWidth=pixel
@@ -365,7 +523,8 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
   c.globalAlpha=1
 }
 export function renderer(canvas:HTMLCanvasElement,stage:number,streetScale:()=>number){
-  const c=canvas.getContext('2d')!,bg=board(stage)
+  const c=canvas.getContext('2d')!
+  let bg:HTMLCanvasElement,site=-2
   let left=0,up=0,scale=1,dense=false
   function render(r:Patrol,levelTime=0,reduced=false){
     // Keep the HUD at native resolution and avoid reallocations at the threshold.
@@ -385,8 +544,11 @@ export function renderer(canvas:HTMLCanvasElement,stage:number,streetScale:()=>n
     c.save();c.translate(-left,-up);c.scale(scale,scale)
     c.imageSmoothingQuality=dense?'low':'medium'
     c.beginPath();c.rect(0,0,W,H);c.clip()
+    const next=r.touring?r.district:-1
+    if(next!==site){site=next;bg=board(stage,site)}
     c.drawImage(bg,0,0,W,H);field(c,r,levelTime,reduced,1/scale,streetScale()/scale,left/scale-64,(left+w)/scale+64)
     c.restore()
+    damageSlip(c,r,r.pos.x*scale-left,r.pos.y*scale-up,standingHeight(heroes[r.hero])*streetScale(),w,h,reduced)
     const arrival=r.t-BOSS_AT
     if(arrival>=0&&arrival<1.9&&r.boss){
       const u=reduced?1:Math.min(1,arrival*4,(1.9-arrival)*3)

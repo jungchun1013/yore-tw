@@ -1,16 +1,8 @@
 import type {Pose} from './puppet'
 
-// The first impulse and the hold fit inside the patrol's existing 270 ms hit.
-// Freeze secondary motion as well, so the ears and sleeves don't drift.
-export function impact(p:Pose){
-  if(p.action!=='hurt')return 0
-  const u=Math.min(1,Math.max(0,p.phase))
-  if(u<.18)return 1-(1-u/.18)**3
-  if(u<.49)return 1
-  const v=(u-.49)/.51
-  return (1-v)**2*(1-2.7*v)
-}
-export const wince=(p:Pose)=>p.action==='hurt'&&p.phase<.88
+// In battle the face is independent of the ongoing action. The pose book
+// can still preview the expression by itself.
+export const wince=(p:Pose)=>p.wincing??(p.action==='hurt'&&p.phase<.88)
 // Keep the existing cast duration. Draw back, snap forward, let the loose
 // paper catch up a beat later. All channels settle before the next stride.
 export function casting(p:Pose){

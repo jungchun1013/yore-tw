@@ -37,4 +37,4 @@ const prints=[
   '<path fill="#e8cca0" d="M0 0H84V84H0Z"/><path fill="#345c69" d="M2 2H82V82H2Z"/>'+
     turns(4,42,42,'<path fill="#91b2a3" d="M3 3H32Q28 28 3 32Z"/><path fill="#eec080" d="M3 3H20Q16 17 3 20Z"/>')+rosette
 ]
-export const floorArt=new Map<string,string>(flooring.map(([key,,,span],i)=>[key,paper(prints[i],84*span)]))
+export const floorArt=new Map<string,string>(flooring.map(([key,,,span],i)=>[key,paper(prints[i],84*span,true)]))

@@ -4,10 +4,12 @@ export type District = 'landmarks' | 'market';
 export type Piece = [art: string, x: number, height: number, base?: number];
 
 // Positions are measured at the foot of each cutout. The rear lane stays empty.
-export const tilePitch=36*1.2
+export const tilePitch=36
+export const tileDepth=tilePitch*.75
+const oldPitch=43.2
 // Keep saved coordinates relative to the old street, even west of the gate.
-export const origin={landmarks:7*tilePitch,market:0}
-export const widths = {landmarks:74*tilePitch,market:2490}
+export const origin={landmarks:7*oldPitch,market:0}
+export const widths = {landmarks:74*oldPitch,market:2490}
 export const gates = {landmarks:155+origin.landmarks,market:2340}
 export const centre = {landmarks:945+origin.landmarks,market:945}
 export const districts = { landmarks: '府城大街', market: '美食街' };
@@ -41,7 +43,7 @@ export const residents=[
   {id:'baker',scene:'market',name:'點心師阿杏',x:1445,h:personHeight,w:96,label:'看餐點'},
   {id:'ricecook',scene:'market',name:'米店阿和',x:226,h:personHeight,w:98,label:'看餐點'},
   {id:'boatman',scene:'market',name:'船伕',x:1980,h:personHeight,w:86,label:'聊天'},
-  {id:'zaojun',scene:'market',name:'灶君',x:1018,h:deityHeight,w:192,label:'點餐'},
+  {id:'zaojun',scene:'market',name:'灶君',x:963,h:deityHeight,w:128,label:'點餐'},
   {id:'yue-lao',scene:'market',name:'月老',x:marketBanyanX,h:deityHeight,w:187,label:'算命'},
 ] as const
 export type Resident=typeof residents[number]['id']
@@ -52,7 +54,7 @@ const originalStreet: Piece[] = [
   ['confuciusWall', 22, 40], ['confuciusWall', -160, 40], ['confuciusWall', -342, 40],
   ['confucius', 155, 218], ['museum', 945, 304],
   ['hall', 1460, 198], ['blueprint', 1871, 264], ['chikan', 2141, 290],
-  ['poinciana', 1678, 258, 12], ['maple', 2295, 226, 8],
+  ['poinciana', 1678, 258, 12],
   ['hayashi', 2500, 336, 4],
   ['stoneLantern', 670, 85, 13], ['stoneLantern', 1223, 85, 13],
 ];
@@ -61,20 +63,18 @@ const landmarks:Piece[]=originalStreet.map(([key,x,h,y])=>[key,x+origin.landmark
 
 // Tight groups with a single fork. Centers account for the roof overhangs.
 const market: Piece[] = [
-  ['maple', 18, 258, 8], ['rice-shop', 226, 281], ['herbal-shop', 432, 233],
+  ['rice-shop', 226, 281], ['herbal-shop', 432, 233],
   ['brick-townhouse', 654, 305], ['narrow-oden', 844, 210],
   ['shophouse', 1225, 312], ['market-shop', 1445, 254], ['woodhouse', 1665, 276],
-  ['pastry-shop', 1865, 293], ['banyan', marketBanyanX, 261, 5],
+  ['pastry-shop', 1865, 293], ['banyan', 2090, 264, 34],
   ['noodles', 1335, 82, 26], ['panggong',gates.market,191],
 ];
 export const streets = { landmarks, market };
 
-// A shop prefers its own table and can serve any vacant table.
-export const diningSets=[
-  {shop:844,x:720},
-  {shop:1445,x:1740},
-  {shop:226,x:178},
-] as const
-export const diningDepth={table:.61,bench:.91} as const
-export const benchXs=[415,1481]
+export const diningSets=cooks.map(id=>({shop:residents.find(r=>r.id===id)!.x}))
+// The first three IDs keep their kitchen associations in legacy saves.
+export const tableColumns=[23,39,7,55]
 export const marketDepth=106
+export const templeDepth=30
+// The permanent serving table sits beside the cook, outside the furniture grid.
+export const smallTableX=residents.find(r=>r.id==='zaojun')!.x+106

@@ -1,17 +1,18 @@
+import {impact,saltReach,tours,type Mode,type Strike} from './outings'
 import { benefits, readRanks, type Ranks } from './affinity'
 import { waypoints } from './path'
 import { mulberry32 } from '../game/world'
 import type { SfxEvent } from '../game/types'
 import { BOSS_AT, ELITE_AT, RUN_SECONDS, RING_AT, PARADE_AT } from '../data/stages'
 import { Deck } from './deck'
-import { supply, weaponIds, readPractice, broadcastAt, skipDuration, skipLoss, type Point, W, blocks, clamp, dist, doors, floor, foodText, top, water } from './rules'
+import { spirits, supply, weaponIds, readPractice, broadcastAt, skipDuration, skipLoss, type Point, W, blocks, clamp, dist, doors, floor, foodText, top, water } from './rules'
 
 export const fps=30
 export const enemyLimit=80
 export const prices={reroll:30,revive:120}
 export const merchant={x:448,y:220}
 const dt=1/fps,tau=2*Math.PI
-type Enemy=Point & {gait?:number,birdHit?:number,id:number,kind:number,hp:number,max:number,r:number,speed:number,elite:boolean,boss:boolean,slow:number,flash:number,age:number,cool:number,angle:number}
+type Enemy=Point & {emissary?:boolean,gait?:number,birdHit?:number,id:number,kind:number,hp:number,max:number,r:number,speed:number,elite:boolean,boss:boolean,slow:number,flash:number,age:number,cool:number,angle:number}
 type Shot=Point & {sacred?:boolean,kind:number,age:number,life:number,dir:number,r:number,dmg:number,hit:Map<number,number>,pierce:number}
 type Toss=Point & {from:Point,age:number,life:number,sacred:boolean,power:number,dir:number}
 export function cupPose(pair:Toss,side:number){
@@ -32,7 +33,6 @@ export function cupPose(pair:Toss,side:number){
   }
 }
 type Drop=Point & {item:number,value:number,pull:boolean}
-type Strike=Point & {local?:boolean,radius:number,delay:number,life:number,type:'lane'|'seal'|'wave'|'row'|'halo'}
 export type Decision='level'|'box'|'rumor'|'evolve'
 export type End='win'|'lost'|'quit'
 const point=(p:Point)=>({x:p.x,y:p.y})
@@ -56,6 +56,9 @@ export class Patrol {
   #cells=new Map<number,Enemy[]>()
   #pool:Enemy[][]=[]
   hurtAt=-1
+  contactNotice?:{at:number,loss:number,before:number,source:string,angle:number}
+  hits:(Point & {at:number,id:number,amount:number,crit:boolean})[]=[]
+  get wincing(){return this.hurtAt>=0&&this.t-this.hurtAt<.22}
   revivedAt=-1
   scraps:{m:Enemy,at:number}[]=[]
   level=1
@@ -105,12 +108,16 @@ export class Patrol {
   effects:(Point & {age:number,text:string})[]=[]
   bossDown=false
   get boss(){return this.enemies.find(m=>m.boss&&m.hp>0)}
+  get duration(){return this.mode==='supply'?300:this.mode==='marathon'?1800:RUN_SECONDS}
+  get touring(){return this.mode==='supply'||this.mode==='marathon'}
+  get surge(){return this.mode==='marathon'?clamp(this.level-22,0,20)*8:0}
+  get district(){return this.mode==='marathon'?Math.min(6,Math.floor(this.t/240)):this.site}
   get tide(){
-    if(this.stage!==2||this.t<84)return -1
+    if(this.touring||this.stage!==2||this.t<84)return -1
     return this.t>=BOSS_AT?(this.t-BOSS_AT)%16+24:(this.t-84)%40
   }
   get high(){return this.tide>=28}
-  get onBridge(){return this.rubbing&&Math.abs(this.pos.y-(385-.106*this.pos.x))<24}
+  get onBridge(){return !this.touring&&this.rubbing&&Math.abs(this.pos.y-(385-.106*this.pos.x))<24}
   get fireRadius(){return (78+(this.levels[1]>=3?14:0)+(this.deck.evolved.has(1)?18:0))*(1+.08*this.levels[9])}
   get birdCount(){return !this.levels[4]?0:this.deck.evolved.has(4)?3:this.levels[4]>=3?2:1}
   bird(i:number){
@@ -130,7 +137,10 @@ export class Patrol {
   #regen=0
   #haste=0
   #food=0
-  constructor(readonly stage:number,readonly hero:number,seed:number,readonly rubbing=false,ranks:Ranks=readRanks(),training:number[]=[],readonly favor=-1){
+  #lastStrike=-10
+  #nextSite=9
+  #volley=0
+  constructor(readonly stage:number,readonly hero:number,seed:number,readonly rubbing=false,ranks:Ranks=readRanks(),training:number[]=[],readonly favor=-1,readonly mode:Mode='story',readonly site=0){
     this.practice=readPractice(training)
     this.growth=benefits(ranks)
     this.growth.maxHP+=3*this.practice[0]
@@ -181,7 +191,7 @@ export class Patrol {
     this.deck.draw(true)
   }
   holdBox(){
-    if(this.decision!=='box'||this.savedBox||this.t>=780)return
+    if(this.duration<=420||this.decision!=='box'||this.savedBox||this.t>=780)return
     this.savedBox=true
     this.collectedSeeds.length=0
     this.decision=null
@@ -218,9 +228,10 @@ export class Patrol {
       this.decision='rumor';this.deck.choices=[0,1,2]
     }
   }
+  get north(){return this.touring&&this.district===0?210:top}
   #move(p:Point,x:number,y:number){
     const oldX=p.x
-    p.x=clamp(p.x+x,24,W-24);p.y=clamp(p.y+y,top,floor)
+    p.x=clamp(p.x+x,24,W-24);p.y=clamp(p.y+y,this.north,floor)
     for(const b of blocks[this.stage]){
       const l=b.x-12,r=b.x+b.w+12,u=b.y-12,v=b.y+b.h+12
       if(p.x>l&&p.x<r&&p.y>u&&p.y<v){
@@ -229,7 +240,7 @@ export class Patrol {
       }
     }
   }
-  walkTo(p:Point){this.path=waypoints(this.stage,this.pos,p)}
+  walkTo(p:Point){this.path=waypoints(this.stage,this.pos,{x:p.x,y:Math.max(p.y,this.north)})}
   #walk(ix:number,iy:number){
     if(ix||iy)this.path=[]
     const target=this.path[0]
@@ -249,18 +260,33 @@ export class Patrol {
     do{
       const a=this.rng(),b=this.rng()
       p=a<.5?{x:a<.25?24:W-24,y:top+(floor-top)*b}:{x:24+b*(W-48),y:a<.75?top:floor}
+      p.y=Math.max(p.y,this.north)
     }while(dist(p,this.pos)<250)
     return p
   }
-  #enemy(kind:number,where=this.#edge(),elite=false,boss=false){
-    // Reserve room for all three elites and the boss, including during special waves.
+  #enemy(kind:number,where=this.#edge(),elite=false,boss=false,emissary=false){
+    // Preserve room for scripted arrivals even on long routes.
+    if(this.enemies.length>=enemyLimit){
+      if(!elite&&!boss)return
+      const replace=this.enemies.findIndex(m=>!m.boss&&!m.elite)
+      if(replace<0)return
+      this.enemies.splice(replace,1)
+    }
     if(!elite&&!boss&&this.enemies.length>=enemyLimit-ELITE_AT.length-1)return
-    const min=this.t/60
+    const min=Math.min(16,this.t/60)
     // Ease into a different pace for each street after the first elite.
     const pressure=clamp((min-4)/8,0,1)
-    const hp=boss?[4400,5500,6400][this.stage]:(11+min*3.5)*(1+.07*this.stage+pressure*[.05,.13,.22][this.stage])*[1,1.3,.86,1,1.15][kind]*(elite?12:1)
-    const e:Enemy={...where,id:++this.#id,kind:boss?3:kind,hp,max:hp,r:boss?38:elite?24:14,
-      speed:boss?49:(44+min*2.4+this.stage*3+pressure*[5,17,22][this.stage])*[1,.86,1.06,1,.91][kind],elite,boss,age:0,slow:0,flash:0,cool:2+this.rng()*3,angle:0}
+    const hp=boss?[4400,5500,6400][this.stage]:(11+min*3.5)*(1+.07*this.stage+pressure*[.05,.20,.22][this.stage])*[1,1.3,.86,1,1.15][kind]*(elite?12:1)
+    const e:Enemy={...where,emissary,id:++this.#id,kind:boss?3:kind,hp,max:hp,r:boss?38:elite?24:14,
+      speed:boss?49:(44+min*2.4+this.stage*3+pressure*[5,22,22][this.stage])*[1,.86,1.06,1,.91][kind],elite,boss,age:0,slow:0,flash:0,cool:2+this.rng()*3,angle:0}
+    if(this.touring){
+      const pressure=this.mode==='supply'?.78:Math.min(1.22,.76+min*.018)
+      e.max=e.hp*=pressure
+      e.speed*=this.mode==='supply'?.89:Math.min(1,.88+min*.006)
+    }else if(this.mode==='hard'){
+      e.max=e.hp*=1.28
+      e.speed*=1.12
+    }
     this.encounters|=1<<e.kind
     this.#move(e,0,0);this.enemies.push(e)
   }
@@ -271,6 +297,41 @@ export class Patrol {
     const t=this.t,stage=this.stage,p=this.pos,b=this.boss
     if((t===18&&this.level===1)||t%60===0)this.#magnet()
     if(t===75)this.#enemy(4)
+    if(this.touring&&t>=this.#nextSite&&(this.district!==0||t-this.#lastStrike<=2)){
+      const site=this.district
+      const n=this.#volley++
+      this.#nextSite=t+10+Math.floor(this.rng()*8)
+      if(site===0){
+        // The first three monuments answer a hit, then the next three, then the last three.
+        const cx=clamp(p.x,115,W-115)
+        for(let i=0;i<3;i++){
+          this.strikes.push({type:'spring',x:cx+(i-1)*104,y:clamp(p.y+(i===1?0:n%2?50:-50),211,565),
+            turtle:(n%3)+i*3,radius:41,delay:1.55+i*.23,life:.82})
+        }
+      }else if(site===1||site===6){
+        this.#burst('row',0,p.y,32,1.7,2.4)
+        if(site===6)this.#burst('lane',p.x,top,42,2.2,1.3)
+      }else if(site===2){
+        for(let j=0;j<2;j++)this.#burst('halo',p.x,p.y,75+j*76,1.5+j,.4)
+      }else if(site===3||site===5){
+        for(let j=0;j<5;j++){
+          const angle=n+j*2*Math.PI/5
+          this.#burst(site===3?'fruit':'seal',p.x+(j?112:0)*Math.cos(angle),p.y+(j?112:0)*Math.sin(angle),44,1.5+j*.32,.34)
+        }
+      }else this.#burst('wave',0,n%2,25,2.4,6)
+      this.say(site===0?'石龜回擊，避開紅色水紋':tours[site][2],site===0?1.5:3)
+      this.events.push('parade')
+    }
+    if(this.mode==='hard'&&t%90===30){
+      this.#enemy(2,this.#edge(),true,false,true)
+      this.say('金印使者現身，當心雙印！')
+    }
+    if(this.mode==='hard'&&t%36===12){
+      const gap=Math.floor(this.rng()*3)
+      for(let i=0;i<3;i++)if(i!==gap)this.#burst('seal',clamp(p.x+105*(i-1),45,W-45),p.y,45,1.9,.6)
+      this.say('雙印將落，避開紅印')
+    }
+    if(this.mode==='marathon'&&t%120===0&&t>=900)this.#enemy(4,this.#edge(),true)
     if(ELITE_AT.includes(t)){
       this.#enemy(t===ELITE_AT[1]?4:ELITE_AT.indexOf(t),this.#edge(),true)
       this.events.push('parade')
@@ -287,15 +348,15 @@ export class Patrol {
       for(let i=0;i<8;i++)this.#enemy(i%2)
       this.events.push('parade')
     }
-    if(t===BOSS_AT){
+    if(t===BOSS_AT||this.mode==='marathon'&&t===1680&&!b){
       this.#enemy(0,this.#edge(),false,true);this.events.push('boss')
       this.#nextBoss=t+2
     }
     if(stage===0&&t>=60&&t<BOSS_AT&&((t-60)%32===0||PARADE_AT.includes(t))){
       const lane=t===60?1:Math.floor(this.rng()*3)
-      this.#burst('lane',doors[lane],top,64,1.8,.65)
-      if(PARADE_AT.includes(t))this.#burst('lane',doors[(lane+1)%3],top,64,2.5,.65)
-      this.events.push('parade');this.say(t===60?'電梯將開，往左右閃開紅線！':'電梯將開')
+      this.#burst('lane',doors[lane],top,42,1.8,1.28)
+      if(PARADE_AT.includes(t))this.#burst('lane',doors[(lane+1)%3],top,42,2.5,1.28)
+      this.events.push('parade');this.say(t===60?'五分車來了，往左右閃！':'當心甘蔗五分車')
     }
     if(stage===1&&[90,300,540].includes(t)){
       this.delivery=-20;this.say('碼頭接件')
@@ -308,16 +369,16 @@ export class Patrol {
       this.#burst('seal',p.x,p.y,77,1.7)
       this.say('腳下有紅印，快走開！',1.7)
     }
-    if(stage===2&&t>=348&&t<BOSS_AT&&(t-348)%80===0){
+    if(!this.touring&&stage===2&&t>=348&&t<BOSS_AT&&(t-348)%80===0){
       this.#burst('wave',0,p.x>W/2?0:1,25,3,6)
       this.say('浪來了，往下走到沙洲！',4)
     }
-    if(b&&t>=this.#nextBoss){
+    if(!this.touring&&b&&t>=this.#nextBoss){
       const second=b.hp<b.max/2||t>=840
       if(stage===0){
         const lane=doors.reduce((x,y)=>Math.abs(x-p.x)<Math.abs(y-p.x)?x:y)
-        this.#burst('lane',lane,top,88,2,.7)
-        if(second)this.#burst('row',0,p.y,47,2.65,.45)
+        this.#burst('lane',lane,top,52,2,1.1)
+        if(second)this.#burst('row',0,p.y,35,2.65,2.2)
       }else if(stage===1){
         this.#burst('seal',p.x,p.y,92,1.55)
         if(second)for(let j=0;j<4;j++){
@@ -349,7 +410,7 @@ export class Patrol {
     const p=this.pos
     if(this.delivery<0){
       this.delivery=Math.min(0,this.delivery+dt)
-      if(dist(p,{x:530,y:174})<47){this.delivery=25;this.say('送到右下角紅印')}
+      if(dist(p,{x:530,y:174})<47){this.delivery=25;this.say('送到右下角金旗')}
     }else if(this.delivery>0){
       this.delivery=Math.max(0,this.delivery-dt)
       if(this.delivery>0&&dist(p,{x:920,y:510})<55){
@@ -358,34 +419,34 @@ export class Patrol {
     }
     for(const a of this.strikes){
       a.delay-=dt
-      if(a.delay>0)continue
-      if(a.type==='lane'){
-        if(Math.abs(a.x-p.x)<a.radius)this.#hit(12)
-        if(a.delay>=-dt)this.#enemy(1,{x:a.x,y:top})
-      }else if(a.type==='row'){
-        if(Math.abs(p.y-a.y)<a.radius)this.#hit(12)
-      }else if(a.type==='halo'){
-        if(Math.abs(dist(a,p)-a.radius)<24)this.#hit(a.local?4:14)
-      }else if(a.type==='seal'){
-        if(dist(a,p)<a.radius)this.#hit(a.local?6:13)
-      }else{
-        a.x=W*(a.y?1+a.delay/6:-a.delay/6)
-        if(Math.abs(p.x-a.x)<a.radius&&p.y<497&&!this.onBridge)this.#hit(16)
+      const damage=impact(a,p,this.onBridge)
+      if(damage){
+        const source={lane:'五分車',row:'五分車',spring:'水柱',halo:'音波',seal:'落印',wave:'浪頭',fruit:'落果'}[a.type]
+        const angle=a.type==='row'?Math.PI:a.type==='wave'?(a.y?0:Math.PI):
+          a.type==='halo'?Math.atan2(a.y-p.y,a.x-p.x):-Math.PI/2
+        this.#hit(damage,source,angle)
       }
     }
     this.strikes=this.strikes.filter(a=>a.delay>-a.life)
   }
-  #hit(dmg:number){
+  #hit(dmg:number,source:string,angle:number){
     if(this.inv>0||this.t<8)return
-    if(this.shield)this.shield=false
-    else this.hp=Math.max(0,this.hp-Math.max(1,(dmg-this.levels[11]+(this.rumor===1?2:0))*this.growth.damageTaken))
-    this.hurtAt=this.t
-    this.inv=[1.2,1.1,.9][this.stage]+(this.hp<=35?.45:0);this.events.push('hurt')
+    const before=this.hp
+    if(this.shield){
+      this.shield=false
+      this.events.push('guard')
+    }else{
+      this.hp=Math.max(0,this.hp-Math.max(1,(dmg-this.levels[11]+(this.rumor===1?2:0))*this.growth.damageTaken))
+      this.hurtAt=this.t
+      this.events.push('hurt')
+    }
+    this.contactNotice={at:this.t,loss:before-this.hp,before,source,angle}
+    this.inv=[1.2,1.1,.9][this.stage]+(this.hp<=35?.45:0)
   }
   #monsters(){
-    const p=this.pos,min=this.t/60
+    const p=this.pos,min=Math.min(16,this.t/60)
     // Keep space for the boss and its telegraphed attacks.
-    const crowd=this.t>=BOSS_AT?.55:1
+    const crowd=this.mode==='marathon'&&this.t>=BOSS_AT?1.45:this.t>=BOSS_AT?.55:this.mode==='hard'?1.22:1
     this.#spawn+=dt*(1.7-(this.stage===0?.35*Math.max(0,1-min):0)+.21*min+this.stage*.1)*crowd
     const cap=(21+min*3.6)*crowd
     while(this.#spawn>=1){
@@ -426,7 +487,11 @@ export class Patrol {
       }
       if(m.kind===2){
         angle+=Math.sin(m.age*4)*.6
-        if(d<265&&m.cool<=0){this.#burst('seal',p.x,p.y,41,1.4);m.cool=6}
+        if(d<265&&m.cool<=0){
+          this.#burst('seal',p.x,p.y,41,1.4)
+          if(m.emissary)this.#burst('seal',p.x+96*Math.cos(angle),p.y+96*Math.sin(angle),41,1.95)
+          m.cool=m.emissary?4:6
+        }
       }
       let x=Math.cos(angle)*speed*dt,y=Math.sin(angle)*speed*dt
       const key=Math.floor(m.x/42)+Math.floor(m.y/42)*40
@@ -438,14 +503,25 @@ export class Patrol {
       bucket.push(m);cells.set(key,bucket)
       m.gait=(m.gait??m.id*2.4)+Math.min(.78,Math.hypot(x,y)*.21)
       this.#move(m,x,y)
-      if(d<m.r+10)this.#hit(m.boss?16:m.elite?12:[5,6,8][this.stage]-(this.hp<=35?2:0))
+      if(dist(p,m)<m.r+10){
+        const source=m.emissary?'金印使者':spirits[m.kind===4?12+this.stage:4*this.stage+m.kind]
+        this.#hit(m.boss?16:m.elite?12:[5,8,8][this.stage]-(this.hp<=35?2:0),source,Math.atan2(m.y-p.y,m.x-p.x))
+      }
     }
   }
   #damage(m:Enemy,n:number,p:Point,k:number){
     if(m.hp<=0)return
     const crit=this.levels[17]&&this.rng()<.05*this.levels[17]
-    const dmg=Math.round(n*(this.rumor===1?1.18:1))*this.growth.attack*(crit?2:1)*
+    const dmg=Math.round(n*(this.rumor===1?1.18:1))*this.growth.attack*(crit?2:1)*(1+this.surge/100)*
       (m.elite||m.boss?1+.04*this.practice[1]:1)
+    // Merge rapid hits on the same enemy. Never attach these numbers to the doll.
+    const prior=this.hits.find(f=>f.id===m.id&&this.t-f.at<.14)
+    if(prior){prior.amount+=dmg;prior.crit ||= !!crit}
+    else{
+      if(this.hits.length>=22)this.hits.shift()
+      this.hits.push({...point(m),at:this.t,id:m.id,amount:dmg,crit:!!crit})
+    }
+    this.#lastStrike=this.t
     m.hp-=dmg;m.flash=.13
     if(m.hp<=0){
       this.kills++
@@ -454,6 +530,7 @@ export class Patrol {
       if(this.hp>0&&this.#regen>0&&this.kills%5===0)this.hp=Math.min(this.maxHP,this.hp+2)
       // Front-load five coins for early orders without inflating long runs.
       if(this.kills<=60?this.kills%6===0:this.kills%12===0)this.earn(1,true)
+      if(m.emissary)this.earn(8)
       if(m.boss){this.bossDown=true;this.strikes=[];this.earn(60);this.say('首領已擊退');this.events.push('clear')}
       if(m.elite||m.boss)this.drops.push({...point(m),item:-2,value:1,pull:false})
       const value=m.elite?12:1
@@ -468,7 +545,6 @@ export class Patrol {
       }
       this.events.push('hit')
     }
-    if(this.effects.length<18)this.effects.push({...point(m),age:0,text:String(Math.round(dmg))})
   }
   #shot(kind:number,p:Point,dir:number,r:number,dmg:number,life:number,pierce=999){
     const shot:Shot={...point(p),age:0,hit:new Map(),kind,dir,r:r*(1+.08*this.levels[9]),dmg,life,pierce}
@@ -504,7 +580,7 @@ export class Patrol {
       if(!near)continue
       const dir=Math.atan2(near.y-p.y,near.x-p.x)
       const cd=(i===15?1.2:i===16?2.6:[.82,.52,2.2,2.9,0,3.4][i])*rate
-      if(i===3&&dist(near,p)>(multi?109:87)+near.r)continue
+      if(i===3&&dist(near,p)>(multi?109:87)*(1+.08*this.levels[9])+near.r)continue
       this.#cool[i]=cd
       if(this.t-this.castAt>.35&&(i!==1||dist(near,p)<=this.fireRadius+near.r)){
         this.castAt=this.t
@@ -536,7 +612,7 @@ export class Patrol {
             age:0,life:(21+3*j)/fps,power,sacred})
         }
       }else if(i===3){
-        this.#shot(i,p,0,multi?109:87,20*power,.38)
+        this.#shot(i,p,0,multi?109:87,20*power,.58)
         if(evo)this.#shot(i,p,0,165,12*power,.6)
       }else if(i===5){
         const radius=multi?92:72
@@ -572,7 +648,7 @@ export class Patrol {
       }
       if(i===2&&s.age>dt)continue
       for(const m of this.enemies){
-        if(m.hp<=0||dist(m,s)>s.r*(i===16?Math.min(1,s.age/.36):1)+m.r)continue
+        if(m.hp<=0||dist(m,s)>(i===3?saltReach(s.r,s.age,s.life):s.r*(i===16?Math.min(1,s.age/.36):1))+m.r)continue
         const last=s.hit.get(m.id)
         if(last!==undefined&&s.age-last<(i===0&&s.life===1.5?.5:i===1||i===5?.5:2)-.001)continue
         s.hit.set(m.id,s.age)
@@ -618,6 +694,7 @@ export class Patrol {
     this.events.length=0
     this.collectedSeeds.length=0
     this.tick++
+    while(this.hits.length&&this.t-this.hits[0].at>=.49)this.hits.shift()
     while(this.scraps.length&&this.t-this.scraps[0].at>.31)this.scraps.shift()
     if(this.levels[18]&&++this.#shieldTime>=(105-15*this.levels[18])*fps){
       this.shield=true;this.#shieldTime=0
@@ -643,7 +720,11 @@ export class Patrol {
     this.#projectiles()
     this.enemies=this.enemies.filter(e=>e.hp>0)
     this.#pickup()
-    if(this.t>=RUN_SECONDS){this.end='win';this.earn(40+this.stage*30);return}
+    if(this.t>=this.duration){
+      this.end='win'
+      this.earn(this.mode==='supply'?65:this.mode==='marathon'?220:(40+this.stage*30)*(this.mode==='hard'?2:1))
+      return
+    }
     this.#offer()
   }
 }

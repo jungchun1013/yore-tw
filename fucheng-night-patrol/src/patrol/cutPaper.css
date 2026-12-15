@@ -167,3 +167,14 @@
   font:bold 13px/1.2 "Swei Sugar TC",serif;
 }
 #night .stall .speech{margin:0}
+
+#night .journeyTabs{display:flex;flex-wrap:nowrap;justify-content:center;gap:clamp(1px,1vw,12px);margin:0}
+#night .journeyTabs button{padding:8px clamp(8px,2vw,23px);font-size:clamp(15px,2vw,20px)}
+#night .tourList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(43%,165px),1fr));gap:13px 10px}
+#night .tourList button{display:grid;justify-items:center;gap:4px;min-width:0;padding:0 0 9px;background:var(--fiber),#fae4bb;box-shadow:0 3px #bf9363;overflow:hidden}
+#night .tourList img{width:100%;height:64px;object-fit:cover;object-position:center bottom}
+#night .tourList b{font-size:clamp(16px,2vw,21px)}
+#night .tourList small{font-size:14px}
+#night .longRoute{text-align:center;line-height:1.7}
+#night .longRoute img{width:100%;height:clamp(82px,18vh,170px);object-fit:cover;margin-bottom:14px}
+#night .longRoute p{max-width:26em;margin:15px auto}

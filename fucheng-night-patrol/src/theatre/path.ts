@@ -31,15 +31,14 @@ export async function preparePath(cv:HTMLCanvasElement) {
     await decodeSheet(im)
     return im
   }))
-  // Use the same perspective as the gate hit area. Depth is measured along the ground.
   return (scene:'market'|'landmarks')=>drawPath(cv,slabs,scene==='market')
 }
 function drawPath(cv:HTMLCanvasElement,slabs:HTMLImageElement[],short:boolean){
-  const L=short?42:112, PX=5, W0=56, NEAR=short?1.7:2.86, TILT=.62, KERB=short?3.8:4.1
-  const m=(NEAR-1)/L, D=Math.log(NEAR)/(TILT*m)
-  const proj = (x: number, d: number): Pt => { const y = (Math.exp(TILT * m * d) - 1) / m; return [x * (1 + m * y), y]; };
+  const L=short?32:112, PX=5, W0=56, TILT=.75, KERB=short?3.8:4.1
+  const D=L/TILT
+  const proj=(x:number,d:number):Pt=>[x,d*TILT]
   const gw = W0 / 2 - KERB
-  const ox = (W0 / 2) * NEAR + 1;
+  const ox = W0 / 2 + 1;
   cv.width = Math.ceil(ox * 2 * PX); cv.height = Math.ceil((L + 1) * PX);
   const g = cv.getContext('2d')!; g.scale(PX, PX); g.translate(ox, 0);
   // Vary corner wear while keeping the long sides of each stone intact.
@@ -63,19 +62,17 @@ function drawPath(cv:HTMLCanvasElement,slabs:HTMLImageElement[],short:boolean){
   g.fill()
   const stone = (ground: Pt[], seed: number, border=false): void => {
     const face = ground.map(([x,d])=>proj(x,d))
-    const depth=face.reduce((s,v)=>s+v[1],0)/face.length
-    const scale=1+m*depth
     let q=face
     for(let i=0;i<face.length;i++){
       const [x,y]=face[i],[u,v]=face[(i+1)%face.length]
       const a=v-y,b=x-u,len=Math.hypot(a,b)
       if(len<1e-5)continue
-      const inset=.30*(1+m*(y+v)/2)
+      const inset=.30
       q=clipPoly(q,a,b,a*x+b*y-inset*len)
       if(q.length<3)return
     }
     const xs = q.map((v) => v[0]), ys = q.map((v) => v[1]), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
-    const rnd=(border ? .57 : .95+((seed>>>21)%5)*.15)*scale
+    const rnd=(border ? .57 : .95+((seed>>>21)%5)*.15)
     const img = slabs[PAPERS[seed % PAPERS.length]], [bx, by, bw, bh] = boxOf(img);
     const ix = bx + bw * 0.1, iy = by + bh * 0.18, iw = bw * 0.8, ih = bh * 0.6;
     const sw = Math.min(iw, w * 5), sh = Math.min(ih, h * 5);
@@ -88,7 +85,7 @@ function drawPath(cv:HTMLCanvasElement,slabs:HTMLImageElement[],short:boolean){
     g.fillRect(x,y,w,h)
     g.restore();
   };
-  // Larger paving stones fan out towards the viewer. Keep the ends open.
+  // Parallel courses match both streets. Keep the ends open.
   const courses=short?[3,2,3]:[3,4,3,3,4,3,3,4,3]
   const step=D/courses.length
   const seeds:Pt[]=[]

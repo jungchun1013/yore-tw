@@ -1,5 +1,5 @@
 import type {Pose} from './puppet'
-import {impact,wince,heldDish,serve,painPieces,casting,gamePrintHeight} from './dollMotion'
+import {wince,heldDish,serve,painPieces,casting,gamePrintHeight} from './dollMotion'
 type C=CanvasRenderingContext2D
 type Layer={name:string,label:string,c:C,x:number,y:number,left:number,top:number,group:string,depth:number}
 export const W=1098,H=1433
@@ -146,38 +146,38 @@ let cached:Layer[]|undefined
 export function xiaomanDoll(view:C,plate:HTMLImageElement,skin:HTMLImageElement,x:number,y:number,h:number,t:number,p:Pose,sitting=false,only='',yawDegrees=5){
   const parts=cached??=xiaomanLayers(plate,skin)
   const a=p.action,u=Math.max(0,Math.min(1,p.phase)),pulse=Math.sin(Math.PI*u)
-  const hurt=impact(p),pain=wince(p)
-  if(pain)t=0
-  const walk=pain?0:Math.sin(Math.PI*2*(p.stride??(a==='walk'?u:0)))
+  const pain=wince(p)
+  // Street walks accumulate cycles beyond 1. Only one-shot actions use the clamped phase.
+  const walk=Math.sin(Math.PI*2*(p.stride??(a==='walk'?p.phase:0)))
   const wave=a==='greet'?pulse:0
   const {gather,release,trail,focus}=casting(p)
   const jump=a==='jump'||a==='level'?Math.max(0,1-((u-.51)/.4)**2):0
   const lift=a==='lift'?1:0
   const bite=a==='eat'?.52-.45*Math.cos(2*Math.PI*u):0
-  const breathe=Math.sin(t*2.7),tilt=.018*Math.sin(t*2)+.032*walk+.042*wave-.022*bite+.05*hurt+.064*release
+  const breathe=Math.sin(t*2.7),tilt=.018*Math.sin(t*2)+.032*walk+.042*wave-.022*bite+.064*release
   const blink=p.eyes==='closed'||((!p.eyes||p.eyes==='auto')&&((t%4.2>4.06&&!focus)||jump>.31||bite>.3))
   const sip=a==='eat'||(a==='talk'&&Math.sin(11*t)<0)
   const yaw=-Math.sin(yawDegrees*Math.PI/180)
   const seated=sitting&&!only
   const printHeight=only||p.preview?H:gamePrintHeight
   const dish=heldDish(p,'miko',printHeight,525+yaw*depths.mouth,713)
-  const hop=jump*(a==='level'?163:205)+lift*(67+9*breathe)+73*hurt
+  const hop=jump*(a==='level'?163:205)+lift*(67+9*breathe)
   const mirror=p.look===1
   view.save()
   view.translate(x,y)
   view.scale((mirror?-1:1)*h/printHeight,h/printHeight)
-  view.translate(-525+(only?0:45*hurt),-1335-(only?0:hop))
+  view.translate(-525,-1335-(only?0:hop))
   for(const {name,c,x:px,y:py,group,left,top,depth} of parts){
     const hidden=name.startsWith('altPain')?!pain:name==='altSip'?pain||!sip:
       name==='mouth'?pain||sip:name.startsWith('open')?pain||blink:name.startsWith('closed')?pain||!blink:false
     if(only?name!==only:hidden)continue
-    if(seated&&name.startsWith('hand'))continue
+    if((seated||dish)&&name.startsWith('hand'))continue
     view.save()
     if(!only){
       const side=name.endsWith('1')?1:-1
       if(group!=='legs'){
         view.translate(525-29*release,1196-9*breathe-14*Math.abs(walk)+bite*13+(seated?19:0)+29*gather)
-        view.rotate(.018*walk+.062*hurt+.054*gather-.125*release+.04*lift*Math.sin(6*t))
+        view.rotate(.018*walk+.054*gather-.125*release+.04*lift*Math.sin(6*t))
         view.translate(-525,-1196)
       }
       if(group==='head'){
@@ -189,13 +189,13 @@ export function xiaomanDoll(view:C,plate:HTMLImageElement,skin:HTMLImageElement,
         view.translate(side*walk*31-(seated?side*20:0)+side*release*32,-40*Math.max(side*walk,0)-8)
         view.rotate(.18*walk+side*(jump*.16+.09*lift))
       }else if(/^(sleeve|hand)/.test(name)){
-        if(seated){
+        if(seated||dish){
           view.translate(dish?dish.center-525:side*3,dish?dish.grip-1015:12)
           view.rotate(side*(dish?.67:1.37))
         }else{
           const salute=side===-1?wave*(1.02+.14*Math.sin(6*Math.PI*u)):0
           const sweep=side===-1?.62*release-.67*gather:.24*release-.26*gather
-          view.rotate(side*(.016*breathe-.28*jump-.13*lift+.16*hurt-salute)+.1*walk+sweep)
+          view.rotate(side*(.016*breathe-.28*jump-.13*lift-salute)+.1*walk+sweep)
         }
       }else if(name==='skirt'&&seated)view.translate(0,12)
       else if(name.startsWith('tassel'))view.rotate(.062*Math.sin(3*t+side*.32)-tilt-.09*walk-.17*trail)
@@ -206,7 +206,7 @@ export function xiaomanDoll(view:C,plate:HTMLImageElement,skin:HTMLImageElement,
       else if(name.startsWith('bang'))view.rotate(.009*Math.sin(2.45*t)-tilt*.28)
       else if(name.startsWith('brow')){
         view.translate(-side*5*focus,39*focus)
-        view.rotate(-side*(.19*hurt+.44*focus))
+        view.rotate(-side*(pain?.23:.44*focus))
       }
       else if(name.startsWith('sash'))view.rotate(.027*walk+side*.048*jump-(name==='sashBow'?0:.16*trail))
       view.translate(-px,-py)
@@ -218,7 +218,7 @@ export function xiaomanDoll(view:C,plate:HTMLImageElement,skin:HTMLImageElement,
     view.restore()
   }
   if(dish)serve(view,dish,mirror)
-  if(seated){
+  if(seated||dish){
     for(const hand of parts.filter(l=>l.name.startsWith('hand'))){
       const side=hand.name.endsWith('1')?1:-1
       const cv=hand.c.canvas

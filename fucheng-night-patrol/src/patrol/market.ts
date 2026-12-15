@@ -1,4 +1,4 @@
-import {diningSets} from '../theatre/maps'
+import {diningSets,tableColumns,tilePitch,tileDepth} from '../theatre/maps'
 import type {Trait} from './affinity'
 
 export const meals=[
@@ -32,16 +32,40 @@ export function nextFortune(last:number){
 
 export const cookTime=6000
 
-export type Order={dish:number,table:number,readyAt:number}
+export type Table={id:number,x:number,y:number}
+export type Order={dish:number,table:number,readyAt:number,tableX?:number}
+const initialTables=tableColumns.map((col,id)=>({id,x:(col+.5)*tilePitch,y:2*tileDepth}))
+
+// Ready dishes stay on their original furniture. Re-route unserved tickets
+// and displaced plates in order, including a paid overflow after packing up.
+export function assignTables(orders:Order[],tables:Table[],now=Date.now()){
+  const free=new Map(tables.map(t=>[t.id,t]))
+  const kept=new Map<Order,Table>()
+  for(const o of orders){
+    const t=free.get(o.table)
+    if(t&&o.readyAt<=now){kept.set(o,t);free.delete(t.id)}
+  }
+  let changed=false
+  for(const o of orders){
+    const shop=diningSets[meals[o.dish].station].shop
+    const distance=(t:Table)=>Math.hypot(t.x-shop,t.y)
+    const t=kept.get(o)??[...free.values()].sort((a,b)=>distance(a)-distance(b))[0]
+    if(t)free.delete(t.id)
+    const id=t?.id??-2
+    if(o.table!==id||o.tableX!==t?.x)changed=true
+    o.table=id
+    o.tableX=t?.x
+  }
+  return changed
+}
 export type KitchenState={orders:Order[],coins:number,treated:boolean}
-export function orderMeal(kitchen:KitchenState,dish:number,now=Date.now()){
+export function orderMeal(kitchen:KitchenState,dish:number,now=Date.now(),tables:Table[]=initialTables){
   const meal=meals[dish],cost=kitchen.treated?3:0
   if(!meal||kitchen.coins<cost)return false
-  const free=(i:number)=>!kitchen.orders.some(o=>o.table===i)
-  const table=free(meal.station)?meal.station:diningSets.findIndex((_,i)=>free(i))
-  if(table<0)return false
+  if(kitchen.orders.length>=tables.length)return false
   const readyAt=Math.max(now,...kitchen.orders.map(o=>o.readyAt))+cookTime
-  kitchen.orders.push({dish,table,readyAt})
+  kitchen.orders.push({dish,table:-2,readyAt})
+  assignTables(kitchen.orders,tables,now)
   kitchen.coins-=cost
   kitchen.treated=true
   return true

@@ -1,4 +1,5 @@
-import {residents,diningDepth,benchXs,diningSets,type Resident,type Positions} from './maps'
+import {nearTable} from './dining'
+import {residents,type Resident,type Positions} from './maps'
 import {art} from './scenery'
 import {shortMotion,type Action} from './puppet'
 
@@ -7,10 +8,10 @@ type View={lane:number,paused:boolean,dolls:Positions,orders:{table:number}[]}
 // Durations are active street seconds. Seats and dishes always belong to the
 // player first. Visitors carry their own lunch and never touch kitchen state.
 export function promenade(stage:HTMLElement,view:()=>View){
-  const table=stage.querySelector<HTMLElement>('[data-table="1"]')!
+  const street=stage.querySelector<HTMLElement>('#street')!
   const lunch=new Image()
   lunch.src=art('milkfish');lunch.alt='';lunch.className='lunch';lunch.hidden=true
-  table.append(lunch)
+  stage.append(lunch)
   const people=new Map(residents.map(r=>[r.id,stage.querySelector<HTMLElement>('[data-visit="'+r.id+'"]')!]))
   function itinerary(id:Resident,x:number):Stop[]{
     const home={x,wait:9}
@@ -18,11 +19,11 @@ export function promenade(stage:HTMLElement,view:()=>View){
       case 'bookseller':return [{x,wait:3},{x:x+186,wait:5},{x:x+280,wait:2},home,
         {x:x-65,wait:4},{x:x+92,wait:3},home]
       case 'fruit-seller':return [{x,wait:4},{x:276,y:.49,wait:2},
-        {x:benchXs[0]-46,y:diningDepth.bench,wait:8,sit:true},home,
+        {x:0,wait:8,sit:true},home,
         {x:292,y:.49,wait:5},home]
       case 'mazu':return [{x,wait:2},{x:735,wait:6,chat:['chef','今天煮什麼？','虱目魚湯，剛起鍋。']},
         {x:550,wait:4},{x:465,wait:6},home,{x:713,wait:3},home]
-      case 'boatman':return [{x,wait:1.5},{x:diningSets[1].x+113.5,y:diningDepth.table,wait:7,meal:true,sit:true},
+      case 'boatman':return [{x,wait:1.5},{x:0,wait:7,meal:true,sit:true},
         home,{x:2002,wait:7,chat:['yue-lao','還有船要等嗎？','等一個忘了帶傘的人。']},
         {x:1760,wait:4},home]
       default:return []
@@ -72,7 +73,21 @@ export function promenade(stage:HTMLElement,view:()=>View){
     for(const r of routes){
       if(r.el.hidden)continue
       const stop=r.route[r.index]
-      const busy=stop.meal&&v.orders.some(o=>o.table===1)
+      let busy=false
+      if(stop.sit){
+        const table=stage.querySelector<HTMLElement>('[data-table="1"]')
+        const seat=stop.meal
+          ?table&&Array.from(stage.querySelectorAll<HTMLElement>('.stool')).find(s=>nearTable(s,table)&&Number(s.dataset.x)>Number(table.dataset.x))
+          :stage.querySelector<HTMLElement>('.longSeat')
+        busy=!seat||!!stop.meal&&v.orders.some(o=>o.table===1)
+        if(seat&&!busy){
+          const b=seat.getBoundingClientRect(),base=street.getBoundingClientRect()
+          const scale=base.width/street.offsetWidth
+          stop.x=Number(seat.dataset.x)-(stop.meal?0:b.width*.26/scale)
+          stop.y=(b.bottom-base.top)/scale/v.lane
+          if(stop.meal&&table&&lunch.parentElement!==table)table.append(lunch)
+        }
+      }
       const claimed=stop.sit&&Object.values(v.dolls).some(p=>Math.abs(p[0]-stop.x)<78)
       if(busy||claimed){
         r.index++;r.wait=0;r.action='idle'

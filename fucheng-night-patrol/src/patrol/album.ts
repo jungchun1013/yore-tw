@@ -1,5 +1,7 @@
+import {tours} from './outings'
+import {banners} from './sights'
 import {flooring} from '../theatre/flooring'
-import {client,directions,errands,token,type Journal} from './errands'
+import {jobKey,client,directions,errands,token,type Journal} from './errands'
 import {districts} from '../theatre/maps'
 import {wares} from '../theatre/wares'
 import './album.css'
@@ -10,7 +12,7 @@ import {catalogue,furnishingArt} from '../theatre/workshop'
 import {meals} from './market'
 import {newDishes} from './dishes'
 import {traits,bonus} from './affinity'
-import {weaponIds,mate,bosses,evolutions,names,evoEffects,locations} from './rules'
+import {spirits,weaponIds,mate,evolutions,names,evoEffects,locations} from './rules'
 import anping from '../../docs/first-night/art/anping.png'
 
 export const sections=['扉頁','紙妖','神明','地標','美食','家具','武器進化','地方傳說','委託']
@@ -23,7 +25,7 @@ const placeNotes=[
   '從榕樹旁穿過石坊，就能回到孔廟前。','水路穿過街屋。紙船運來一批貨，等人趁夜送往碼頭。',
   '白塔望著海。潮水高過沙洲時，有人說看得見鯨背。'
 ]
-export const spirits=['燈籠仔','提袋仔','收傘精',bosses[0],'飯碗仔','粽仔','信封精',bosses[1],'貝殼仔','招潮蟹','水滴仔',bosses[2],'懷錶仔','帆船仔','劍獅仔']
+export {spirits} from './rules'
 const locals=['打烊後，錶針開始倒著走。看到紅圈，退到圈外或躲進正中央。','船尾拖著一串紅印，往航道兩側讓開。','低頭蓄力後沿直線撲來，等牠站定再側身。']
 const habits=['一路跟著腳步靠近。','站定蓄力後，會沿著預告的方向衝過來。','繞著彎靠近，會在腳下留下印記。']
 const details=[
@@ -53,9 +55,9 @@ export function entries(icon:(i:number,spirit?:boolean)=>string):Item[][]{
   return [[],
     spirits.map((name,i)=>({key:'spirit'+i,name,art:icon(i,true),line:locations[i>=12?i-12:Math.floor(i/4)]+(i%4===3?'　首領':''),text:i>=12?locals[i-12]:details[i]+(habits[i%4]||''),hint:'到'+locations[i>=12?i-12:Math.floor(i/4)]+'遇見牠'})),
     gods.map(([id,name,line,text])=>({key:id,name,art:image(id),line,text,hint:id==='tudigong'?'在關卡裡拜訪土地公':'到'+line+'拜訪'+name})),
-    placeNames.map((name,i)=>({key:places[i]??(i===7?'ports':'anping'),name,art:image(places[i]??(i===7?'ports':'anping')),line:i===6?'美食街':i<6?'府城大街':'夜巡關卡',text:placeNotes[i],hint:i<7?'移動街景，找到'+name:'進入'+name+'關卡'})),
+    [...placeNames.map((name,i)=>({key:places[i]??(i===7?'ports':'anping'),name,art:image(places[i]??(i===7?'ports':'anping')),line:i===6?'美食街':i<6?'府城大街':'夜巡關卡',text:placeNotes[i],hint:i<7?'移動街景，找到'+name:'進入'+name+'關卡'})),...tours.map(([name,line,text],i)=>({key:'tour'+i,name,art:picture(banners[i]),line,text,hint:'通關'+name+'取材副本'}))],
     meals.map(({name,art,trait},i)=>({key:'meal'+i,name,art:image(art),line:'美食街　・　'+traits[trait][0]+bonus(trait,1),text:['紙蝦歇在麵上，香菜只擱一片。','米飯蒸成一小座山，頂上灑了肉燥。','盛飯時，記得多留一匙滷汁。','薑絲浮在湯面，喝完再去吹海風。','把厚片吐司的蓋子輕輕掀開。','輕輕敲一下，糖香就從空心的餅裡跑出來。','趁外皮還酥，把蝦捲分給隔壁桌。','杯底還留著一點冬瓜糖。','杏仁香很淡，留給最後一口。'][i],hint:'在美食街吃過一次'})),
-    catalogue.map((p,i)=>({key:'wood'+i,name:p[1],art:picture(furnishingArt(i)),line:'魯班公　・　'+p[2]+' 枚　・　'+p[3]+' 格',text:['把紙偶放上去歇歇腳。','把白花沿著木欄排開。','一人坐剛好，端菜請用餐桌。','輕碰葉尖，整株都會搖晃。','翻個面，接著下一段圍籬。','輕點燈籠就能點燈，再點一次熄燈。','放在美食街的水面，輕點花心就會亮。','在美食街碼頭放下紙鴨，點一下，牠會點頭。',...wares.map(w=>w[5]),...flooring.map(w=>w[5]),'文學館前的木板籬，一格一段，圍住剛種下的花。'][i],hint:'在街上擺一次，或向魯班公購買'})),
+    catalogue.map((p,i)=>({key:'wood'+i,name:p[1],art:picture(furnishingArt(i)),line:!p[2]?'街坊委託　・　限定家具':'魯班公　・　'+p[2]+' 枚　・　'+p[3]+' 格',text:['把紙偶放上去歇歇腳。','把白花沿著木欄排開。','一人坐剛好，端菜請用餐桌。','輕碰葉尖，整株都會搖晃。','翻個面，接著下一段圍籬。','輕點燈籠就能點燈，再點一次熄燈。','放在美食街的水面，輕點花心就會亮。','在美食街碼頭放下紙鴨，點一下，牠會點頭。',...wares.map(w=>w[5]),...flooring.map(w=>w[5]),'文學館前的木板籬，一格一段，圍住剛種下的花。','把餐桌擺在美食街，料理就會送到最近的空桌。','緊靠餐桌左右擺放，留個位子等朋友。','兩個人並肩坐，剛好看紙船漂過。','石龜馱著一枚小小的朱印。','把公園的秋色種在門前。'][i],hint:!p[2]?(p[0]==='turtlePrint'?'找魯班公接九碑拓印':'找水果阿嬤接秋葉書信'):'在街上擺一次，或向魯班公購買'})),
     weaponIds.map((i,j)=>({key:'evo'+i,name:evolutions[j],art:icon(i),line:names[i]+'　＋　'+names[mate(i)],text:evoEffects[j],hint:'武器六級並持有配對信物，七分鐘後開供盒'})),
     stories.map(([name,id,hint,text],i)=>({key:'story'+i,name,art:image(id),line:'府城口傳　・　遊戲改編',text,hint})),
     errands.map(job=>({key:token(job),name:job.name,art:picture(job.art),line:districts[client(job).scene]+'　・　'+client(job).name,text:job.thanks,hint:job.goal}))
@@ -68,8 +70,8 @@ export function album(icon:(i:number,spirit?:boolean)=>string,seen:string[],jour
   const marked=(e:Item)=>seen.includes(e.key)
   const count=(i:number)=>all[i].filter(marked).length
   const choose=(i:number)=>{
-    const ready=i===8?errands.findIndex(j=>journal[j.who]==='ready'):-1
-    const taken=i===8?errands.findIndex(j=>journal[j.who]==='taken'):-1
+    const ready=i===8?errands.findIndex(j=>journal[jobKey(j)]==='ready'):-1
+    const taken=i===8?errands.findIndex(j=>journal[jobKey(j)]==='taken'):-1
     item=ready>=0?ready:taken>=0?taken:Math.max(0,all[i].findIndex(marked));chapter=i
   }
   const read=(index:number)=>{item=index}
@@ -82,7 +84,7 @@ export function album(icon:(i:number,spirit?:boolean)=>string,seen:string[],jour
       '<div class="front"><div class="bookTitle">府城夜巡<em>臺南</em></div><div class="printSky">'+imageMuseum()+'</div><div class="index">'+
         sections.slice(1).map((name,i)=>'<button data-cmd="leaf'+(i+1)+'">'+name+'<s></s><small>'+count(i+1)+' / '+all[i+1].length+'</small></button>').join('')+'</div></div>':
       '<div class="shelfTitle"><h3>'+sections[chapter]+'</h3><small>'+count(chapter)+' / '+list.length+'</small></div><div class="samples '+(list.length>9?'many':'')+'">'+
-      list.map((entry,i)=>'<button data-cmd="sample'+i+'" class="'+(marked(entry)?'inked':'unseen')+'" aria-pressed="'+(i===item)+'"><span class="samplePic">'+entry.art+'</span>'+entry.name+(chapter===8&&!marked(entry)&&journal[errands[i].who]?'<small class="jobState">'+(journal[errands[i].who]==='ready'?'可回報':'進行中')+'</small>':'')+'</button>').join('')+'</div>'
+      list.map((entry,i)=>'<button data-cmd="sample'+i+'" class="'+(marked(entry)?'inked':'unseen')+'" aria-pressed="'+(i===item)+'"><span class="samplePic">'+entry.art+'</span>'+entry.name+(chapter===8&&!marked(entry)&&journal[jobKey(errands[i])]?'<small class="jobState">'+(journal[jobKey(errands[i])]==='ready'?'可回報':'進行中')+'</small>':'')+'</button>').join('')+'</div>'
     const hint=chapter===8?directions(errands[item],journal):entry?.hint
     const right=chapter===0?records:
       '<div class="specimen" aria-live="polite"><div class="folioLine">第 '+two(chapter)+' 卷　／　'+two(item+1)+'</div>'+

@@ -20,7 +20,7 @@ export function nextStop(scene:District,state:WalkState,now=Date.now()):Stop{
   if(order){
     const dish=meals[order.dish]
     if(now<order.readyAt)return {title:'等上菜',hint:dish.name+'正在做。黃條跑完，料理就上桌。',action:'看出餐',x:diningSets[dish.station].shop}
-    return {title:'入座',hint:'點紙偶再點'+dish.name+'，也能拖到桌邊圓凳。',action:'找餐桌',x:diningSets[order.table].x,table:true}
+    return {title:'入座',hint:'點紙偶再點'+dish.name+'，有空位就坐，沒座位也能站著吃。',action:'找餐桌',x:order.tableX??kitchen,table:true}
   }
   return {title:state.treated?'找灶君':'灶君請客',hint:job||state.treated?'點灶君，選一道菜再按「點餐」。':'找灶君接「試味匙」委託，第一餐免費。',action:'找灶君',x:kitchen}
 }

@@ -69,6 +69,7 @@ export function sfx(e: SfxEvent): void {
       break;
     case 'coin': tone(1318, 0.07, 'square', 0.06); tone(1760, 0.12, 'square', 0.06, 0.06); break;
     case 'level': [0, 2, 3, 5, 7].forEach((n, i) => tone(SCALE[n], 0.28, 'triangle', 0.2, i * 0.07)); break;
+    case 'guard': tone(660, 0.13, 'sine', 0.17); tone(990, 0.16, 'sine', 0.13, 0.035); break;
     case 'hurt': tone(150, 0.16, 'square', 0.16, 0, 70); noise(0.08, 0.2, 900); break;
     case 'boom': noise(0.26, 0.34, 700); tone(90, 0.2, 'sine', 0.3, 0, 40); break;
     case 'chest': [2, 3, 5, 7, 8].forEach((n, i) => tone(SCALE[n], 0.34, 'triangle', 0.2, i * 0.09)); break;

@@ -30,7 +30,7 @@ main {position:absolute;inset:0 0 calc(var(--shelf) + env(safe-area-inset-bottom
 main.panning {cursor:grabbing}
 #backdrop {display:block;width:100%;height:100%}
 #street {position:absolute;left:0;transform-origin:0 0;pointer-events:none}
-#passage{position:absolute;top:0;width:310px;transform:translateX(-50%);pointer-events:none}
+#passage{position:absolute;top:0;width:108px;transform:translateX(-50%);pointer-events:none}
 #passage canvas{width:100%;height:100%;display:block}
 #quay,#shops,#scraps {position:absolute;width:100%;left:0}
 #scraps {top:29px}
@@ -158,7 +158,7 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
 #objects img{height:100%;display:block;pointer-events:none;filter:drop-shadow(1px 3px 1px #55332442)}
 /* Bleed the paper slightly across fractional grid edges without widening hit areas. */
 #objects .fence img{width:calc(100% + .6px);margin-left:-.3px}
-#objects .ground img{filter:none}
+#objects .ground img{width:100%;filter:none}
 #pieceActions{
   position:fixed;z-index:230;transform:translate(-50%,-100%);display:flex;gap:4px;
   left:clamp(51px,var(--piece-x),calc(100% - 51px));
@@ -323,7 +323,7 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
 @media(prefers-reduced-motion:reduce){
   #mapScroll,#mapToggle .mapCover,#mapToggle .mapFold,.live #pan,.live #mapToggle[aria-expanded=false]+#pan{transition:none!important}
 }
-[data-scene=market] #passage{width:92px;top:-60px;height:60px;clip-path:polygon(22% 0,78% 0,100% 100%,0 100%)}
+[data-scene=market] #passage{width:51.52px}
 
 .live header{color:#422d24;text-shadow:0 1px 4px #ffeedbad}
 
@@ -371,7 +371,8 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
 #placement[hidden]{display:none}
 #placement svg{
   position:absolute;inset:0;width:100%;height:100%;overflow:visible;
-  fill:none;stroke:white;stroke-width:1.35;stroke-linecap:round;stroke-dasharray:9 5 11 5;
+  fill:none;stroke:#fff4da;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:7 4 6 4;
+  filter:drop-shadow(0 1px .45px #714325aa);
 }
 @media(prefers-reduced-motion:no-preference){
   #placement svg{animation:cell-glow 1.65s ease-in-out infinite alternate}
@@ -479,23 +480,24 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
   clip-path:polygon(0 0,100% 0,100% 100%,50% 90%,0 100%)
 }
 #street [data-visit=yue-lao] span{background-color:#35475e}
+#street [data-visit=zaojun] span{right:auto;left:calc(50% + 48px)}
+#street [data-visit=luban] span{right:auto;left:calc(50% + 42px);background-color:#486255}
 #street [data-visit]:hover span{filter:brightness(1.14)}
 .live[data-tools=cast] #rack{width:auto}
 @media(max-width:520px){
   .live #rack button[data-doll]{min-width:47px}
 }
 
-/* Fixed dining seats share the street's world coordinates. */
-[data-scene=landmarks] #dining{display:none}
-#dining img{display:block;width:100%;pointer-events:none}
-#dining .seat,.supper{position:absolute;transform:translate(-50%,-100%)}
-.longSeat{width:181px;top:var(--bench-y)}
-#dining .seat img{height:43px}
-.supper{top:var(--table-y);width:155px}
-.stool{left:-36px;top:100%;width:40px}
-.stool+.stool{left:calc(100% + 36px)}
-#dining .supperDish{position:absolute;width:var(--dish-width);bottom:74%;left:calc((100% - var(--dish-width))/2);max-height:var(--dish-height);object-fit:contain;object-position:bottom}
-.supper output{position:absolute;bottom:150%;left:50%;transform:translateX(-50%);white-space:pre;text-align:center;
+/* Only the print flips and darkens. Food and labels keep their own colours. */
+.fixedTable{position:absolute;z-index:1;transform:translate(-50%,-100%);pointer-events:none}
+.fixedTable>img:first-child{display:block;width:100%}
+#objects :is(.seat,.diningTable)>img:first-child,.fixedTable>img:first-child{
+  filter:brightness(calc(1 - .41 * var(--nightfall,0))) saturate(calc(1 - .28 * var(--nightfall,0)))
+}
+#cast .supper .supperDish{position:absolute;filter:none;width:var(--dish-width);height:auto;bottom:74%;left:calc((100% - var(--dish-width))/2);max-height:var(--dish-height);object-fit:contain;object-position:bottom;pointer-events:none}
+.supper.reversed :is(.supperDish,.lunch){scale:-1 1}
+.supper.reversed output{transform:translateX(-50%) scaleX(-1)}
+.supper output{position:absolute;pointer-events:none;bottom:calc(100% + var(--dish-height) + 6px);left:50%;transform:translateX(-50%);white-space:pre;text-align:center;
   font:700 17px "Swei Sugar TC",serif;background:#ffefc9;color:#793b24;padding:6px 14px;border-radius:18px}
 .supper output:empty{display:none}
 .kitchen progress{position:absolute;bottom:105%;left:0;width:100%;height:6px;
@@ -517,7 +519,6 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
   width:auto;height:150%;top:-25%;aspect-ratio:1
 }
 .live .doll:is(:hover,.seated):not(.held) canvas.actor{transform:none}
-#street [data-visit=luban] span{background-color:#486255;right:1%}
 .live:is([data-tools=yard],[data-tools=cast]) #street [data-visit]:not([hidden]){display:block;pointer-events:none}
 .live:is([data-tools=yard],[data-tools=cast]) [data-visit] span{visibility:hidden}
 #street .fortuneCounter{width:200px;height:90px;position:absolute;top:-36px;pointer-events:none}
@@ -548,10 +549,11 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
   @keyframes salute{0%,100%{opacity:0;transform:translateY(7px)}13%,86%{opacity:1;transform:none}}
 }
 
-#moonSky,#morning{position:absolute;inset:0;pointer-events:none;width:100%;opacity:var(--nightfall,0)}
+#moonSky,#blueHour,#morning{position:absolute;inset:0;pointer-events:none;width:100%;opacity:var(--nightfall,0)}
 #morning{opacity:var(--daytime,0)}
+#blueHour{opacity:var(--blue-hour,0)}
 /* Only the furniture takes street ink. Meals keep their serving colours. */
-#street :is(#passage,.canopy,.shopPlant,.hedge,.fortuneCounter,#dining .seat img,#dining .supper > img:first-child){
+#street :is(#passage,.canopy,.shopPlant,.hedge,.fortuneCounter){
   filter:brightness(calc(1 - .41 * var(--nightfall,0))) saturate(calc(1 - .28 * var(--nightfall,0)))
 }
 #street .inkPlate{position:absolute;left:0;width:100%;pointer-events:none}
@@ -560,14 +562,15 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
 .live.darkSky header{color:#ffeccc;text-shadow:0 1px 4px #231f3b}
 .live header{transition:color .45s,text-shadow .45s}
 #wake{position:absolute;left:0;opacity:var(--nightfall);pointer-events:none}
-[data-scene=landmarks] #wake{display:none}
+#petals{position:absolute;left:0;pointer-events:none}
+[data-scene=landmarks] :is(#wake,#petals){display:none}
 @media(prefers-reduced-motion:no-preference){
   #wake{animation:ripple 3.6s ease-in-out infinite alternate}
   @keyframes ripple{from{filter:brightness(.82)}to{filter:brightness(1.2) drop-shadow(0 0 4px #ffbb58)}}
 }
 #street .exchange{pointer-events:none;animation:none;z-index:4}
-#street .lunch{position:absolute;bottom:72%;left:38%;width:24%;pointer-events:none}
-#street .lunch[hidden]{display:none}
+#objects .lunch{position:absolute;filter:none;height:auto;bottom:72%;left:38%;width:24%;pointer-events:none}
+#objects .lunch[hidden]{display:none}
 #street [data-motion=rest] .actor,#street [data-motion=eat] .actor{transform:scaleY(.88);transform-origin:50% 83.33%}
 #objects .float::after{
   content:'';position:absolute;left:5%;right:5%;height:2px;bottom:0;
@@ -598,4 +601,34 @@ footer p {grid-column:1;grid-row:1;font:500 15px system-ui,sans-serif;color:#765
 @media(prefers-reduced-motion:no-preference){
   #street .visitor:not([hidden],.quiet) span{animation:visitBob 4s ease-in-out infinite}
   @keyframes visitBob{50%{transform:translateY(-9px) rotate(-5deg)}}
+}
+
+/* Keep the category slips clear of the quay and the placement grid. */
+#trayTabs{display:none}
+.live[data-tools=yard] header h2{visibility:hidden}
+.live[data-tools=yard] #trayTabs{
+  position:fixed;top:calc(4vh + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  display:flex;justify-content:center;gap:clamp(2px,.55vw,8px);pointer-events:auto;
+  filter:drop-shadow(0 2px 1px #50281947)
+}
+#trayTabs button{
+  position:relative;width:clamp(40px,13vw,78px);height:44px;font-size:clamp(14px,3.8vw,17px);
+  color:#583323;font-weight:700;white-space:nowrap
+}
+#trayTabs button:before{
+  content:"";position:absolute;inset:3px 0;z-index:-1;clip-path:polygon(5% 3%,100% 0,94% 96%,0 100%);
+  background:var(--fiber,none) 0 0/115px,linear-gradient(125deg,#fff3d9,#f4d49f)
+}
+#trayTabs button[aria-pressed=true]{color:#fff8e4;transform:translateY(-3px)}
+#trayTabs button[aria-pressed=true]:before{background:var(--fiber,none) 0 0/115px,#a43e25}
+#trayTabs button:hover:before{filter:brightness(1.07)}
+#trayTabs button[hidden],#pieces button[hidden],#objects #previewPiece[hidden]{display:none}
+#pieces{justify-content:safe center}
+#pieces [data-count]::after{padding:0 2px;border-radius:9px}
+#objects #previewPiece{z-index:-1;filter:none}
+#objects #previewPiece.invalid{filter:sepia(.85) saturate(3) hue-rotate(-42deg)}
+.live[data-tools=yard] #objects.floorEditing button:not(.ground){opacity:.32;pointer-events:none}
+@media(max-width:970px),(max-height:530px){
+  .live[data-tools=yard] header{visibility:hidden}
+  .live[data-tools=yard] #trayTabs{top:calc(8px + env(safe-area-inset-top))}
 }

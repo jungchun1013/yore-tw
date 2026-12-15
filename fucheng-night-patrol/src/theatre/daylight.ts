@@ -30,6 +30,9 @@ function paint(){
   root.classList.toggle('darkSky',dark>.5)
   root.style.setProperty('--nightfall',dark.toFixed(3))
   root.style.setProperty('--daytime',day.toFixed(3))
+  // Bring out the cool sky as the first windows light, before full night.
+  const blue=smooth((dark-.06)/.42)*smooth((1-dark)/.32)
+  root.style.setProperty('--blue-hour',blue.toFixed(3))
   lamps.forEach((lamp,i)=>lamp.style.opacity=String(smooth((dark-.10-i*.065)*4)))
 }
 export function clock(app:HTMLElement){

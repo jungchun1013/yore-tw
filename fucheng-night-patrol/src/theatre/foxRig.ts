@@ -1,6 +1,6 @@
 // Artboard coordinates are the approved print's pixels. Each paper piece owns
 // its complete contour, underlying stock and pivot, including the hidden root.
-import {impact,wince,heldDish,serve,painPieces,casting,gamePrintHeight} from './dollMotion'
+import {wince,heldDish,serve,painPieces,casting,gamePrintHeight} from './dollMotion'
 import type {Pose} from './puppet'
 type C=CanvasRenderingContext2D
 type Layer={name:string,label:string,c:C,x:number,y:number,left:number,top:number,head:boolean,depth:number}
@@ -190,9 +190,8 @@ let cached:Layer[]|undefined
 export function foxDoll(c:C,im:HTMLImageElement,skin:HTMLImageElement,tail:HTMLImageElement,x:number,y:number,h:number,t:number,p:Pose,sitting=false,only='',yawDegrees=5){
   const layers=cached??=foxLayers(im,skin,tail)
   const a=p.action,u=Math.max(0,Math.min(1,p.phase)),pulse=Math.sin(Math.PI*u)
-  const hurt=impact(p),pain=wince(p)
-  if(pain)t=0
-  const step=pain?0:Math.sin(2*Math.PI*(p.stride??(a==='walk'?p.phase:0)))
+  const pain=wince(p)
+  const step=Math.sin(2*Math.PI*(p.stride??(a==='walk'?p.phase:0)))
   const breath=Math.sin(t*2.65),wave=a==='greet'?pulse:0
   const jump=a==='jump'||a==='level'?Math.max(0,1-((u-.51)/.4)**2):0
   const lift=a==='lift'?1:0
@@ -202,25 +201,25 @@ export function foxDoll(c:C,im:HTMLImageElement,skin:HTMLImageElement,tail:HTMLI
   const yaw=-Math.sin(yawDegrees*Math.PI/180)
   const gaze=98*yaw
   const dish=heldDish(p,'fox',H,499+yaw*headDepth.mouth,716)
-  const tilt=.019*Math.sin(t*2)+.032*step+.073*wave+.022*bite-.05*hurt+.068*release
+  const tilt=.019*Math.sin(t*2)+.032*step+.073*wave+.022*bite+.068*release
   // Let the free tips follow the head with a small lag. All three roots stay pinned.
   const follow=.022*step+.017*(trail-gather)-.24*tilt
   const bangSwing=.041*Math.sin(2.65*t-1.12)+follow
   const shut=p.eyes==='closed'||((!p.eyes||p.eyes==='auto')&&((t%4.2>4.05&&!focus)||jump>.45||bite>.3))
-  const lean=.013*Math.sin(t*1.83)+.029*step+.063*hurt+.062*gather-.129*release+.042*lift*Math.sin(t*6)
+  const lean=.013*Math.sin(t*1.83)+.029*step+.062*gather-.129*release+.042*lift*Math.sin(t*6)
   const hop=jump*(a==='level'?165:212)+lift*(67+9*breath)+Math.abs(step)*24
   const pivot=(px:number,py:number,angle:number,dx=0,dy=0)=>{
     c.translate(px+dx,py+dy);c.rotate(angle);c.translate(-px,-py)
   }
   c.save()
   c.translate(x,y);c.scale((p.look===1?-1:1)*h/H,h/H)
-  c.translate(-525+(only?0:45*hurt),-1359-(only?0:hop+73*hurt))
+  c.translate(-525,-1359-(only?0:hop))
   // Keep the extended skirt above the knees. Redraw the hands in front.
   const seated=sitting&&!only
-  const rise=-breath*11+hurt*18+bite*10+(sitting?16:0)+29*gather
+  const rise=-breath*11+bite*10+(sitting?16:0)+29*gather
   const angles=arms.map(arm=>{
     const {side}=arm
-    if(seated){
+    if(seated||dish){
       if(!dish)return reach(arm,493+side*49,1112)
       // Express the stationary bowl edge in the breathing torso's frame.
       const dx=dish.center+side*(dish.w/2-36)-492,dy=dish.grip-1218-rise
@@ -228,9 +227,9 @@ export function foxDoll(c:C,im:HTMLImageElement,skin:HTMLImageElement,tail:HTMLI
     }
     const salute=side===-1?wave:0
     return {
-      shoulder:salute*1.09+step*.084-side*(breath*.022+.29*jump+.14*lift-.12*hurt)
+      shoulder:salute*1.09+step*.084-side*(breath*.022+.29*jump+.14*lift)
         +(side<0?.98*release-.36*gather:.26*release-.23*gather),
-      elbow:salute*(.54+.26*Math.sin(6*Math.PI*u))+step*.052-side*(.09*jump-.13*hurt)
+      elbow:salute*(.54+.26*Math.sin(6*Math.PI*u))+step*.052-side*.09*jump
         +(side<0?.28*release-.95*gather:.84*release+.23*gather)
     }
   })
@@ -240,7 +239,7 @@ export function foxDoll(c:C,im:HTMLImageElement,skin:HTMLImageElement,tail:HTMLI
     if(forearm)pivot(ex,ey,angles[i].elbow)
   }
   function torso(){pivot(492,1218,lean,-29*release,rise)}
-  const order=seated?layers.filter(l=>!l.name.startsWith('hand')):layers
+  const order=seated||dish?layers.filter(l=>!l.name.startsWith('hand')):layers
   for(const {name,c:part,left,top,x:px,y:py,head,depth} of order){
     const openMouth=bite>.24||a==='talk'&&Math.sin(t*11)>.15||jump>.32
     const hide=name.startsWith('altPain')?!pain:pain&&/^(mouth|alt|white|iris|pupil|lash|lid|closed)/.test(name)?true:
@@ -269,11 +268,11 @@ export function foxDoll(c:C,im:HTMLImageElement,skin:HTMLImageElement,tail:HTMLI
         }
         if(/^(ear|innerEar)/.test(name)){
           const flick=Math.pow(Math.max(0,Math.cos(3.45*t+side*.65)),14)
-          pivot(px,py,side*(.088*flick+.038*step+.048*wave+.09*hurt+.03*breath))
+          pivot(px,py,side*(.088*flick+.038*step+.048*wave+.03*breath))
         }
         if(/^(tassel|bead|cord)/.test(name))pivot(805,474,.083*Math.sin(3.8*t)-tilt-.16*step-.15*jump-.21*trail)
         if(/^pupil/.test(name))c.translate(gaze+3*Math.sin(t*1.6)+step*2,0)
-        if(/^brow/.test(name))pivot(px,py,-side*(hurt*.2+.32*focus),-side*6*focus,-5*wave+9*hurt-3*jump+19*focus)
+        if(/^brow/.test(name))pivot(px,py,-side*(pain?.2:.32*focus),-side*6*focus,-5*wave+(pain?9:0)-3*jump+19*focus)
         if(/^fringe/.test(name))pivot(px,py,.028*Math.sin(2.65*t-.78+side*.32)+.72*follow)
         if(/^ribbon/.test(name))pivot(px,py,.037*step+side*.042*jump)
         if(name==='bang')pivot(px,py,bangSwing)
@@ -289,7 +288,7 @@ export function foxDoll(c:C,im:HTMLImageElement,skin:HTMLImageElement,tail:HTMLI
     c.restore()
   }
   if(dish)serve(c,dish,p.look===1)
-  if(seated){
+  if(seated||dish){
     for(const hand of layers.filter(l=>l.name.startsWith('hand'))){
       c.save()
       torso()

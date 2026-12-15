@@ -1,3 +1,4 @@
+import {nearTable} from './dining'
 import {ids,type Positions,type Doll,type District} from './maps'
 import {shortMotion,type Action} from './puppet'
 import {art} from './scenery'
@@ -10,6 +11,7 @@ type View={scene:District,positions:Positions,selected:Doll|null,left:number,sca
 type Control={
   app:HTMLElement,nodes:Map<Doll,HTMLButtonElement>,seats:Map<Doll,Seat>,view:()=>View,
   walk:(id:Doll,x:number,y:number,done:()=>void)=>void,
+  taken:(id:Doll,el:HTMLElement,part:number)=>boolean,
   moving:(id:Doll)=>boolean,stop:(id:Doll)=>void,place:(id:Doll)=>void,
   act:(id:Doll,a:Action,time:number,look?:number,dish?:HTMLImageElement)=>void,
   encounter:()=>string[]
@@ -166,7 +168,7 @@ export function companions(api:Control){
   }
   function furniture(id:Doll){
     const v=view(),p=v.positions[id]!
-    const choices=Array.from(app.querySelectorAll<HTMLElement>('#objects button:not(.float,.ground),#dining .longSeat'))
+    const choices=Array.from(app.querySelectorAll<HTMLElement>('#objects button:not(.float,.ground)'))
       .map(el=>{
         const b=el.getBoundingClientRect()
         const rightTaken=[...seats.values()].some(s=>s.el===el&&s.part===.76)
@@ -174,15 +176,15 @@ export function companions(api:Control){
         const x=v.left+(b.left+b.width*part)/v.scale
         const depth=Math.min(1,Math.max(0,((b.bottom-v.curb)/v.road-.2)/.72))
         return {el,x,part,depth,dist:Math.abs(x-p[0]),visible:b.width&&b.left>5&&b.right<innerWidth-5}
-      }).filter(o=>o.visible&&o.dist<520&&![...seats.values()].some(s=>s.el===o.el&&s.part===o.part))
+      }).filter(o=>o.visible&&o.dist<520&&!api.taken(id,o.el,o.part))
       .sort((a,b)=>a.dist-b.dist)
     if(!choices.length)return false
     const {el,x,depth,part}=choices[Math.floor(cycle/2)%choices.length]
-    const sit=el.classList.contains('longSeat')||['0','2','8'].includes(el.dataset.kind!)
+    const sit=el.classList.contains('seat')||['0','2','8'].includes(el.dataset.kind!)
     const side=p[0]<x?1:-1
     reserve(id)
     walk(id,sit?x:x-80*side,depth,()=>{
-      if(sit&&el.isConnected){
+      if(sit&&el.isConnected&&!api.taken(id,el,part)){
         seats.set(id,{el,part});api.place(id)
         act(id,id==='huye'?'nap':'rest',4600,side)
       }else{
@@ -195,20 +197,22 @@ export function companions(api:Control){
     return true
   }
   // Only the diner explicitly seated by the player consumes an order.
-  function share(diner:Doll,table:Element){
+  function share(diner:Doll,table:HTMLElement){
     if(shortMotion.matches||homes.size)return
     const v=view(),p=v.positions[diner]!
     const friend=ids.filter(free).find(id=>id!==diner&&id!=='huye'&&Math.abs(v.positions[id]![0]-p[0])<540)
-    const chair=Array.from(table.querySelectorAll<HTMLElement>('.stool')).find(el=>![...seats.values()].some(s=>s.el===el))
-    if(!friend||!chair)return
+    if(!friend)return
+    const chair=Array.from(app.querySelectorAll<HTMLElement>('.stool')).find(el=>nearTable(el,table)&&!api.taken(friend,el,.5))
+    if(!chair)return
     const b=chair.getBoundingClientRect(),x=v.left+(b.left+b.width/2)/v.scale
     if(b.left<0||b.right>innerWidth)return
     reserve(friend)
     walk(friend,x,p[1],()=>{
-      if(!seats.has(diner)||[...seats.values()].some(s=>s.el===chair)){back(friend);return}
+      if(!seats.has(diner)||api.taken(friend,chair,.5)){back(friend);return}
       seats.set(friend,{el:chair,part:.5});api.place(friend)
       act(friend,'eat',2700,Math.sign(p[0]-x),snack)
-      say(nodes.get(friend)!,'我帶了椪餅。')
+      // Let the meal bonus clear before the companion speaks.
+      later(2100,()=>say(nodes.get(friend)!,'我帶了椪餅。'))
       later(3500,()=>back(friend))
     })
   }

@@ -14,9 +14,22 @@ export const catalogue=[
   ...wares,
   ...flooring,
   // Append to preserve existing placement, stock and album indices.
-  ['pickets','木板籬',16,1,fenceHeight]
+  ['pickets','木板籬',16,1,fenceHeight],
+  ['dining-table','餐桌',28,5,68],
+  ['round-stool','圓凳',10,1,43],
+  ['low-bench','長凳',20,5,43],
+  ['turtlePrint','贔屭小碑',0,2,72],
+  ['parkPrint','落羽松盆景',0,2,77]
 ] as const
 const paperPieces:Record<string,string>={
+  turtlePrint:paper(`<path fill="#796850" d="M29 52V15Q48 -10 67 15V52Z"/><path fill="#dbc7a1" d="M34 50V15Q48 0 62 15V50Z"/>
+    <path fill="#a5402d" d="M42 15H55V34H42Z"/><path stroke="#fceabd" stroke-width="2" d="M45 18H52V24H45V30H52"/>
+    <path fill="#406355" d="M10 69Q8 33 48 35Q88 34 86 69Z"/><path fill="#97a377" d="M12 56L22 44L34 56L28 65H15ZM84 56L74 44L62 56L68 65H81ZM27 42L48 37L69 42L57 54H39Z"/>
+    <path fill="#80654a" d="M3 66H93V81H3Z"/><path fill="#d9b881" d="M1 65H95V72H1Z"/>
+    <ellipse fill="#dfcda6" cx="48" cy="59" rx="18" ry="13"/><path stroke="#403c39" stroke-width="4" d="M39 57h4M53 57h4"/><path fill="#9c603b" d="M43 62H53L48 66Z"/>`),
+  parkPrint:paper(`<path fill="#754737" d="M44 68L48 12L52 68Z"/><path fill="#ae4e30" d="M15 56L48 17L81 56Z"/>
+    <path fill="#d96e33" d="M21 41L48 9L75 41Z"/><path fill="#ecad4d" d="M29 27L48 1L67 27Z"/>
+    <path fill="#3b635a" d="M15 63H81L74 81H22Z"/><path fill="#80a484" d="M12 61H84V68H12Z"/><path fill="#ffdf9c" d="M42 72L48 67L54 72L48 78Z"/>`),
   // Thin dyed paper over three bamboo ribs. The loop stays open on both backgrounds.
   lantern:paper(`
     <path fill="none" stroke="#965337" stroke-width="2.7" d="M13.5 15V6.5C13.5 .5 22.5 .5 22.5 6.5V15"/>
@@ -49,9 +62,13 @@ const paperPieces:Record<string,string>={
 }
 export const groundCover=(i:number)=>floorArt.has(catalogue[i]?.[0])
 export const aquatic=(i:number)=>['moonboat','skiff','raft','lotus','duck'].includes(catalogue[i]?.[0])
+export const tableKind=catalogue.findIndex(item=>item[0]==='dining-table')
+export const stoolKind=catalogue.findIndex(item=>item[0]==='round-stool')
+export const benchKind=catalogue.findIndex(item=>item[0]==='low-bench')
+for(const i of [tableKind,stoolKind,benchKind])paperPieces[catalogue[i][0]]='./art/tainan/edition-10/'+catalogue[i][0]+'.webp'
 const pickets=catalogue.findIndex(item=>item[0]==='pickets')
 export const lines=[
-  {name:'街坊',items:[0,1,2,3,4,pickets,5]},
+  {name:'街坊',items:[0,1,2,3,4,pickets,5,tableKind,stoolKind,benchKind]},
   {name:'巷口',items:[8,9,10,11]},
   {name:'百貨',items:[12,13,14,15]},
   {name:'水上',items:[6,7,19,20,21]},
@@ -60,17 +77,17 @@ export const lines=[
   {name:'鋪地',items:flooring.map(([key])=>catalogue.findIndex(item=>item[0]===key))}
 ]
 export const furnishingArt=(index:number,step=0)=>fenceArt(catalogue[index][0])??floorArt.get(catalogue[index][0])??waresArt[index-8]?.[step]??paperPieces[catalogue[index][0]]??'./art/patrol/street/'+catalogue[index][0]+'.png'
-export const trialStock=4
+export const trialStock=99
 export type Wallet={coins:number,stock:number[]}
 export function readStock(w:Wallet,inUse:number[]){
   // Import both districts before enabling sales, including copies placed
   // in saves made while the furniture tray was unlimited.
   const prev=w.stock
-  w.stock=catalogue.map((_,i)=>Math.max(trialStock,inUse[i]||0,Number.isSafeInteger(prev?.[i])?prev[i]:0))
+  w.stock=catalogue.map((_,i)=>Math.max(catalogue[i][2]?trialStock:0,inUse[i]||0,Number.isSafeInteger(prev?.[i])?prev[i]:0))
 }
 export function buy(w:Wallet,i:number){
   const item=catalogue[i]
-  if(!item||w.coins<item[2]||!Number.isSafeInteger(w.stock[i]))return false
+  if(!item||!item[2]||w.coins<item[2]||!Number.isSafeInteger(w.stock[i]))return false
   w.coins-=item[2]
   w.stock[i]++
   return true
