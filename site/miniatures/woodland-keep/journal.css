@@ -1,0 +1,82 @@
+main.wrap{max-width:1190px}
+.opening,.chapter,.source,.spread .text{display:grid;grid-template-columns:41% 52%;align-items:center;justify-content:space-between}
+.opening{padding:4vh 0 60px}
+.opening figure{max-width:min(62vh,570px);justify-self:center}
+.opening .text h1{font-size:clamp(44px,5.3vw,80px);letter-spacing:.015em;margin:24px 0 34px;line-height:1.22}
+html:lang(en) .opening h1{line-height:1.02;letter-spacing:-.04em;font-size:clamp(54px,6.35vw,94px)}
+article p,dl{font-size:clamp(16px,1.2vw,18px);line-height:1.96;color:var(--body);text-wrap:pretty}
+html:lang(en) article p,html:lang(en) dl{line-height:1.72}
+article p+p{margin-top:1.1em}
+article .action{margin-top:28px;gap:14px}
+.source{padding:26px 0;align-items:baseline;border-block:1px solid var(--line);margin-bottom:24px}
+.source p,.source strong,dl{font-size:14px;line-height:1.8}
+.source strong,dt{color:var(--rust);font-weight:500}
+.chapter{padding:clamp(60px,7vw,112px) 0}
+.chapter+.chapter{border-top:1px solid var(--line)}
+.chapter h2{font-size:clamp(32px,3.3vw,54px);line-height:1.32;margin:16px 0 28px;letter-spacing:.02em}
+html:lang(en) .chapter h2{line-height:1.12;letter-spacing:-.02em}
+.spread{display:block}
+.spread .text{align-items:start;margin-bottom:42px}
+.spread .text .eyebrow{grid-column:1/-1}
+.spread .text p{grid-column:2}
+.spread .text p:first-of-type{margin-top:16px}
+.spread .text h2{grid-row:2/5}
+.spread dl{display:grid;grid-template-columns:auto 1fr;gap:14px 32px;margin:34px 0 0 auto;max-width:800px}
+dd{margin:0}
+.triptych{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.reverse{grid-template-columns:52% 41%}
+.reverse .text{grid-area:1/2}
+.reverse .compare,.reverse figure{grid-column:1}
+.wide{grid-template-columns:32% 61%}
+#terrain{grid-template-columns:43% 50%}
+#terrain .photo{height:clamp(360px,45vw,625px)}
+#terrain img{height:100%;object-fit:contain}
+#light .compare{max-width:710px}
+.compare{min-width:0}
+.switch{display:flex;gap:clamp(12px,2vw,30px);margin-bottom:14px;flex-wrap:wrap;font-size:14px}
+.switch button{padding:7px 0;border-bottom:2px solid transparent}
+.switch button:hover,.switch button[aria-pressed=true]{color:var(--rust);border-color:currentColor}
+.photo{display:block;cursor:zoom-in;width:100%;position:relative}
+.photo img{width:100%;height:auto}
+.photo svg,.zoomed svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round}
+article circle,dialog circle{fill:#893310;stroke:#fff8e6;stroke-width:4}
+article text,dialog text{font:600 26px var(--sans);fill:#fff8e6;text-anchor:middle}
+article figcaption{display:block;color:var(--muted);margin-top:13px;font-size:14px;line-height:1.65;text-wrap:pretty}
+.compare figcaption{min-height:3.3em}
+.closing{border-top:1px solid var(--line);padding:70px 0 100px}
+.closing p{font:clamp(23px,2vw,32px)/1.72 var(--serif);max-width:700px;color:var(--ink)}
+dialog{width:fit-content;max-width:96vw;max-height:96dvh;background:var(--paper);overflow:auto}
+.dismiss{position:sticky;top:0;left:0;z-index:1;background:var(--paper);padding:8px 15px;display:block;margin-left:auto}
+.zoomed{position:relative;width:fit-content;cursor:zoom-out}
+.zoomed img{max-width:none;width:min(1280px,max(720px,92vw));height:auto}
+@media(max-width:850px){
+  .opening,.chapter,.source,.spread .text{display:block}
+  .opening figure,.chapter>figure,.compare{margin:32px auto 0}
+  .opening .text,.chapter .text{max-width:620px}
+  .source strong{display:block;margin-bottom:8px}
+  #terrain .photo{height:min(94vw,525px)}
+  article.wrap{width:90%}
+  .opening .text h1,html:lang(en) .opening h1{font-size:clamp(40px,8.7vw,62px);margin:18px 0 24px}
+  .opening .action{display:none}
+  .triptych{gap:10px}
+  .triptych figcaption{font-size:12px}
+  .spread dl{gap:14px 18px}
+  .opening figure{max-width:min(100%,480px)}
+}
+@media(max-width:600px){
+  .triptych{display:block}
+  .triptych figure+figure{margin-top:22px}
+  .chapter{padding:48px 0}
+  .spread .text{margin-bottom:24px}
+  .opening{padding:24px 0 36px}
+  .chapter h2{font-size:30px}
+  .opening .text h1{font-size:clamp(30px,8.85vw,46px)}
+  .switch{gap:16px}
+  .switch button{font-size:13px}
+  .spread dl{display:block}
+  .spread dt{margin:1em 0 4px}
+  .closing{padding:45px 0 72px}
+}
+@media print{.compare figure[hidden]{display:block!important}.switch,header,footer,.action{display:none}figure{break-inside:avoid}}
+.closing .action{display:flex}
+.spread p.inventory{max-width:800px;margin:36px 0 0 auto}

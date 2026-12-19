@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title lang="zh">第六隻羊怎麼回家？ · 林間城堡製作筆記 — yore art studio</title>
+  <title lang="en">How does the sixth sheep get home? · Woodland Keep — yore art studio</title>
+  <meta name="description" lang="zh" content="一條沒對準柵門的小路，讓我重看了整座微縮城堡。從草模、零件、三視圖到黃昏點燈，逐張拆開 Blender 場景。">
+  <meta name="description" lang="en" content="Five sheep in the pen. One on the hill. Follow the path between them through the sketches, parts, planting and evening light of a miniature castle in Blender.">
+  <script>
+    try {
+      if(localStorage.getItem('miniatures-theme')==='dark') document.documentElement.dataset.theme='dark'
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="../study.css?v=4">
+  <link rel="icon" href="../../favicon.svg">
+  <link rel="stylesheet" href="./journal.css">
+  <script defer src="./journal.js"></script>
+</head>
+<body id="top">
+<header class="wrap">
+  <a href="../index.html" class="mark" aria-label="yore art studio">
+    <svg width="39" height="40" viewBox="0 0 40 40" aria-hidden="true" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round">
+      <path d="M2 23 20 33 38 23V28L20 38 2 28ZM2 23 20 13 38 23M20 33V38"/>
+      <path fill="var(--paper)" d="M10 23V12L15 4 25 9 30 17V23L20 28Z"/><path d="M10 12 20 17 30 12M20 17V28M20 17 25 9M14 25V18L17 19.5V26.5"/>
+      <path stroke="none" fill="var(--rust)" d="M9 12 15 3 26 8 20 17.5Z"/>
+    </svg>
+    <b>yore</b><small>art studio</small>
+  </a>
+  <nav><a href="../index.html#works">← <span lang="zh">作品圖錄</span><span lang="en">All works</span></a></nav>
+  <button id="theme" aria-pressed="false">
+    <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none" aria-hidden="true">
+      <path class="moon" d="M20.8 14.1a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/>
+      <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5L20 20M4 20l1.5-1.5M18.5 5.5 20 4"/></g>
+    </svg>
+  </button>
+  <a class="language" href="?lang=en">EN</a>
+</header>
+
+<main class="wrap"><article>
+<div class="opening"><div class="text"><div class="eyebrow"><span lang="zh">林間城堡　／　製作筆記</span><span lang="en">WOODLAND KEEP　／　FIELD NOTES</span></div>
+<h1 lang="zh">第六隻羊怎麼回家？</h1><h1 lang="en">How does the sixth sheep get home?</h1>
+<p lang="zh">先別看塔。右下角的羊圈裡有五隻羊。沿著碎石路往山上找。兩段石階之間，還有一隻。</p><p lang="en">Start at the bottom right. There are five sheep in the pen. Follow the pale stones uphill, climb the first flight of steps and look between the two flights. There’s a sixth.</p>
+<p lang="zh">試著在腦子裡把牠趕回家。照著早先鋪好的路走，牠會一頭撞上圍欄。</p><p lang="en">I tried walking her home in the first version of this model. The path led straight into a fence.</p>
+<a class="action" href="#terrain"><span lang="zh">回到第一張草圖</span><span lang="en">Back to the first sketch</span> ↓</a></div>
+<figure data-id="glade"><button class="photo" aria-haspopup="dialog"><img fetchpriority="high" width="1200" height="1500" src="../images/glade.webp" alt=""></button><figcaption><span lang="zh">林間城堡，黃昏。這張是改過小路的定稿。</span><span lang="en">Woodland Keep at dusk, after I moved the path.</span></figcaption></figure>
+</div><aside class="source"><strong lang="zh">關於這組圖</strong><strong lang="en">A note on the pictures</strong>
+<p lang="zh">我把當時的草圖、三張試稿和修改紀錄翻出來，又用 Blender 把定稿一層層拆開。零件表、路線、三視圖和分層打光都是這次補做的。點圖可以放大。</p><p lang="en">I kept the sketches, three trial renders and my revision notes. For this piece I reopened the finished scene in Blender to make the parts sheet, trace the walk, render three measured views and separate the lights. Select any picture to enlarge it.</p>
+</aside>
+<section class="chapter wide" id="terrain"><div class="text">
+<div class="eyebrow">01　／　<span lang="zh">空間規劃</span><span lang="en">Ground plan</span></div>
+<h2 lang="zh">把山切開，路有多長？</h2><h2 lang="en">How much hill fits in a square?</h2>
+<p lang="zh">一開始我只知道城堡在山頂，羊在山腳。把兩者拉開，山看來就高了。可是一搭樓梯，山腳下那塊地很快就用完了。每多一級，樓梯就往羊圈伸一點。</p><p lang="en">I wanted a castle high above a pasture. Raising the castle was easy. Getting back down cost me a little more pasture with every step.</p>
+<p lang="zh">底座一邊長 10 個模型單位。我把山分成三層，草地算 0，半山腰是 0.92，城門是 2.08。從城門下來，先走十階，沿平台拐個彎，再走八階。這一拐，下面才留得住整座羊圈。</p><p lang="en">The base is ten model units across. I set the meadow at zero, a shelf at 0.92 and the gate at 2.08. Ten steps bring you down to the shelf. You can turn there and take another eight on the diagonal. That turn buys enough land for the whole pen.</p>
+</div>
+<div class="compare">
+<div class="switch"><button><span lang="zh">草模</span><span lang="en">First sketch</span></button><button><span lang="zh">俯視草圖</span><span lang="en">Early plan</span></button><button><span lang="zh">拆看地形</span><span lang="en">Bare terrain</span></button></div>
+<figure data-id="sketch-camera"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/sketch-camera.webp" alt=""></button><figcaption><span lang="zh">早期草模。樹冠還是圓球，左邊兩塊花田已經分了層。</span><span lang="en">Original blockout. The trees are still balls, but the two lavender beds already have separate terraces.</span></figcaption></figure>
+<figure data-id="sketch-plan"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/sketch-plan.webp" alt=""></button><figcaption><span lang="zh">早期俯視圖。留意羊圈前面那條寬寬的淺色帶。</span><span lang="en">Original plan. Look at the broad pale strip in front of the pen.</span></figcaption></figure>
+<figure data-id="strata"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/strata.webp" alt=""></button><figcaption><span lang="zh">從定稿移開建築和植栽。兩段石階之間，剛好有一小段平路。</span><span lang="en">The final terrain stripped back. A short, level walk separates the two flights.</span></figcaption></figure>
+</div>
+</section>
+<section class="chapter spread" id="parts"><div class="text">
+<div class="eyebrow">02　／　<span lang="zh">資產規劃</span><span lang="en">Parts list</span></div>
+<h2 lang="zh">塔頂跟草堆，哪裡像？</h2><h2 lang="en">What does a roof have in common with a haystack?</h2>
+<p lang="zh">當時少做了一張零件表。我照定稿補了一張，把山上、山下的東西按原來的比例排在一起。你看，乾草堆要是鋪上瓦，像不像旁邊那座塔尖？</p><p lang="en">I never made a full parts list. When I finally laid a selection out on a flat floor, at their original scale, the piece that belonged beside the turret roof turned out to be a haystack.</p>
+<p lang="zh">兩個都從底下一圈往上疊，每一圈都收小一點。屋瓦寬約 0.17 個單位，往上收得快，塔頂就尖。換成寬 0.055 的草束，讓上半部多撐幾圈，就有了圓肩。</p><p lang="en">Both start with a ring. Each ring above it gets a little smaller. The tiles are about 0.17 units wide and the roof tapers quickly. Narrow the pieces to 0.055 and keep the upper rings broad a little longer. You get the round shoulders of a stack of straw.</p>
+</div>
+<figure data-id="parts"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/parts.webp" alt=""></button><figcaption><span lang="zh">零件試排。細塔屋頂、兩堆乾草、草棚和水槽。前排有三隻羊、木桶和薰衣草。</span><span lang="en">A selection rebuilt for this sheet. The turret cap, two stacks, shelter and trough sit behind sheep, barrels and lavender.</span></figcaption></figure>
+<p lang="zh" class="inventory">要是重做一次，我會先在紙上列三欄。哪些東西一移動，整座山就得跟著改？哪些做好一個就能變出一群？哪些等到最後，才知道還有沒有空位放？</p><p lang="en" class="inventory">If I built it again, I’d sort the parts by the cost of changing my mind. Which pieces would make me reshape the hill? Which could I build once and vary? Which could wait until I knew how much space was left?</p>
+<dl>
+<dt><span lang="zh">先定位置</span><span lang="en">Place first</span></dt><dd><span lang="zh">主塔、細塔、門樓、廳舍和一座露天圓塔。城牆最後接，長短隨塔的位置調。</span><span lang="en">A keep, a turret, a gatehouse, a hall and an open round tower. Fit the walls to the gaps between them.</span></dd>
+<dt><span lang="zh">做一個再變化</span><span lang="en">Make once</span></dt><dd><span lang="zh">六隻羊共用抬頭和低頭兩種姿勢。最小的一隻縮到 72%。三堆乾草，大小各異。</span><span lang="en">Six sheep share two poses, heads up or grazing. The lamb is 72% of full size. Three stacks of straw, each a different size.</span></dd>
+<dt><span lang="zh">最後試放</span><span lang="en">Fit last</span></dt><dd><span lang="zh">全景共五個木桶。一個橫放，兩個拿來種花。草棚前緣抬高，從外頭才看得到裡面堆的草。</span><span lang="en">Five barrels across the scene. One lies on its side, two hold flowers. A raised eave lets you see the bales in the shed.</span></dd>
+</dl>
+</section>
+<section class="chapter " id="walk"><div class="text">
+<div class="eyebrow">03　／　<span lang="zh">動線</span><span lang="en">The walk</span></div>
+<h2 lang="zh">「路還是沒有指向柵欄門啊」</h2><h2 lang="en">“The path still misses the gate.”</h2>
+<p lang="zh">這是我在修改紀錄裡留下的一句話。先前我把門移到了羊圈左前方。從上面看，路已經到了羊圈。把手指順著路往前推一點，才發現它擦過了門口。</p><p lang="en">That line is straight out of my notes. I’d already moved the gate to the front left of the pen. From above, the path reached the pen. Run a fingertip a little farther along it and you’d sail right past the opening.</p>
+<p lang="zh">麻煩在路的兩頭。剛走下樓梯，腳步還是順著石階的方向。要跨進柵門，又得正對門口。我把門沿著圍欄挪了一格，從路的兩頭各畫一小段直線，把彎留在中間。</p><p lang="en">Each end of the path has a direction. At the foot of the stairs you’re still walking straight ahead. At the gate you want to face the opening squarely. I shifted the gate by one fence panel and drew a short line out from each end. The curve belongs somewhere in between.</p>
+<p lang="zh">第六隻羊在②的上方。牠只要走後半段。試著關掉路線，看你會在哪裡轉彎。</p><p lang="en">The stray is just above ②. She only needs the second half of the walk. Hide the line and see where you’d turn.</p>
+</div>
+<div class="compare">
+<div class="switch"><button><span lang="zh">標出路線</span><span lang="en">Trace the walk</span></button><button><span lang="zh">只看鋪面</span><span lang="en">Just the stones</span></button><button><span lang="zh">走到門口</span><span lang="en">At the gate</span></button></div>
+<figure data-id="route"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/plan.webp" alt=""><svg viewBox="0 0 1000 1000" aria-hidden="true"><path d="M248 552 L277 663 Q293 700 325 687 Q389 636 422 665 L496 739 Q558 784 605 847 Q655 910 694 839 L714 801" stroke="#fffaec" stroke-width="10"/><path d="M248 552 L277 663 Q293 700 325 687 Q389 636 422 665 L496 739 Q558 784 605 847 Q655 910 694 839 L714 801" stroke="#933412" stroke-width="5" stroke-dasharray="12 9"/><g transform="translate(248,552)"><circle r="22"/><text y="9">1</text></g><g transform="translate(354,668)"><circle r="22"/><text y="9">2</text></g><g transform="translate(495,738)"><circle r="22"/><text y="9">3</text></g><g transform="translate(694,839)"><circle r="22"/><text y="9">4</text></g></svg></button><figcaption><span lang="zh">依定稿補繪。① 城門　② 半山平台　③ 下段梯腳　④ 柵門。</span><span lang="en">Traced on the final plan. ① Gatehouse　② Shelf　③ Foot of the steps　④ Pen gate.</span></figcaption></figure>
+<figure data-id="plan"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/plan.webp" alt=""></button><figcaption><span lang="zh">把指尖放在下段石階，沿著碎石走。最後幾塊朝哪裡？</span><span lang="en">Start on the lower flight and follow the loose stones. Which way do the last few point?</span></figcaption></figure>
+<figure data-id="fold"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/fold.webp" alt=""></button><figcaption><span lang="zh">柵門往外開。兩支火把分別裝在入口左右的木樁上。</span><span lang="en">The gate swings out. A torch sits on a post on each side of the entrance.</span></figcaption></figure>
+</div>
+</section>
+<section class="chapter spread" id="views"><div class="text">
+<div class="eyebrow">04　／　<span lang="zh">三視圖</span><span lang="en">Three views</span></div>
+<h2 lang="zh">從這裡看，羊躲在哪裡？</h2><h2 lang="en">Where did the sheep go?</h2>
+<p lang="zh">俯視圖上，羊和樓梯隔了一小段草地。把視線降到正面，試著再找一次。你知道牠在那裡，卻得費點力氣才分得清牠和後面的石頭。</p><p lang="en">In plan, a little patch of grass separates the sheep from the stairs. Come down to the front elevation and find her again. Even when you know where to look, it’s hard to tell wool from pale stone.</p>
+<p lang="zh">這三張都用正交投影，移動相機時，比例保持不變。從正面量兩層落差，再從右邊找草棚頂。轉個方向，那個看起來快碰到大樹的屋頂，和樹幹之間其實還隔著一段路。</p><p lang="en">I used the same scale in all three views and turned perspective off. The front gives you the two changes in height. Find the shed roof on the right, then look down from above. You can measure the ground between the shed and the tree that seems to lean over it.</p>
+</div><div class="triptych">
+<figure data-id="plan"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/plan.webp" alt=""></button><figcaption><span lang="zh">俯視　／　柵門和梯腳</span><span lang="en">Plan　／　Gate and steps</span></figcaption></figure>
+<figure data-id="front"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/front.webp" alt=""></button><figcaption><span lang="zh">正面　／　兩層落差</span><span lang="en">Front　／　Terrace heights</span></figcaption></figure>
+<figure data-id="right"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/right.webp" alt=""></button><figcaption><span lang="zh">右側　／　草棚和樹</span><span lang="en">Right　／　Shed and tree</span></figcaption></figure>
+</div>
+</section>
+<section class="chapter reverse" id="planting"><div class="text">
+<div class="eyebrow">05　／　<span lang="zh">園藝</span><span lang="en">Planting</span></div>
+<h2 lang="zh">羊吃過的地方</h2><h2 lang="en">Where the sheep have been</h2>
+<p lang="zh">這片草地有兩個園丁。一個沿著山坡把薰衣草種成一排排，另一個只顧低頭吃。</p><p lang="en">There are two gardeners on this hillside. One plants lavender in rows. The other eats.</p>
+<p lang="zh">切到最後一張，沿著木圍欄看一圈。外面的草長到快碰著橫木，裡面的草只留外面的 45% 高。就算把羊抱走，還是能猜到牠們平常待在哪裡。</p><p lang="en">In the last view, follow the bottom rail around the pen. Outside, grass nearly tickles the wood. Inside, I cut the height to 45%. Take the sheep away and you could still make a good guess about where they spend their days.</p>
+<p lang="zh">小路也一樣。離路中心 0.3 個單位以內，長草就停了。到了石階，這個距離放寬到 0.5，讓人看得見第一階。</p><p lang="en">I kept long grass at least 0.3 units from the centre of the path. At the stairs I widened that gap to 0.5 so the first tread would show.</p>
+</div>
+<div class="compare">
+<div class="switch"><button><span lang="zh">先清場</span><span lang="en">Bare</span></button><button><span lang="zh">花田與灌木</span><span lang="en">Beds</span></button><button><span lang="zh">樹與草</span><span lang="en">Trees and grass</span></button></div>
+<figure data-id="built"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/built.webp" alt=""></button><figcaption><span lang="zh">暫時隱藏所有植物。從城門一路看到羊圈，幾乎沒有遮擋。</span><span lang="en">With the planting hidden you can see almost all the way down from the gate.</span></figcaption></figure>
+<figure data-id="beds"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/beds.webp" alt=""></button><figcaption><span lang="zh">兩塊紫色花田在左邊錯開，石階從旁邊穿過。</span><span lang="en">Two lavender beds step down the left edge beside the stairs.</span></figcaption></figure>
+<figure data-id="garden"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/garden.webp" alt=""></button><figcaption><span lang="zh">加回四棵樹、草和花瓣。有一棵樹幾乎全躲在塔後。</span><span lang="en">Four trees, grass and petals restored. One tree is almost entirely behind the towers.</span></figcaption></figure>
+</div>
+</section>
+<section class="chapter " id="edits"><div class="text">
+<div class="eyebrow">06　／　<span lang="zh">微調</span><span lang="en">Revisions</span></div>
+<h2 lang="zh">留一截斷牆給營火</h2><h2 lang="en">A little wall behind the fire</h2>
+<p lang="zh">右邊那團火的背後，原本有一截斷牆。我明明做了那麼多石頭，怎麼一回到正面，牆只剩幾塊？</p><p lang="en">There ought to be a stretch of broken wall behind the fire on the right. I’d put in quite a few stones. How come I could only see a handful of them from the front?</p>
+<p lang="zh">這三張是當時留下來的試稿。盯著火堆，從 A 切到 B。右邊那棵小樹往後退，殘牆就露出來了。換到 C，換成左邊的大樹後退，你會先看見哪一樣？</p><p lang="en">These are the three trials I kept. Watch the fire as you switch from A to B. The smaller tree on the right moves back and the wall reappears. In C it’s the big tree on the left that moves back. What catches your eye first?</p>
+<p lang="zh">我留了 B。後來又把牆的右端往前帶一點，讓最後幾塊石頭一路矮到火堆旁。</p><p lang="en">I kept B. Later I brought the right end of the wall forward so the last few stones step down towards the fire.</p>
+</div>
+<div class="compare">
+<div class="switch"><button><span lang="zh">試稿 A</span><span lang="en">Trial A</span></button><button><span lang="zh">試稿 B</span><span lang="en">Trial B</span></button><button><span lang="zh">試稿 C</span><span lang="en">Trial C</span></button></div>
+<figure data-id="variant-A"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/variant-A.webp" alt=""></button><figcaption><span lang="zh">兩棵樹都靠前。看小樹把牆遮掉多少。</span><span lang="en">Both trees forward. Watch the wall behind the little tree.</span></figcaption></figure>
+<figure data-id="variant-B"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/variant-B.webp" alt=""></button><figcaption><span lang="zh">大樹在前，小樹在後。定稿沿用了這個排法。</span><span lang="en">Big tree forward, little tree back. I kept this arrangement.</span></figcaption></figure>
+<figure data-id="variant-C"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/variant-C.webp" alt=""></button><figcaption><span lang="zh">大樹退後，小樹靠前。再看看圓塔旁多出來的空隙。</span><span lang="en">Big tree back, little tree forward. Look at the gap beside the round tower.</span></figcaption></figure>
+</div>
+</section>
+<section class="chapter wide" id="colour"><div class="text">
+<div class="eyebrow">07　／　<span lang="zh">材質與調色</span><span lang="en">Colour and detail</span></div>
+<h2 lang="zh">你會把這片屋頂叫什麼顏色？</h2><h2 lang="en">What colour is this roof?</h2>
+<p lang="zh">我會說紅色。湊近了看，裡頭卻鋪了好些橄欖綠的瓦。它們散在橘紅和磚紅之間，退回去看，眼睛又把整片屋頂湊回紅色。</p><p lang="en">I’d say red. Get a little closer and you’ll find quite a few olive tiles among the orange and brick ones. Step back and your eye gathers them all up into a red roof again.</p>
+<p lang="zh">這次把窗光關掉，方便看瓦的底色。順著大屋頂的下緣往左看。碰到細塔時，這一圈瓦得在石牆邊停住。要是把整圈瓦照鋪下去，牆上就會冒出一排瓦尖。</p><p lang="en">I turned the window lights off here to get a better look at the colours. Follow the bottom row of the big roof to the left. Where it meets the turret, the row has to stop. Finish the ring and you get little teeth of tile poking through the masonry.</p>
+</div>
+<figure data-id="joint"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/joint.webp" alt=""></button><figcaption><span lang="zh">兩塔交接的地方。先看最底下一圈瓦，再看窄窗上方那幾塊楔形石。</span><span lang="en">The joint between the towers. Follow the lowest course of tiles, then the wedge stones over the narrow window.</span></figcaption></figure>
+</section>
+<section class="chapter reverse" id="lamps"><div class="text">
+<div class="eyebrow">08　／　<span lang="zh">點燈</span><span lang="en">Lamplight</span></div>
+<h2 lang="zh">白天就得決定燈擺哪裡</h2><h2 lang="en">Placing the lights in daylight</h2>
+<p lang="zh">石階最底下，靠左插了一支火把。放到階梯正中央會亮得很對稱，也會剛好擋住那隻羊。</p><p lang="en">A torch stands at the left foot of the stairs. Put it in the middle and you’d get a beautifully even pool of light, right in the sheep’s way.</p>
+<p lang="zh">四支火把，一支在這裡，兩支在柵門兩側，最後一支掛在草棚。它們各有木頭或泥土可以固定。等到晚上，光落在腳邊的物件上，才看得出每一支照的是什麼。</p><p lang="en">There are four torches. One here, two by the gate and one on the shed. In daylight I can check what holds each one up. In the evening I can see what each one lights.</p>
+</div>
+<figure data-id="stair"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/stair.webp" alt=""></button><figcaption><span lang="zh">半山平台近看。左邊的火把照梯腳，羊站在轉彎內側。</span><span lang="en">The middle terrace. The torch marks the foot of the steps. The sheep stands inside the bend.</span></figcaption></figure>
+</section>
+<section class="chapter wide" id="light"><div class="text">
+<div class="eyebrow">09　／　<span lang="zh">光影</span><span lang="en">Light and shadow</span></div>
+<h2 lang="zh">太陽還沒下山，誰先開了燈？</h2><h2 lang="en">Who switched the lights on before sunset?</h2>
+<p lang="zh">把畫面停在「天光」。這時連石頭背光的那面也看得見。再加上左邊那道低低的日光，底座右邊拖出一大片紫灰色的影子。你大概已經猜得出是一天裡的什麼時候。</p><p lang="en">Start with the sky alone. You can still see the shaded faces of the stones. Add low sunlight from the left and a long grey-violet shadow stretches off the right side of the base. You can probably tell the time of day already.</p>
+<p lang="zh">最後才把塔窗、四支火把和營火一起點亮。先看塔窗，再看羊圈門口那兩小塊草地。天還夠亮，能看清楚石頭。門口卻已經有人替牠留了燈。</p><p lang="en">Now light the windows, four torches and the campfire. Look up at the tower, then down at the two little patches of grass by the pen. It’s still light enough to see the stones. Someone has already left a light on for the sheep.</p>
+</div>
+<div class="compare">
+<div class="switch"><button><span lang="zh">天光</span><span lang="en">Sky</span></button><button><span lang="zh">加上斜陽</span><span lang="en">Add sun</span></button><button><span lang="zh">點燈</span><span lang="en">Lights on</span></button></div>
+<figure data-id="sky"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/sky.webp" alt=""></button><figcaption><span lang="zh">定稿拆光。固定相機和曝光，只留藍紫色天光。</span><span lang="en">Lighting study from the finished model. Blue-violet sky alone, camera and exposure locked.</span></figcaption></figure>
+<figure data-id="sun"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/sun.webp" alt=""></button><figcaption><span lang="zh">暖色日光從左邊照進來。看塔樓窗框旁和底座右側的影子。</span><span lang="en">Low warm sunlight from the left. Watch the shadows beside the windows and to the right of the base.</span></figcaption></figure>
+<figure data-id="lit"><button class="photo" aria-haspopup="dialog"><img loading="lazy" src="../images/keep/lit.webp" alt=""></button><figcaption><span lang="zh">窗戶發光，火把各 26 W，營火 60 W。三張都使用 Blender Filmic，曝光補償 +0.4。</span><span lang="en">Emissive windows, four 26 W torch lights and a 60 W campfire. All three use Blender Filmic at +0.4 exposure.</span></figcaption></figure>
+</div>
+</section>
+<div class="closing">
+<p lang="zh">如果你也在做第一座小模型，試著挑一個最不起眼的住戶。牠睡哪裡？白天跑去哪裡？等你替牠走過一趟，常常就知道下一塊石頭該擺在哪裡。</p><p lang="en">If you’re making your first miniature, pick the smallest inhabitant you can find. Where does it sleep? Where does it wander off to during the day? Walk it home and you’ll often know where to put the next stone.</p>
+<a class="action" href="../index.html#workflow"><span lang="zh">接著走一趟《坡上轉角》</span><span lang="en">Take the walk through Hillside Corner</span> →</a></div></article></main>
+<footer class="wrap"><span>© 2026 yore art studio</span><a href="#top"><span lang="zh">回到頂端</span><span lang="en">Back to top</span> ↑</a></footer>
+<dialog><button class="dismiss" autofocus><span lang="zh">關閉</span><span lang="en">Close</span> ×</button><div class="zoomed"></div></dialog></body></html>

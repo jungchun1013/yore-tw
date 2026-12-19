@@ -199,3 +199,9 @@ dialog::backdrop{background:#101a18d9}
 @media(max-width:375px),(min-width:721px) and (max-width:850px){
   #introNote{white-space:normal;text-wrap:pretty}
 }
+
+.story-link{display:block;width:fit-content;color:var(--rust);font-size:14px;line-height:1.65;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.story-link:hover{color:var(--ink)}
+.intro .story-link{margin:0 0 22px}
+.notes .story-link{margin-top:18px}
+@media(max-width:720px){.intro .story-link{margin:16px 0 0}.intro p{margin-bottom:14px}}

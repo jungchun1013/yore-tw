@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title lang="zh">微縮造景 · Diorama Studies — yore art studio</title>
   <title lang="en">Diorama Studies — yore art studio</title>
-  <meta name="description" lang="zh" content="十四座微縮場景，從街角、濕地到果園。看動線如何決定配置，觀察如何變成可重複使用的建模工作流。">
-  <meta name="description" lang="en" content="Fourteen miniature scenes and the making of a reusable workflow for building game environments. Explore the orchard in 3D.">
+  <meta name="description" lang="zh" content="十四座微縮場景的圖和製作筆記。跟著一隻羊走下城堡，在果園裡轉一圈，再看坡上轉角和石牆小酒吧怎麼搭起來。">
+  <meta name="description" lang="en" content="Fourteen miniatures and the stories behind them. Walk a sheep home, turn the orchard around in 3D or build a hillside street in Blender.">
   <script>
     try {
       if(localStorage.getItem('miniatures-theme')==='dark') document.documentElement.dataset.theme='dark'
     } catch {}
   </script>
-  <link rel="stylesheet" href="./study.css?v=3">
+  <link rel="stylesheet" href="./study.css?v=4">
   <link rel="icon" href="../favicon.svg">
-  <script type="module" src="./study.js?v=3"></script>
+  <script type="module" src="./study.js?v=4"></script>
 </head>
 <body id="top">
 <header class="wrap">
@@ -46,6 +46,7 @@
       <h1><span lang="zh" data-copy="title"></span><span lang="en">Diorama Studies</span></h1>
       <div class="italic" lang="zh">Diorama Studies</div>
       <p id="introNote"></p>
+      <a class="story-link" href="./woodland-keep/index.html"><span lang="zh">製作筆記　／　第六隻羊怎麼回家？</span><span lang="en">Field notes　/　How does the sixth sheep get home?</span> ↗</a>
       <a href="#works" class="action"><span lang="zh">瀏覽作品</span><span lang="en">View works</span><span aria-hidden="true">↓</span></a>
     </div>
     <figure id="heroPlate">
@@ -68,28 +69,28 @@
     <div class="wrap">
       <div class="eyebrow">ORCHARD　／　<span lang="zh" data-copy="orchardTitle"></span><span lang="en">CIDER STAND</span></div>
       <h2 lang="zh" data-copy="caseTitle"></h2>
-      <h2 lang="en">Plan the paths before placing the objects</h2>
+      <h2 lang="en">Plan the walk before placing the stand</h2>
       <div class="case">
         <div>
           <p lang="zh" data-copy="caseIntro"></p>
-          <p lang="en">The cider stand hid the orchard gate. I moved the gate to the right, opened it and found it blocked the path. Baskets filled the space at the foot of the ladder, too. Where was the apple picker supposed to stand?</p>
+          <p lang="en">In the first picture of the orchard the cider stand hid the gate. I moved it to the right. At last I could see the gate. Then I opened it and blocked the path.</p>
           <div id="lens"></div>
           <button class="orbit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"><path d="M6 6 12 3 18 6 12 9ZM6 6V13L12 16 18 13V6M12 9V16M4 11C-4 19 21 22 22 15Q22 13 20 12M8 16 11 19 7 21"/></svg><span lang="zh">旋轉模型</span><span lang="en">Orbit in 3D</span></button>
         </div>
         <figure><div id="caseVisual"><img loading="lazy" alt="" id="casePic"><div id="markers"></div></div><figcaption id="caption" aria-live="polite"></figcaption></figure>
       </div>
       <div class="feedback">
-        <h3 lang="zh" data-copy="reviewTitle"></h3><h3 lang="en">Three checks I now make on the rough model</h3>
+        <h3 lang="zh" data-copy="reviewTitle"></h3><h3 lang="en">Who’s still short of room?</h3>
         <p lang="zh" data-copy="review"></p>
-        <p lang="en">Is there room to stand? Does the gate block the path when it opens? Once everything is in place, can you still get to every entrance on the plan?</p>
+        <p lang="en">The apple picker. I’d left all the baskets at the foot of the ladder. These days I swing the gate wide open on the rough model and walk the route, stopping to leave a patch of ground for each person doing a job.</p>
       </div>
     </div>
   </section>
   <section id="workflow" class="wrap">
     <div class="eyebrow">TUTORIALS</div>
-    <h2 lang="zh" data-copy="workflow"></h2><h2 lang="en">Building a miniature</h2>
+    <h2 lang="zh" data-copy="workflow"></h2><h2 lang="en">A street and a bar</h2>
     <p class="lead" lang="zh" data-copy="workflowIntro"></p>
-    <p class="lead" lang="en">For Hillside Corner I started with a walk from the fountain to the terrace. For Stone Bar I had a picture to work from, so I started with the camera position and the height of the counter. Here’s how I built each scene in Blender.</p>
+    <p class="lead" lang="en">What do you have to start with? For Hillside Corner I had a walk in mind. For Stone Bar I had a picture with clues to the camera position hidden in it. Pick the starting point closest to yours and follow along in Blender.</p>
     <div id="routes"></div>
     <div class="process">
       <div id="steps"></div>
@@ -107,12 +108,12 @@
         <figcaption><span id="processLabel"></span><span id="processViews"></span></figcaption>
       </figure>
     </div>
-    <div class="review"><h3 lang="zh" data-copy="gates"></h3><h3 lang="en">Three full-size reviews</h3><div id="gates"></div></div>
+    <div class="review"><h3 lang="zh" data-copy="gates"></h3><h3 lang="en">Where I stop to look</h3><div id="gates"></div></div>
     <div class="library"><img alt="" loading="lazy" src="./images/kit.webp"><div>
       <div class="eyebrow">TOOLKIT &nbsp; / &nbsp; DIO + KIT</div>
-      <h3 lang="zh" data-copy="library"></h3><h3 lang="en">The shared parts library</h3>
+      <h3 lang="zh" data-copy="library"></h3><h3 lang="en">For the next street</h3>
       <p lang="zh" data-copy="libraryBody"></p>
-      <p lang="en">Change the dimensions and colour of the stones in the bar wall and I can use it on another street corner. I keep parts like these in KIT. DIO switches cameras, renders the images and saves each one with its script.</p>
+      <p lang="en">Stretch the stones in a section of bar wall, change their colour and I have a wall for another street. I keep adaptable parts in KIT. When I need another view months later, I can go back to the cameras and scripts I saved with DIO.</p>
     </div></div>
   </section>
 </main>
