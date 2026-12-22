@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>膠囊按鈕的視覺留白 · Yore UI 設計準則</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#233c40;--muted:#50686a;--rule:#cbd8d2;--teal:#006b63;--rust:#98462c;--paper:#fffef9}
+body{margin:0;background:#f6f5ed;color:var(--ink);font:16px/1.6 system-ui,"PingFang TC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:auto;padding:clamp(14px,4vw,42px) clamp(12px,3vw,32px)}
+header,.options,.language,figcaption,.readings,.name{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font-size:14px;color:var(--teal);font-weight:700}
+.brand{letter-spacing:.08em;display:flex;align-items:center;gap:10px}
+.brand::before{content:"";width:32px;height:18px;border-radius:9px;background:radial-gradient(circle at 9px 9px,#f6f5ed 4px,transparent 4.5px),var(--teal)}
+h1{font-size:clamp(24px,4vw,36px);letter-spacing:.02em;margin:18px 0 2px;line-height:1.3}
+p{margin:0;color:var(--muted)}
+button,input,label{cursor:pointer}
+button{border:0;background:none;font:inherit;color:inherit;padding:0 4px;min-height:44px}
+button:hover{text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--rust);outline-offset:4px}
+.options{margin:17px 0 10px;font-size:14px}
+.language{gap:14px}
+.language button{border-bottom:3px solid transparent;text-decoration:none}
+.language [aria-pressed=true]{border-color:var(--teal);color:var(--teal);font-weight:750}
+.guides{display:flex;align-items:center;gap:8px;min-height:44px}
+input{accent-color:var(--teal);margin:0}
+input[type=checkbox]{width:18px;height:18px}
+.pair,.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--paper);border-block:1px solid var(--rule)}
+figure{margin:0;min-width:0}
+figure+figure{border-left:1px solid var(--rule)}
+figcaption,.readings{padding:14px clamp(12px,2vw,22px)}
+figcaption{font-size:17px;font-weight:700}
+.caption-value{font-size:13px;font-weight:500;color:var(--muted)}
+.caption-value b{font-size:17px;color:var(--rust);margin-left:6px}
+.fixed .caption-value b{color:var(--teal)}
+.preview{height:160px;display:grid;place-items:center;background:radial-gradient(#cedbd6 .8px,transparent .9px) center/14px 14px,#eff4ed}
+/* The reference dimensions are CSS pixels before magnification. */
+.pill{position:relative;display:inline-flex;align-items:center;gap:8px;height:var(--h);padding-inline:var(--p);color:white;background:#007971;border-radius:999px;overflow:hidden;white-space:nowrap;font-size:calc(var(--h) * .4);font-weight:700;line-height:1;letter-spacing:.01em}
+.fixed .pill{padding-inline:var(--start) var(--end)}
+.preview .pill{transform:scale(var(--zoom,1))}
+.pill svg{width:var(--i);height:var(--i);flex:none}
+.preview .pill::before,.preview .pill::after{position:absolute;inset-block:0;pointer-events:none}
+.show .preview .pill::before{content:"";left:0;width:var(--h);border-radius:50%;background:linear-gradient(#ffdd95,#ffdd95) center/.5px 100% no-repeat,linear-gradient(#ffdd95,#ffdd95) center/100% .5px no-repeat;outline:.5px dashed #ffdd95;outline-offset:-.6px}
+.show .preview svg{outline:.5px solid #fff9;z-index:1}
+.show .preview .pill::after{content:"";right:0;width:var(--p);background:repeating-linear-gradient(0deg,#b0eee9 0 .6px,transparent .6px 2.5px),#002f4240}
+.show .fixed .preview .pill::after{width:var(--end)}
+.readings{gap:8px;font-size:14px;color:var(--muted)}
+.readings b{color:var(--ink);font-weight:650}
+.actual{display:flex;justify-content:center;min-height:60px;align-items:center;gap:12px;padding:0 10px 14px;color:var(--muted);font-size:13px}
+.controls{margin:20px 0 14px;background:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,4vw,44px);padding:18px 0 4px}
+.name{font-weight:600;font-size:15px}
+output{font-size:16px;color:var(--teal)}
+input[type=range]{width:100%;height:40px;display:block}
+summary{cursor:pointer;min-height:40px;font-weight:700}
+.math{display:grid;grid-template-columns:max-content 1fr;gap:5px 20px;font-size:14px;margin:0 0 12px}
+dd{margin:0;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+details p{font-size:14px;max-width:75ch}
+@media(max-width:720px){
+  .pair,.controls{grid-template-columns:minmax(0,1fr)}
+  figure+figure{border-left:none;border-top:1px solid var(--rule)}
+  .preview{height:116px}
+  figcaption,.readings{padding-block:8px}
+  .controls{gap:2px;margin-top:12px;padding-top:10px}
+  .options{gap:0;margin:8px 0}
+  .language{gap:7px}
+  .math{grid-template-columns:1fr;gap:2px}
+  dd{margin-bottom:6px}
+  .actual{min-height:0;padding-bottom:10px}
+  p{font-size:14px}
+}
+</style>
+<main>
+  <header><span class="brand">YORE · UI 設計準則</span><button id="reset">↺ 還原範例</button></header>
+  <h1>膠囊按鈕的視覺留白</h1>
+  <p>讓圖示中心對準半圓的圓心，再補回文字側被圓角削去的留白。</p>
+  <div class="options">
+    <div class="language" role="group" aria-label="範例文字">
+      <button lang="zh-Hant" data-text="同意" aria-pressed="true">中文</button>
+      <button lang="en" data-text="Allow" aria-pressed="false">English</button>
+      <button lang="ja" data-text="承認" aria-pressed="false">日本語</button>
+    </div>
+    <label class="guides"><input type="checkbox" checked id="guides">輔助線</label>
+  </div>
+  <div class="pair show">
+    <figure>
+      <figcaption>等距留白<span class="caption-value">可見留白估計 <b id="old"></b></span></figcaption>
+    </figure>
+    <figure class="fixed">
+      <figcaption>光學校正<span class="caption-value">可見留白估計 <b id="new"></b></span></figcaption>
+    </figure>
+  </div>
+  <template id="sample">
+    <div class="preview" aria-hidden="true">
+      <span class="pill"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2.5 8.1 6.3 12 13.5 4.1" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="word"></span></span>
+    </div>
+    <div class="readings"><span>圖示側內距 <b class="left"></b></span><span>文字側內距 <b class="right"></b></span></div>
+    <div class="actual">原尺寸</div>
+  </template>
+  <div class="controls">
+    <label><span class="name">按鈕高度 H <output for="h"></output></span><input id="h" type="range" min="32" max="56" step="2" value="40"></label>
+    <label><span class="name">圖示框寬 I <output for="i"></output></span><input id="i" type="range" min="12" max="24" step="2" value="16"></label>
+    <label><span class="name">目標留白 P <output for="p"></output></span><input id="p" type="range" min="8" max="18" value="10"></label>
+  </div>
+  <details open>
+    <summary>校正公式</summary>
+    <dl class="math">
+      <dt>半徑</dt><dd>r = H / 2 = <span id="r"></span></dd>
+      <dt>圖示側內距</dt><dd>r − I / 2 = <span id="start"></span></dd>
+      <dt>文字側內距</dt><dd>P + (1 − π / 4) × r = <span id="end"></span></dd>
+    </dl>
+    <p>把圓角缺少的面積沿高度攤平，平均少了 <b id="loss"></b>。圖中橫線標示文字框右側的空間。這是幾何估計，字形本身也會留白。切換語言後，請用原尺寸檢查文字重心。</p>
+  </details>
+</main>
+<script>
+const $ = selector => document.querySelector(selector);
+const pair = $('.pair');
+const figures = [...document.querySelectorAll('figure')];
+const inputs = [...document.querySelectorAll('input[type=range]')];
+const languages = [...document.querySelectorAll('[data-text]')];
+for (const figure of figures) {
+  figure.append($('#sample').content.cloneNode(true));
+  figure.querySelector('.actual').append(figure.querySelector('.pill').cloneNode(true));
+}
+function fit() {
+  const preview = $('.preview');
+  const maxWidth = Math.max(...figures.map(f => f.querySelector('.actual .pill').offsetWidth));
+  pair.style.setProperty('--zoom', Math.min((preview.clientWidth - 26) / maxWidth,
+    (preview.clientHeight - 20) / Number($('#h').value), 3.5));
+}
+function language(button) {
+  languages.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+  document.querySelectorAll('.word').forEach(word => {
+    word.lang = button.lang;
+    word.textContent = button.dataset.text;
+  });
+  fit();
+}
+function render() {
+  const [h, i, p] = inputs.map(input => Number(input.value));
+  const r = h / 2, loss = (1 - Math.PI / 4) * r, start = r - i / 2, end = p + loss;
+  const px = n => Number(n.toFixed(2)) + ' px';
+  for (const [key,value] of Object.entries({h,i,p,start,end})) {
+    pair.style.setProperty('--' + key, value + 'px');
+  }
+  for (const [key,value] of Object.entries({r,loss,start,end,old:p-loss,new:p})) {
+    $('#' + key).textContent = px(value);
+  }
+  inputs.forEach(input => input.parentElement.querySelector('output').value = px(Number(input.value)));
+  figures.forEach((figure, index) => {
+    figure.querySelector('.left').textContent = px(index ? start : p);
+    figure.querySelector('.right').textContent = px(index ? end : p);
+  });
+  pair.classList.toggle('show', $('#guides').checked);
+  fit();
+}
+languages.forEach(b => b.onclick = () => language(b));
+inputs.forEach(input => input.oninput = render);
+$('#guides').onchange = render;
+$('#reset').onclick = () => {
+  inputs.forEach(input => input.value = input.defaultValue);
+  $('#guides').checked = true;
+  render();
+  language(languages[0]);
+};
+render();
+language(languages[0]);
+window.addEventListener('resize', fit);
+document.fonts.ready.then(fit);
+</script>
+</html>

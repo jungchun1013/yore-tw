@@ -10,6 +10,8 @@ One repo, three independent parts. The root only holds the shared tooling (Vite 
 
 Each game has its own README, tests, sim and docs inside its folder.
 
+Keep UI guidelines for the site and all games in [docs/ui](docs/ui/README.md). Start with the [interactive pill button example](docs/ui/pill-demo.html).
+
 ## Commands
 
 ```bash

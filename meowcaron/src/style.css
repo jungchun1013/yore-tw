@@ -22,9 +22,30 @@ b { font-weight: 800; }
 .hud-sub { font-size: 15px; color: var(--muted); font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hud-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: auto; }
 .hud-status { position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; pointer-events: auto; }
-.pill.rush { background: var(--mint); border-color: #8FCDB2; font-size: 14px; padding: 6px 12px; white-space: pre-line; line-height: 1.35; }
 @media (max-width: 700px) { .hud-status { right: 10px; bottom: 10px; } }
 .pill { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 15px; box-shadow: var(--shadow); white-space: nowrap; }
+/* Measure from the outside edge of the pill. See docs/ui/pill-buttons.md. */
+.pill.rush {
+  --pill-h: 40px;
+  --pill-r: calc(var(--pill-h) / 2);
+  --pill-icon: 16px;
+  --pill-stroke: 2px;
+  --pill-text-pad: calc(10px + .21460184 * var(--pill-r));
+  min-height: var(--pill-h);
+  padding: 0 calc(var(--pill-text-pad) - var(--pill-stroke));
+  border: var(--pill-stroke) solid #8FCDB2;
+  background: var(--mint);
+  font-size: 14px;
+  line-height: 1.35;
+}
+@media (pointer: coarse) { .pill.rush { --pill-h: 44px; } }
+#btn-rush:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline-start: calc(var(--pill-r) - var(--pill-icon) / 2 - var(--pill-stroke));
+}
+#btn-rush svg { flex: none; width: var(--pill-icon); height: var(--pill-icon); }
 .pill.boost { background: var(--mint); border-color: #8FCDB2; }
 .feed { display: flex; flex-direction: column; gap: 10px; }
 .feed-head { display: flex; align-items: center; gap: 10px; font-size: 16px; }
@@ -215,14 +236,14 @@ button.pill:active { transform: translateY(1px); box-shadow: none; }
   .icon-btn { width: 28px; }
   .block-title .muted { font-size: 13px; }
 }
-/* On short portrait screens keep the rush offer to the right of the oven. */
-@media (max-width: 370px) and (orientation: portrait) {
+/* The shop also leaves a narrow bakery in landscape when it sits beside the stage. */
+@media (max-width: 389px), (min-width: 701px) and (max-width: 810px) and (orientation: landscape) {
   #hud { padding: 6px; gap: 4px; }
   .hud-top { padding: 4px 6px; }
   .hud-count { font-size: 18px; }
   .hud-unit, .hud-sub { font-size: 12px; }
-  .hud-right { margin-top: -5px; }
-  .pill.rush { font-size: 12px; line-height: 1.35; min-height: 42px; padding: 3px 5px; }
+  .hide-narrow { display: none; }
+  .pill.rush { font-size: 12px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   #stage { height: auto; }

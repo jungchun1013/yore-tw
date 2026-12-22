@@ -97,11 +97,49 @@ for (const result of ['cancel', 'error'] as const) {
   });
 }
 
+for (const lang of ['zh', 'en']) {
+  test('rush pill keeps its icon centered and label on one line in ' + lang, async ({ page }) => {
+    await openGame(page, false, true, lang);
+    const rush = page.locator('#btn-rush');
+    await expect(rush).toBeVisible();
+    await page.evaluate(() => { window.__mc!.ctrl.state.macarons = 11_147_820; });
+    await expect(page.locator('#hud-macarons')).toHaveText(lang === 'zh' ? '1115萬' : '11.15M');
+    for (const width of [1280, 701, 390, 375, 320]) {
+      await page.setViewportSize({ width, height: width === 701 ? 385 : width === 320 ? 568 : 800 });
+      const expected = lang === 'zh' ? '看廣告 · 產量 ×2' : width === 1280 ? 'Watch ad · 2× production' : 'Watch ad · 2×';
+      await expect(rush).toHaveText(expected);
+      const geometry = await rush.evaluate(button => {
+        const b = button.getBoundingClientRect();
+        const icon = button.querySelector('svg')!.getBoundingClientRect();
+        const label = button.querySelector('span')!.getBoundingClientRect();
+        const count = document.querySelector('.hud-count')!;
+        return {
+          dx: icon.x + icon.width / 2 - (b.x + b.height / 2),
+          dy: icon.y + icon.height / 2 - (b.y + b.height / 2),
+          space: b.right - label.right - (1 - Math.PI / 4) * b.height / 2,
+          lines: label.height / parseFloat(getComputedStyle(button).lineHeight),
+          gap: b.left - document.querySelector('.hud-top')!.getBoundingClientRect().right,
+          countLines: count.getBoundingClientRect().height / parseFloat(getComputedStyle(count).lineHeight),
+          spaceToEdge: document.querySelector('#stage')!.getBoundingClientRect().right - b.right,
+        };
+      });
+      expect(Math.abs(geometry.dx)).toBeLessThan(0.5);
+      expect(Math.abs(geometry.dy)).toBeLessThan(0.5);
+      expect(geometry.space).toBeCloseTo(10, 1);
+      expect(geometry.lines).toBeCloseTo(1, 1);
+      expect(geometry.gap).toBeGreaterThan(0);
+      expect(geometry.countLines).toBeCloseTo(1, 1);
+      expect(geometry.spaceToEdge).toBeGreaterThan(0);
+    }
+  });
+}
+
 test('rush only activates on completion and prestige never requests an ad', async ({ page }) => {
   await openGame(page, false);
   const rush = page.locator('#btn-rush');
   await expect(rush).toContainText('看廣告');
-  await expect(rush).toContainText('2 分鐘');
+  await expect(rush).not.toContainText('分鐘');
+  await expect(rush).toHaveAttribute('title', '看完廣告後，產量加倍 2 分鐘');
   await rush.click();
   await finish(page, 'cancel');
   expect(await page.evaluate(() => window.__mc!.ctrl.boostActive())).toBe(false);

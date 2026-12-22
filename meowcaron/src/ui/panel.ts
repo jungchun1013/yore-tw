@@ -41,6 +41,7 @@ export function initPanel(ctrl: GameController): void {
   const catsEl = $('#cats'), starShop = $('#star-shop');
   const btnPrestige = $<HTMLButtonElement>('#btn-prestige'), prestigeGain = $('#prestige-gain'), prestigeHint = $('#prestige-hint');
   const btnRush = $<HTMLButtonElement>('#btn-rush');
+  const rushLabel = $('#rush-label');
   const preferences = el('button', { id: 'btn-ad-preferences', class: 'pill rush', hidden: '' }, [t('adPreferences')]);
   if (ctrl.platform.name === 'adsense' && window.yoreAds?.choose) {
     btnRush.after(preferences);
@@ -228,7 +229,8 @@ export function initPanel(ctrl: GameController): void {
   const stage = $('#stage');
   const refreshRewards = () => {
     btnRush.hidden = !ctrl.rushAvailable();
-    btnRush.textContent = t(stage.clientWidth < 640 ? 'rushShort' : 'rushLong', { m: RUSH.mult });
+    const label = t(stage.clientWidth < 640 ? 'rushShort' : 'rushLong', { m: RUSH.mult });
+    if (rushLabel.textContent !== label) rushLabel.textContent = label;
     const status = window.yoreAds?.status?.();
     preferences.hidden = !!ctrl.pendingOffline || (status !== 'ask' && status !== 'loading');
     preferences.disabled = status === 'loading';
