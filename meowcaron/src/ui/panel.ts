@@ -96,7 +96,7 @@ export function initPanel(ctrl: GameController): void {
   btnRush.addEventListener('click', async () => {
     if (!ctrl.rushAvailable()) return;
     const ok = await ctrl.startRush();
-    toast(ok ? t('rushOn') : t('rushFail'));
+    toast(ok ? t('rushOn') : rewardNotice());
   });
 
   // cat list
@@ -243,7 +243,7 @@ export function initPanel(ctrl: GameController): void {
       hint.textContent = hint.hidden ? '' : t(status === 'loading' ? 'adLoading' : 'adLoadingFailed');
     }
     const double = document.getElementById('btn-offline-double');
-    if (double && !ctrl.adInFlight) double.hidden = !ctrl.platform.rewardAvailable();
+    if (double && !ctrl.adInFlight) double.hidden = !ctrl.platform.rewardAvailable('offline_double');
   };
   window.addEventListener('yore-ads-ready', () => {
     refreshRewards();
@@ -366,6 +366,17 @@ function adPrivacyUrl(): string {
   return lang() === 'zh' ? window.yoreAds?.privacyZh || '/zh-TW/privacy#ads' : window.yoreAds?.privacyEn || '/privacy#ads';
 }
 
+function rewardNotice(): string {
+  switch (window.yoreAds?.lastBreakStatus?.()) {
+    case 'dismissed': return t('rushSkipped');
+    case 'frequencyCapped': return t('adLimit');
+    case 'noAdPreloaded':
+    case 'notReady': return t('adNotReady');
+    case 'timeout': return t('adTimedOut');
+    default: return t('rushFail');
+  }
+}
+
 // Consent only enables future offers. The player must still choose each reward separately.
 function showAdChoices(back?: () => void): void {
   const body = el('div', {}, [
@@ -434,7 +445,7 @@ export function showOfflineModal(ctrl: GameController): void {
   const actions = el('div', { class: 'actions offline-options' });
   const claim = el('button', { class: 'btn primary', id: 'btn-offline-claim' }, [t('collect', { n: fmt(p.amount) })]);
   const dbl = el('button', { class: 'btn', id: 'btn-offline-double' }, [t('collect2x', { n: fmt(2 * p.amount) })]);
-  dbl.hidden = !ctrl.platform.rewardAvailable();
+  dbl.hidden = !ctrl.platform.rewardAvailable('offline_double');
   actions.append(claim, dbl); body.append(actions);
   if (ctrl.platform.name === 'adsense' && window.yoreAds?.choose) {
     const choose = el('button', { class: 'btn', id: 'btn-offline-preferences' }, [t('adPreferences')]);

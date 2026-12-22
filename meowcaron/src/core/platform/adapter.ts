@@ -10,7 +10,8 @@ export interface PlatformAdapter {
   happyTime(): void;
   /** Show a rewarded ad; resolves when the reward should be granted or not. */
   showRewarded(name: RewardName): Promise<RewardedResult>;
-  rewardAvailable(): boolean;
+  /** Check this placement, without starting playback. */
+  rewardAvailable(name: RewardName): boolean;
   /** Only CrazyGames provides these SDK placements. */
   showMidgame?(): Promise<void>;
   showBanner?(container: HTMLElement): Promise<boolean>;

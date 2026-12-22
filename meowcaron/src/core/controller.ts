@@ -257,7 +257,7 @@ export class GameController {
 
   rushAvailable(): boolean {
     return !this.adInFlight && !this.pendingOffline && this.now() >= this.state.rushReadyAt &&
-      !this.boostActive() && this.platform.rewardAvailable();
+      !this.boostActive() && this.platform.rewardAvailable('catnip_rush');
   }
 
   async startRush(): Promise<boolean> {

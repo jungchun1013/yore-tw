@@ -69,3 +69,5 @@ Keep `src/core` and `src/ui`, replace `src/content/*` (names, costs, coats, pers
 
 ## Credits
 - The anger mark emote is derived from Twemoji (U+1F4A2), © Twitter, Inc. and other contributors, licensed under CC-BY 4.0.
+
+[喵卡龍 UI 準則](../docs/ui/meowcaron.md)

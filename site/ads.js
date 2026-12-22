@@ -27,32 +27,61 @@
     } catch { return false; }
   }
 
-  // The reward entry point is only called by a clearly labelled opt-in click.
-  function play(type, name, hooks) {
+  // SDK readiness alone says nothing about inventory. Hold at most one
+  // beforeReward callback until the player accepts that specific offer.
+  let offer = null, retryAt = 0, lastBreak = '';
+  function offerReward(name) {
+    if (!available() || document.hidden || Date.now() < retryAt) return false;
+    if (offer?.name !== name) {
+      offer?.cancel();
+      const pending = { name };
+      offer = pending;
+      pending.result = play('reward', name, null, pending);
+    }
+    return !!offer?.accept;
+  }
+  function claimReward(name, hooks) {
+    if (game !== 'meowcaron') return play('reward', name, hooks);
+    const current = offer;
+    if (!available() || document.hidden || !current?.accept || current.name !== name) return Promise.resolve(false);
+    current.accept(hooks);
+    return current.result;
+  }
+  function play(type, name, hooks, pending) {
     const reward = type === 'reward';
     if (!available() || document.hidden || (!reward && !canInterrupt())) return Promise.resolve(false);
-    busy = true;
+    if (!pending) busy = true;
     return new Promise(resolve => {
       let finished = false, paused = false, viewed = false, requested = false;
-      let timer = setTimeout(finish, 6000);
+      const expired = () => finish({breakStatus:'timeout'});
+      let timer = setTimeout(expired, 6000);
+      if (pending) pending.cancel = () => finish({breakStatus:'superseded'});
       function resume() {
         if (!paused) return;
         paused = false;
         try { hooks.resume(); } catch (e) { console.error(e); }
       }
-      function finish() {
+      function finish(info) {
         if (finished) return;
         finished = true;
         clearTimeout(timer);
         resume();
-        busy = false;
+        if (!pending || requested) busy = false;
+        if (pending) {
+          if (offer === pending) offer = null;
+          lastBreak = info?.breakStatus || (viewed ? 'viewed' : 'error');
+          // The HUD refreshes several times per second. Don't poll Google
+          // on every frame or immediately re-offer after a skipped ad.
+          if (!viewed && lastBreak !== 'superseded') retryAt = Date.now() + 120000;
+          queueMicrotask(announce);
+        }
         resolve(viewed);
       }
       function beforeAd() {
-        if (paused || finished) return;
+        if (paused || finished || (reward && !requested)) return;
         paused = true;
         clearTimeout(timer);
-        timer = setTimeout(finish, 180000);
+        timer = setTimeout(expired, 180000);
         hooks.pause();
         try {
           localStorage.setItem('yore.lastBreak', String(Date.now()));
@@ -64,8 +93,20 @@
         beforeReward(show) {
           if (finished || requested) return;
           if (!active || !permitted() || document.hidden) return finish();
-          requested = true;
-          try { show(); } catch { finish(); }
+          function accept(callbacks) {
+            if (finished || requested) return;
+            requested = true;
+            busy = true;
+            hooks = callbacks;
+            clearTimeout(timer);
+            timer = setTimeout(expired, 6000);
+            try { show(); } catch { finish({breakStatus:'error'}); }
+          }
+          if (!pending) return accept(hooks);
+          if (pending.accept) return;
+          clearTimeout(timer);
+          pending.accept = accept;
+          queueMicrotask(announce);
         },
         adViewed() { if (requested && !finished) viewed = true; },
         adDismissed() { viewed = false; }
@@ -76,7 +117,8 @@
   if (game) window.yoreAds = Object.freeze({
     available, supportUrl: support, privacyZh, privacyEn,
     status: () => state, choose,
-    reward: (name, hooks) => play('reward', name, hooks),
+    ...(game === 'meowcaron' ? {offerReward, lastBreakStatus: () => lastBreak} : {}),
+    reward: claimReward,
     interstitial: (name, hooks) => play('next', name, hooks)
   });
 
@@ -151,6 +193,7 @@
 
   async function sync() {
     const turn = ++generation;
+    if (!busy) offer?.cancel();
     active = false;
     root = document.querySelector('.studio-placement');
     if (!permitted()) {

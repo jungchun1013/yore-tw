@@ -108,6 +108,8 @@ for (const lang of ['zh', 'en']) {
       await page.setViewportSize({ width, height: width === 701 ? 385 : width === 320 ? 568 : 800 });
       const expected = lang === 'zh' ? '看廣告 · 產量 ×2' : width === 1280 ? 'Watch ad · 2× production' : 'Watch ad · 2×';
       await expect(rush).toHaveText(expected);
+      await rush.focus();
+      await expect(rush).toBeFocused();
       const geometry = await rush.evaluate(button => {
         const b = button.getBoundingClientRect();
         const icon = button.querySelector('svg')!.getBoundingClientRect();
@@ -140,7 +142,7 @@ test('rush only activates on completion and prestige never requests an ad', asyn
   await expect(rush).toContainText('看廣告');
   await expect(rush).not.toContainText('分鐘');
   await expect(rush).toHaveAttribute('title', '看完廣告後，產量加倍 2 分鐘');
-  await rush.click();
+  await rush.press('Enter');
   await finish(page, 'cancel');
   expect(await page.evaluate(() => window.__mc!.ctrl.boostActive())).toBe(false);
   await rush.click();

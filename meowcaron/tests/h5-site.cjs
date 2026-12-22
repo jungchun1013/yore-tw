@@ -78,7 +78,9 @@ async function scenario(browser, label, opts, fn) {
       assert.equal(await p.evaluate(()=>window.yoreAds.available()),false);
       assert.deepEqual(await p.evaluate(()=>window.h5Mock.calls),[]);
       await p.evaluate(()=>window.h5Mock.ready());
-      await p.waitForFunction(()=>window.yoreAds.available());
+      await p.waitForFunction(()=>window.yoreAds.available() && !!window.h5Mock.offer);
+      assert.equal(await p.locator(offline?'#btn-offline-double':'#btn-rush').isVisible(),false);
+      assert.equal(await p.evaluate(()=>window.h5Mock.starts),0);
     };
     await fn(p,{ready,google,regions});
     assert.deepEqual(errors,[]);
@@ -97,13 +99,14 @@ async function withdraw(p) {
 }
 async function play(p,id,name,result) {
   const b=p.locator(id);
-  await b.waitFor();
-  await b.evaluate(button=>{button.click();button.click()});
   await p.waitForFunction(()=>!!window.h5Mock.finish);
   const calls=await p.evaluate(()=>window.h5Mock.calls);
   assert.deepEqual(calls,[['reward',name]]);
   if(result!=='noAdPreloaded') {
     await p.evaluate(()=>{window.h5Mock.offer();window.h5Mock.offer()});
+    await b.waitFor();
+    assert.equal(await p.evaluate(()=>window.h5Mock.starts),0);
+    await b.evaluate(button=>{button.click();button.click()});
     assert.equal(await p.evaluate(()=>window.h5Mock.starts),1);
     await p.waitForFunction(()=>document.querySelector('#app').inert);
     const playMs=await p.evaluate(()=>window.__mc.ctrl.state.playTimeMs);
@@ -111,6 +114,11 @@ async function play(p,id,name,result) {
     assert.equal(await p.evaluate(()=>window.__mc.ctrl.state.playTimeMs),playMs);
   }
   await p.evaluate(r=>window.h5Mock.finish(r),result);
+  if(result==='noAdPreloaded'){
+    assert.equal(await b.isVisible(),false);
+    assert.equal(await p.evaluate(()=>window.h5Mock.starts),0);
+    await p.locator('#btn-offline-claim').click();
+  }
   await p.waitForFunction(()=>!window.__mc.ctrl.adInFlight && !document.querySelector('#app').inert);
   const time=await p.evaluate(()=>window.__mc.ctrl.state.playTimeMs);
   await p.waitForFunction(t=>window.__mc.ctrl.state.playTimeMs>t,time);
@@ -133,11 +141,13 @@ async function main() {
       assert.equal(google().length,0);
       await yes.tap();
       await ready();
+      await p.evaluate(()=>window.h5Mock.offer());
       await p.locator('#btn-rush').waitFor();
       assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),'yes');
       await withdraw(p);
       await p.locator('#btn-rush').waitFor({state:'hidden'});
-      assert.deepEqual(await p.evaluate(()=>window.h5Mock.calls),[]);
+      assert.equal(await p.evaluate(()=>window.h5Mock.starts),0);
+      assert.deepEqual(await p.evaluate(()=>window.h5Mock.calls),[['reward','catnip_rush']]);
     });
     await scenario(browser,'decline does not load Google',{},async(p,{google})=>{
       await p.locator('#btn-ad-preferences').click();
@@ -174,6 +184,16 @@ async function main() {
         const out=await p.evaluate(()=>[window.__mc.ctrl.state.macarons,window.__mc.ctrl.pendingOffline,JSON.parse(localStorage.getItem('meowcaron.save.v1')).macarons]);
         assert.deepEqual(out,[expected,null,expected]);
         if(result==='viewed')assert.equal(await p.locator('#btn-rush').isVisible(),false);
+      });
+    }
+    for(const reason of ['noAdPreloaded','frequencyCapped','notReady','error','timeout']) {
+      await scenario(browser,'no false offer on '+reason,{choice:'yes'},async(p,{ready})=>{
+        await ready();
+        await p.evaluate(r=>window.h5Mock.finish(r),reason);
+        await p.waitForTimeout(550);
+        assert.equal(await p.evaluate(()=>window.yoreAds.lastBreakStatus()),reason);
+        assert.equal(await p.locator('#btn-rush').isVisible(),false);
+        assert.deepEqual(await p.evaluate(()=>[window.h5Mock.starts,window.h5Mock.calls.length,window.__mc.ctrl.boostActive()]),[0,1,false]);
       });
     }
     for (const result of ['viewed','dismissed']) {

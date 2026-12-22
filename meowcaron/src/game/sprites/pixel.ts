@@ -502,8 +502,8 @@ export function macaronCanvas(paletteKey: string): HTMLCanvasElement {
   return c;
 }
 
-// Shelf packaging uses a coarser grid than the belt pastries. Draw at the
-// display case's 8 × 7 size so the cream stays one pixel tall on phones.
+// The belt, tray and display case share the same 8 × 7 pastry.
+// At phone scale the cream still spans one whole pixel.
 export function shelfMacaronCanvas(flavour: string): HTMLCanvasElement {
   const [h, b] = flavours[flavour] ?? [shop.cream, shellColor(flavour)];
   const c = makeCanvas(8, 7);

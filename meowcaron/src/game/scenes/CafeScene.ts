@@ -198,6 +198,7 @@ export class CafeScene extends Phaser.Scene {
       add(`cat_${c.id}_open`, overrideCanvas(`cat:${c.id}:open`) ?? catCanvas(c.coat, c.accessory, 'open'));
       add(`cat_${c.id}_blink`, overrideCanvas(`cat:${c.id}:blink`) ?? catCanvas(c.coat, c.accessory, 'blink'));
       add(`cat_${c.id}_happy`, overrideCanvas(`cat:${c.id}:happy`) ?? catCanvas(c.coat, c.accessory, 'happy'));
+      add(`cat_${c.id}_laugh`, catCanvas(c.coat, c.accessory, 'laugh'));
       add(`cat_${c.id}_back`, overrideCanvas(`cat:${c.id}:back`) ?? catCanvas(c.coat, c.accessory, 'back'));
       add(`cat_${c.id}_sleep`, overrideCanvas(`cat:${c.id}:sleep`) ?? catCanvas(c.coat, c.accessory, 'sleep'));
       add(`cat_${c.id}_fight`, overrideCanvas(`cat:${c.id}:fight`) ?? catCanvas(c.coat, c.accessory, 'fight'));
@@ -205,7 +206,6 @@ export class CafeScene extends Phaser.Scene {
       add(`cat_${c.id}_chew`, overrideCanvas(`cat:${c.id}:chew`) ?? catCanvas(c.coat, c.accessory, 'chew'));
     }
     for (const k of Object.keys(PALETTE)) add(`mac_${k}`, macaronCanvas(k));
-    for (const k of DISPLAY_FLAVOURS) add(`mac_shelf_${k}`, shelfMacaronCanvas(k));
     this.macaronKeys = ['pink', 'mint', 'lemon', 'sky', 'lavender', 'peach', 'rose', 'pistachio'].map((k) => `mac_${k}`);
     add('star', starCanvas());
     add('belt', beltCanvas());
@@ -214,6 +214,7 @@ export class CafeScene extends Phaser.Scene {
     add('sack', sackCanvas()); add('rope', ropeCanvas()); add('seat', seatCanvas());
     for (const macaron of this.macaronKeys) {
       const k = macaron.slice(4);
+      add(`mac_shelf_${k}`, shelfMacaronCanvas(k));
       add(`ball_${k}`, doughCanvas(k));
       for (let t = 0; t <= 3; t++) add(`gift_t${t}_${k}`, packCanvas(t, k));
     }
@@ -247,6 +248,7 @@ export class CafeScene extends Phaser.Scene {
   private cellGfx: Phaser.GameObjects.Graphics[] = [];
   private rope2!: Phaser.GameObjects.Image;
   private display = { x: 0, y: 0, w: 0, h: 0 };
+  private pastryScale = 1;
   /** packaging tier currently shown on the display counter (lags the bought tier until a cat has re-wrapped the stock) */
   private shelfTier = 0;
   private rewrapping = false;
@@ -301,6 +303,7 @@ export class CafeScene extends Phaser.Scene {
     const sackX = frontX0; // the belt stops at the counter's end; gifts drop off it into the sack
     const frontCounter = { x: frontX0, y: frontY, w: rightCx + depth / 2 - frontX0, h: depth };
     this.counters = [topCounter, rightCounter, frontCounter];
+    this.pastryScale = this.measurePastries();
     this.drawDisplayCounter();
 
     this.backY = topY + depth / 2;
@@ -450,19 +453,26 @@ export class CafeScene extends Phaser.Scene {
     g.setDepth(c.y + c.h + this.counterFront);
   }
 
+  private measurePastries(): number {
+    const sweetWidth = this.textures.getFrame('mac_shelf_pink').width;
+    const packages = DISPLAY_PACKAGES.map(key => this.textures.getFrame(key));
+    const giftWidth = packages.reduce((sum, frame) => sum + frame.width, 0);
+    // Reserve space for two sweets and every box at the same integer scale
+    // throughout the run. One gap per item, an extra split and side margins.
+    const fullWidth = 2 * (sweetWidth + 1) + giftWidth + packages.length + 3;
+    return Math.max(1, Math.min(this.propScale - 1, Math.floor(this.display.w / fullWidth)));
+  }
+
   /** Use the same slots for the display and the cat's hand-off animation. */
   private shelfSlots() {
     const count = this.lastShelfCount;
     if (count <= 0) return [];
     const { x, y, w, h } = this.display;
+    const scale = this.pastryScale;
     const sweetWidth = this.textures.getFrame('mac_shelf_pink').width;
     const packages = DISPLAY_PACKAGES.map(key => this.textures.getFrame(key));
     const giftCount = count >= 2 ? this.shelfTier + 1 : 0;
     const giftWidth = (n: number) => packages.slice(0, n).reduce((sum, frame) => sum + frame.width, 0);
-    // Reserve space for two sweets and every box at the same integer scale
-    // throughout the run. One gap per item, an extra split and side margins.
-    const fullWidth = 2 * (sweetWidth + 1) + giftWidth(packages.length) + packages.length + 3;
-    const scale = Math.max(1, Math.min(this.propScale - 1, Math.floor(w / fullWidth)));
     const minGap = Math.max(2, scale);
     const split = giftCount ? 2 * scale : 0;
     const available = Math.floor(w) - 2 * scale - split;
@@ -762,12 +772,17 @@ export class CafeScene extends Phaser.Scene {
       r.eating = m ? PALETTE[m.color]?.fill ?? '#F9CBD6' : null;
       if (m) { this.beltMacarons.splice(this.beltMacarons.indexOf(m), 1); this.tweens.add({ targets: m.sprite, x: sp.x + 8 * s, y: sp.y - 8 * s, scale: 0, duration: 140, ease: 'Quad.in', onComplete: () => m.sprite.destroy() }); }
     }
-    this.tweens.add({ targets: sp, scaleY: s * 0.88, scaleX: s * 1.08, duration: 45, yoyo: true, ease: 'Quad.out' });
-    sp.setTexture(`cat_${r.gen}_${bite % 2 === 0 ? 'chew' : 'open'}`); // the mouth works: shut, open, shut
-    this.time.delayedCall(60, () => { if (r.mode === 'eat' && sp.active) sp.setTexture(`cat_${r.gen}_${bite % 2 === 0 ? 'open' : 'chew'}`); });
     const colour = r.eating;
     if (!colour) return;
-    sfx.crunch(1 + bite * 0.12);
+    sp.setTexture(`cat_${r.gen}_open`);
+    sfx.yum(bite);
+    this.tweens.add({ targets: sp, scaleY: s * 0.88, scaleX: s * 1.08, duration: 95, yoyo: true, ease: 'Quad.out' });
+    this.time.delayedCall(100, () => {
+      if (r.mode === 'eat' && sp.active) sp.setTexture(`cat_${r.gen}_chew`);
+    });
+    if (bite === 2) this.time.delayedCall(245, () => {
+      if (r.mode === 'eat' && sp.active) sp.setTexture(`cat_${r.gen}_open`);
+    });
     const base = Phaser.Display.Color.HexStringToColor(colour).color;
     for (let k = 0; k < 3; k++) { // crumbs: fall from the mouth and lie on the floor by the cat's paws before fading
       const c = this.add.rectangle(sp.x + (5 + Math.random() * 4) * s, sp.y - 7 * s, s, s, k % 2 ? base : 0xf2e2c6).setDepth(sp.depth - 0.5);
@@ -959,13 +974,74 @@ export class CafeScene extends Phaser.Scene {
     r.sprite.clearTint().setAngle(0).setScale(this.roamerScale()).setTexture('cat_' + r.gen + '_open');
   }
 
-  /** Petting: each cat type has its own reaction (see journal). Cosmetic only. */
-  private isSlacking(r: Roamer): boolean { return r.mode === 'nap' || r.mode === 'rest' || r.mode === 'play' || r.mode === 'eat' || (r.mode === 'social' && !!this.social?.started); }
+  // The two counter seats reuse the resting pose, but the cats are on duty.
+  private onCounterDuty(r: Roamer): boolean {
+    return (r.mode === 'rest' && (r.spot === 'counter1' || r.spot === 'counter2')) ||
+      (r.mode === 'work' && this.atWrapSpot(r)) ||
+      (r.mode === 'social' && this.chat?.cat === r && this.chat.started);
+  }
+
+  private cheerCounterCat(r: Roamer): void {
+    const sp = r.sprite, s = this.roamerScale();
+    if (this.cheering.has(sp)) return;
+    this.cheering.add(sp);
+    sp.setTexture(`cat_${r.gen}_happy`);
+    const note = this.add.image(sp.x - 8 * s, sp.y - 16 * s, 'emote_note').setScale(s).setDepth(8000);
+    this.tweens.add({ targets: note, x: note.x - 4 * s, y: note.y - 9 * s, alpha: 0,
+      delay: 180, duration: 750, ease: 'Quad.out', onComplete: () => note.destroy() });
+    // No mode change or position tween while wrapping a box or serving a customer.
+    if (r.mode === 'rest') {
+      r.timer = Math.max(r.timer, 0.8);
+      this.tweens.add({ targets: sp, y: sp.y - 3 * s, duration: 130, yoyo: true, ease: 'Quad.out' });
+    }
+    this.time.delayedCall(750, () => {
+      this.cheering.delete(sp);
+      if (sp.active && this.chat?.cat !== r && sp.texture.key === `cat_${r.gen}_happy`) {
+        sp.setTexture(`cat_${r.gen}_open`);
+      }
+    });
+    sfx.boing(1.7);
+  }
+  private cheering = new WeakSet<Roamer['sprite']>();
+
+  private isSlacking(r: Roamer): boolean {
+    if (this.onCounterDuty(r)) return false;
+    return r.mode === 'nap' || r.mode === 'rest' || r.mode === 'play' || r.mode === 'eat' ||
+      (r.mode === 'social' && !!this.social?.started && (r === this.social.a || r === this.social.b));
+  }
+
+  private caughtReaction(r: Roamer, reaction: 'sad' | 'innocent' | 'laugh'): void {
+    const sp = r.sprite, s = this.roamerScale(), key = `cat_${r.gen}_`;
+    const mark = { sad: 'exclaim', innocent: 'question', laugh: 'note' }[reaction];
+    const icon = this.add.image(sp.x + 7 * s, sp.y - 18 * s, 'emote_' + mark).setScale(s * 0.9).setDepth(8000);
+    this.tweens.add({ targets: icon, y: icon.y - 16, alpha: 0, duration: 700, delay: 200, onComplete: () => icon.destroy() });
+    // A second tap can start a pat immediately. Never overwrite its expression.
+    const change = (ms: number, from: string, to: string) => this.time.delayedCall(ms, () => {
+      if (sp.active && (r.mode === 'idle' || to === 'open') && sp.texture.key === key + from) sp.setTexture(key + to);
+    });
+    if (reaction === 'innocent') {
+      sp.setTexture(key + 'open');
+      for (const t of [230, 570]) {
+        change(t, 'open', 'blink');
+        change(t + 110, 'blink', 'open');
+      }
+    } else {
+      sp.setTexture(key + reaction);
+      change(reaction === 'laugh' ? 1050 : 1400, reaction, 'open');
+      if (sp.originY === 1) this.tweens.add({
+        targets: sp, y: sp.y - (reaction === 'laugh' ? 2 : 6) * s, repeat: reaction === 'laugh' ? 1 : 0,
+        duration: 110, yoyo: true, ease: 'Quad.out',
+      });
+    }
+    sfx.boing(1.4);
+  }
 
   private petCat(r: Roamer): void {
     if (r.mode === 'react' || r.mode === 'lie' || r.mode === 'climb') return;
     // a moment worth posting: tap a cat mid-interaction while an Influencer is on staff
-    const moment: DiaryKind | null = r.mode === 'social' && this.social ? this.social.kind : (this.chat && this.chat.cat === r && this.chat.started) ? 'chat' : r.mode === 'nap' ? 'nap' : r.mode === 'rest' ? 'rest' : r.mode === 'play' ? 'play' : r.mode === 'eat' ? 'eat' : null;
+    const moment: DiaryKind | null = r.mode === 'social' && this.social && (r === this.social.a || r === this.social.b) ? this.social.kind : (this.chat && this.chat.cat === r && this.chat.started) ? 'chat' : r.mode === 'nap' ? 'nap' : r.mode === 'rest' ? 'rest' : r.mode === 'play' ? 'play' : r.mode === 'eat' ? 'eat' : null;
+    const onDuty = this.onCounterDuty(r);
+    if (onDuty) this.cheerCounterCat(r);
     const slacking = this.isSlacking(r);
     if (moment && hasInfluencer(this.ctrl.state) && Math.random() < 0.5) {
       const cats = moment === 'chat' && this.chat ? [r.gen, this.chat.customer.species] : moment === 'cuddle' || moment === 'fight' ? [this.social!.a.gen, this.social!.b.gen] : [r.gen];
@@ -978,20 +1054,23 @@ export class CafeScene extends Phaser.Scene {
       if (!slacking) return; // a chat with a customer goes on; a slacker is still snapped out of it below
     }
 
+    if (onDuty) return;
     if (r.mode === 'nap') this.endNap(r);
-    if (r.mode === 'social' && this.social) { const o = this.social.a === r ? this.social.b : this.social.a; if (o.mode === 'social') { o.mode = 'idle'; o.timer = 1; } this.social = null; }
+    if (r.mode === 'social' && this.social && (this.social.a === r || this.social.b === r)) {
+      for (const cat of [this.social.a, this.social.b]) {
+        cat.mode = cat.next = 'idle';
+        cat.timer = 1;
+        cat.sprite.setTexture(`cat_${cat.gen}_open`);
+      }
+      this.social = null;
+    }
     if (r.sprite.texture.key.endsWith('_back')) r.sprite.setTexture(`cat_${r.gen}_open`);
     if (r.mode === 'eat') { r.mode = 'idle'; r.spot = null; r.timer = 0.5; this.tweens.killTweensOf(r.sprite); r.sprite.setScale(this.roamerScale()).setTexture(`cat_${r.gen}_open`); }
     if (r.mode === 'rest' || r.mode === 'play') { r.mode = 'idle'; r.spot = null; this.tweens.killTweensOf(r.sprite); if (r.sprite.originY !== 1) this.getUp(r.sprite, 200); else r.sprite.setAngle(0).setScale(this.roamerScale()); }
-    if (slacking) { // the first tap only ends the slacking: a startled hop and a "?"; the next tap is the pat
-      const sp0 = r.sprite, s0 = this.roamerScale();
+    if (slacking) { // The next tap is still a normal pat.
       r.timer = Phaser.Math.FloatBetween(1.5, 3); r.alertUntil = this.time.now + 60_000; // snapped out of it: stays on task for a minute
-      this.tweens.add({ targets: sp0, y: sp0.y - 6 * s0, duration: 110, yoyo: true, ease: 'Quad.out' });
-      sp0.setTexture(`cat_${r.gen}_sad`); // 😞 for a moment, then back to normal when its timer runs out
-      this.time.delayedCall(1400, () => { if (sp0.active && sp0.texture.key.endsWith('_sad')) sp0.setTexture(`cat_${r.gen}_open`); });
-      const q = this.add.image(sp0.x + 7 * s0, sp0.y - 18 * s0, Math.random() < 0.5 ? 'emote_question' : 'emote_exclaim').setScale(s0 * 0.9).setDepth(8000);
-      this.tweens.add({ targets: q, y: q.y - 16, alpha: 0, duration: 700, delay: 200, onComplete: () => q.destroy() });
-      sfx.boing(1.4);
+      r.sprite.setAlpha(1);
+      this.caughtReaction(r, pick(['sad', 'innocent', 'laugh']));
       this.ctrl.wake(r.gen, moment ?? r.mode);
       return;
     }
@@ -999,7 +1078,7 @@ export class CafeScene extends Phaser.Scene {
     const sp = r.sprite;
     const s = this.roamerScale();
     this.tweens.killTweensOf(sp);
-    sp.setScale(s);
+    sp.setScale(s).setAlpha(1);
     const emote = (key: string, n: number, spread: number) => {
       for (let i = 0; i < n; i++) {
         const e = this.add.image(sp.x + (Math.random() - 0.5) * spread, sp.y - 16 * s, `emote_${key}`).setScale(s).setDepth(8000).setAlpha(0.95);
@@ -1112,7 +1191,13 @@ export class CafeScene extends Phaser.Scene {
         if (r.timer <= 0) { r.mode = 'idle'; r.timer = 0.5; r.spot = null; this.tweens.killTweensOf(sp); if (r.spot === null && sp.originY !== 1) this.getUp(sp, 240); else this.tweens.add({ targets: sp, scaleX: s, scaleY: s, angle: 0, duration: 200, ease: 'Quad.out' }); }
       } else if (r.mode === 'eat') {
         r.timer -= dt; r.napAcc += dt;
-        if (r.napAcc > 1.0) { r.napAcc = 0; for (let k = 0; k < 2; k++) this.time.delayedCall(k * 200, () => { if (r.mode === 'eat' && r.sprite.active) this.eatOnce(r, k); }); } // 喀、喀, then a 0.6 s pause
+        if (r.napAcc > 1 && r.timer > 0.72) {
+          r.napAcc = 0;
+          this.eatOnce(r);
+          if (r.eating) [215, 465].forEach((delay, i) => this.time.delayedCall(delay, () => {
+            if (r.mode === 'eat' && sp.active) this.eatOnce(r, i + 1);
+          }));
+        }
         if (r.timer <= 0) { r.mode = 'idle'; r.timer = 0.5; r.spot = null; sp.setTexture(`cat_${r.gen}_open`); }
       } else if (r.mode === 'climb') {
         // driven by tweens (see climbTree)
@@ -1150,7 +1235,7 @@ export class CafeScene extends Phaser.Scene {
       if (loved && !r.heart) r.heart = this.add.image(sp.x, sp.y, 'emote_heart').setScale(s * 0.9).setDepth(sp.y + 1);
       if (!loved && r.heart) { r.heart.destroy(); r.heart = null; }
       if (r.heart) r.heart.setPosition(sp.x + 7 * s, sp.y - 17 * s + Math.sin(time / 250 + r.phase) * 2).setDepth(sp.y + 1).setAlpha(0.9);
-      if (r.mode !== 'react' && r.mode !== 'nap' && r.mode !== 'rest' && Math.random() < 0.0015) {
+      if (r.mode !== 'react' && r.mode !== 'nap' && r.mode !== 'rest' && r.mode !== 'eat' && sp.texture.key.endsWith('_open') && Math.random() < 0.0015) {
         sp.setTexture('cat_' + r.gen + '_blink');
         this.time.delayedCall(120, () => { if (sp.active && sp.texture.key.endsWith('_blink')) sp.setTexture('cat_' + r.gen + '_open'); });
       }
@@ -1189,7 +1274,7 @@ export class CafeScene extends Phaser.Scene {
   private spawnBeltMacaron(fromHero = false): void {
     if (this.beltMacarons.length >= MAX_BELT_MACARONS) return;
     const color = Phaser.Utils.Array.GetRandom(this.macaronKeys).slice(4);
-    const scale = this.propScale;
+    const scale = this.pastryScale;
     const start = this.path[0];
     const m = this.add.image(start.x, start.y, `ball_${color}`).setScale(scale * 0.2).setAlpha(0).setDepth(this.belts[0].depth + 1);
     const item: BeltMacaron = { sprite: m, seg: 0, t: 0, color, flying: true };
@@ -1224,7 +1309,7 @@ export class CafeScene extends Phaser.Scene {
     if (!sp.active || !this.textures.exists(key)) return;
     sp.setTexture(key);
     const s = this.propScale;
-    const size = key.startsWith('mac_') ? s / SHOP_GRID : s;
+    const size = this.pastryScale;
     sp.setScale(size);
     this.tweens.add({ targets: sp, scale: size * 1.1, duration: 90, yoyo: true, ease: 'Quad.out' });
     if (key.startsWith('mac_')) { const f = this.add.image(sp.x, sp.y, 'star').setScale(s * 0.8).setAlpha(0.9).setDepth(sp.depth + 1); this.tweens.add({ targets: f, scale: s * 2, alpha: 0, duration: 260, onComplete: () => f.destroy() }); }
@@ -1263,7 +1348,7 @@ export class CafeScene extends Phaser.Scene {
         const len = Math.hypot(b.x - a.x, b.y - a.y);
         const left = (1 - m.t) * len;
         if (remaining < left) { m.t += remaining / len; remaining = 0; }
-        else { remaining -= left; m.seg++; m.t = 0; if (m.seg === 1) { this.animateStation(2); this.transformItem(m, `mac_${m.color}`); } }
+        else { remaining -= left; m.seg++; m.t = 0; if (m.seg === 1) { this.animateStation(2); this.transformItem(m, `mac_shelf_${m.color}`); } }
       }
       if (m.seg >= this.path.length - 1) {
         this.beltMacarons.splice(i, 1);
@@ -1274,7 +1359,7 @@ export class CafeScene extends Phaser.Scene {
           y: this.sack.y + (SACK_MOUTH.y - this.sack.height) * this.sack.scaleY,
         };
         m.sprite.setDepth(this.sack.depth + 1);
-        this.tweens.add({ targets: m.sprite, x: mouth.x, y: mouth.y, scale: this.propScale * 0.6, duration: 240, ease: 'Quad.in', onComplete: () => {
+        this.tweens.add({ targets: m.sprite, x: mouth.x, y: mouth.y, scale: this.pastryScale * 0.6, duration: 240, ease: 'Quad.in', onComplete: () => {
           m.sprite.setDepth(this.sack.depth + 0.25); // between the back of the bag and its cuff
           this.tweens.add({ targets: m.sprite, y: mouth.y + 5 * this.propScale, alpha: 0, duration: 150, ease: 'Quad.in', onComplete: () => m.sprite.destroy() });
           this.bounce(this.sack);
@@ -1852,7 +1937,7 @@ export class CafeScene extends Phaser.Scene {
             if (scratch) this.tweens.add({ targets: att.sprite, angle: d * 18, scaleY: s * 1.1, duration: 100, ease: 'Quad.out', yoyo: true, onComplete: () => { att.sprite.setAngle(0).setScale(s, s); } }); // rear up and rake
             else this.tweens.add({ targets: att.sprite, x: ax + d * 4 * s, y: ay - 6 * s, duration: 110, ease: 'Quad.out', yoyo: true, onComplete: () => att.sprite.setPosition(ax, ay) }); // hop and swat
             this.time.delayedCall(100, () => {
-              if (!def.sprite.active) return;
+              if (!def.sprite.active || this.social !== so) return;
               this.tweens.add({ targets: def.sprite, angle: d * 14, x: def.sprite.x + d * 2 * s, duration: 90, yoyo: true, ease: 'Quad.out', onComplete: () => def.sprite.setAngle(0) });
               if (scratch) { const m = this.add.image(def.sprite.x - d * 4 * s, ay - 11 * s, 'emote_scratch').setScale(s * 0.7).setDepth(8000); this.tweens.add({ targets: m, alpha: 0, y: m.y - 6, duration: 450, delay: 120, onComplete: () => m.destroy() }); }
               else for (let k = 0; k < 3; k++) { const sp = this.add.image(mid + (Math.random() - 0.5) * 10 * s, ay - 10 * s, 'star').setScale(s * 0.6).setDepth(8000); this.tweens.add({ targets: sp, x: sp.x + (Math.random() - 0.5) * 30, y: sp.y - 10 - Math.random() * 20, alpha: 0, duration: 400, onComplete: () => sp.destroy() }); }

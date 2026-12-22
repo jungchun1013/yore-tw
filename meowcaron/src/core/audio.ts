@@ -88,23 +88,39 @@ export class Sfx {
     src.start(t0); src.stop(t0 + dur + 0.02);
   }
 
-  /** A crisp little crunch (喀): a very short band-passed noise tick, for a cat biting a macaron. */
-  crunch(pitch = 1): void {
+  /** One voiced "yum". Slide from the narrow y to an open vowel, then hum with the mouth shut. */
+  yum(bite: number): void {
     if (!this.enabled || this.muted) return;
     const ctx = this.ensure();
     if (!ctx || !this.master) return;
-    const dur = 0.06;
-    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-    const src = ctx.createBufferSource(); src.buffer = buf;
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900 * pitch; bp.Q.value = 1.2;
-    const g = ctx.createGain();
-    const t0 = ctx.currentTime;
-    g.gain.setValueAtTime(0.55, t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(bp).connect(g).connect(this.master);
-    src.start(t0); src.stop(t0 + dur + 0.01);
+    const t = ctx.currentTime, end = t + (bite === 2 ? 0.245 : 0.185);
+    const pitch = [310, 345, 295][bite] ?? 310;
+    const voice = ctx.createOscillator(), hum = ctx.createOscillator();
+    voice.type = 'sawtooth';
+    for (const source of [voice, hum]) {
+      source.frequency.setValueAtTime(pitch * 0.87, t);
+      source.frequency.linearRampToValueAtTime(pitch * 1.12, t + 0.055);
+      source.frequency.exponentialRampToValueAtTime(pitch * (bite === 2 ? 0.69 : 0.86), end);
+    }
+    for (const [start, vowel, gain] of [[340, 860, 0.52], [2750, 1510, 0.34], [3360, 2990, 0.15]]) {
+      const filter = ctx.createBiquadFilter(), level = ctx.createGain();
+      filter.type = 'bandpass';
+      filter.Q.value = 4;
+      filter.frequency.setValueAtTime(start, t);
+      filter.frequency.linearRampToValueAtTime(vowel, t + 0.055);
+      level.gain.setValueAtTime(0, t);
+      level.gain.linearRampToValueAtTime(gain, t + 0.024);
+      level.gain.setValueAtTime(gain, t + 0.083);
+      level.gain.linearRampToValueAtTime(0, t + 0.127);
+      voice.connect(filter).connect(level).connect(this.master);
+    }
+    const lips = ctx.createGain();
+    lips.gain.setValueAtTime(0, t);
+    lips.gain.linearRampToValueAtTime(0.15, t + 0.106);
+    lips.gain.linearRampToValueAtTime(0, end);
+    hum.connect(lips).connect(this.master);
+    voice.start(t); voice.stop(t + 0.13);
+    hum.start(t); hum.stop(end);
   }
 
   /** Soft "boing" (ㄉㄨㄞ): a sine that drops quickly in pitch with a little wobble, like poking jelly. */

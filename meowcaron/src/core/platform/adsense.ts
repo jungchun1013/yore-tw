@@ -10,6 +10,8 @@ declare global {
       status?(): 'ask' | 'off' | 'loading' | 'unavailable' | 'ready';
       choose?(value: 'yes' | 'no'): boolean;
       available(): boolean;
+      offerReward?(name: RewardName): boolean;
+      lastBreakStatus?(): string;
       reward(name: RewardName, hooks: { pause(): void; resume(): void }): Promise<boolean>;
     };
   }
@@ -25,7 +27,10 @@ export class AdSensePlatform implements PlatformAdapter {
   happyTime(): void {}
   onAdStateChange(cb: (playing: boolean) => void): void { this.adCb = cb; }
   storage() { return null; }
-  rewardAvailable(): boolean { return window.yoreAds?.available() === true; }
+  rewardAvailable(name: RewardName): boolean {
+    const ads = window.yoreAds;
+    return ads?.offerReward ? ads.offerReward(name) : ads?.available() === true;
+  }
 
   async showRewarded(name: RewardName): Promise<RewardedResult> {
     const ads = window.yoreAds;

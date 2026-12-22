@@ -91,7 +91,7 @@ export const SPOT_TEXT: Record<string, string[]> = {
   fish: ['{a} hugged the giant fish and bunny-kicked it for a full minute, then fell asleep.', 'The fish plush went home with {a} today.'],
   cattree: ['{a} climbed to the top of the post and supervised the whole bakery from there.', 'From the top of the post, {a} judged everyone.'],
   basket: ['{a} curled up in the wicker basket. Exactly one basketful.', 'The basket today contains: {a}.'],
-  counter: ['{a} sat at the counter and watched the street for a while. "Checking on customers."', '{a} took a break by the display case and stared at the macarons like a customer.'],
+  counter: ['{a} greeted every customer at the counter.', '{a} lined up the macarons in the display case.'],
   oven: ['{a} fell asleep beside the oven. The oven is warm. This is apparently allowed.', 'Found {a} asleep by the oven.'],
   window: ['{a} stared out of the window for a long time. There was nothing outside.', '{a} says it was watching for customers. It was a pigeon.'],
   scratcher: ['{a} left a fresh new groove in the log. Very satisfied.', '{a} clawed the log until it forgot about work.'],
