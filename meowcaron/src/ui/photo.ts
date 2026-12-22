@@ -1,43 +1,52 @@
-import type { DiaryEntry } from '../core/types';
+import type { DiaryBg, DiaryEntry } from '../core/types';
 import { CAT_BY_ID } from '../content/cats';
 import { SPECIES_BY_ID } from '../content/customers';
-import { catCanvas, animalCanvas, emoteCanvas, propCanvas, starCanvas, furnitureCanvas } from '../game/sprites/pixel';
+import { catCanvas, animalCanvas, emoteCanvas, propCanvas, starCanvas, furnitureCanvas, furniturePreview, macaronCanvas } from '../game/sprites/pixel';
+import { drawBakery, type Surface } from '../game/scenes/bakery';
+import { HOUSE_DOOR, basketFront } from '../game/sprites/objects';
+import { shop } from '../game/shopPalette';
 import { FURNITURE_BY_ID } from '../content/furniture';
-import { UI } from '../content/palette';
-import type { DiaryBg, DiaryKind } from '../core/types';
 
 const px = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
 
-/** Little pixel scenes: inside the shop, the counter, the shop front, a park, the roof at sunset, a back alley, the night sky. */
-function paintBackground(ctx: CanvasRenderingContext2D, W: number, H: number, bg: DiaryBg, kind: DiaryKind): void {
-  void kind;
+/** Reuse the same awning, panes, sunlight and planks at the diary's one-pixel scale. */
+function paintShop(ctx: CanvasRenderingContext2D, W: number, H: number, x: number, y: number): void {
+  const surface: Surface = {
+    fillStyle(color, alpha = 1) {
+      ctx.fillStyle = '#' + color.toString(16).padStart(6, '0');
+      ctx.globalAlpha = alpha;
+      return this;
+    },
+    fillRect(left, top, w, h) {
+      ctx.fillRect(left, top, w, h);
+      return this;
+    },
+  };
+  ctx.save();
+  ctx.translate(x, y);
+  drawBakery(surface, W - x, H - y, 20, 1);
+  ctx.restore();
+}
+
+function paintBackground(ctx: CanvasRenderingContext2D, W: number, H: number, bg: DiaryBg): void {
   switch (bg) {
     case 'window':
-      px(ctx, 0, 0, W, H, UI.wall); px(ctx, 0, 30, W, H - 30, UI.floor);
-      px(ctx, 16, 4, 32, 22, '#6E5247'); px(ctx, 18, 6, 28, 18, '#C4DEF5'); px(ctx, 20, 8, 10, 6, '#FFFFFF'); px(ctx, 31, 6, 2, 18, '#6E5247'); // a window with sky and a cloud
-      break;
-    case 'kitchen':
-    case 'oven':
-    case 'cushion': case 'bed': case 'cathouse': case 'tent': case 'fish': case 'cattree': case 'scratcher': case 'hangball':
-      px(ctx, 0, 0, W, H, UI.floor);
-      ctx.fillStyle = 'rgba(0,0,0,0.05)';
-      for (let y = 0; y < H; y += 8) for (let x = ((y / 8) % 2) * 8; x < W; x += 16) ctx.fillRect(x, y, 8, 8);
-      px(ctx, 0, 0, W, 6, UI.wall); px(ctx, 0, 6, W, 2, '#E8C9B3');
+      paintShop(ctx, W, H, 0, 0);
       break;
     case 'counter':
-      px(ctx, 0, 0, W, H, UI.floor);
-      px(ctx, 0, 30, W, 9, '#F7E8DC'); px(ctx, 0, 39, W, 5, '#DCBDA3'); px(ctx, 0, 29, W, 1, '#5A4038');
-      for (let i = 0; i < 5; i++) { px(ctx, 6 + i * 12, 32, 5, 4, ['#F9CBD6', '#BFE8D4', '#FBECA6', '#C4DEF5', '#DCCBF2'][i]); }
+      paintShop(ctx, W, H, 0, -18);
+      px(ctx, 0, 29, W, 10, shop.cream);
+      px(ctx, 0, 39, W, 5, shop.wheat);
+      // Leave the central 24 pixels clear for the portrait.
+      ['pink', 'mint', 'lemon', 'sky'].forEach((flavour, i) => ctx.drawImage(macaronCanvas(flavour), [1, 11, 45, 55][i], 30, 8, 8));
       break;
     case 'front':
-      px(ctx, 0, 0, W, H, '#C4DEF5');                       // sky
-      px(ctx, 0, 0, W, 10, '#D6E8F8');
-      px(ctx, 0, 12, W, 20, '#FBEFE6');                      // shop wall
-      for (let x = 0; x < W; x += 8) px(ctx, x, 12, 4, 5, (x / 8) % 2 ? '#F28CA3' : '#FFF7F0'); // awning stripes
-      px(ctx, 0, 17, W, 1, '#5A4038');
-      px(ctx, 40, 20, 12, 12, '#FAD6BC'); px(ctx, 44, 23, 4, 4, '#C4DEF5'); px(ctx, 39, 19, 14, 1, '#5A4038'); // door
-      px(ctx, 6, 20, 16, 8, '#C4DEF5'); px(ctx, 5, 19, 18, 1, '#5A4038');                                         // window
-      px(ctx, 0, 32, W, H - 32, '#D9CFC7'); for (let x = 0; x < W; x += 10) px(ctx, x, 36, 6, 1, '#C7BBB1');       // pavement
+      px(ctx, 0, 0, W, 12, shop.sky);
+      paintShop(ctx, W, H, -16, 12);
+      px(ctx, 46, 15, 14, 17, shop.wheat);
+      px(ctx, 48, 17, 10, 8, shop.sky);
+      px(ctx, 47, 26, 2, 2, shop.maple);
+      px(ctx, 0, 32, W, H - 32, '#D9CFC7'); for (let x = 0; x < W; x += 10) px(ctx, x, 36, 6, 1, '#C7BBB1');
       break;
     case 'park':
       px(ctx, 0, 0, W, H, '#CFE7F7'); px(ctx, 6, 5, 14, 5, '#FFFFFF'); px(ctx, 40, 8, 12, 4, '#FFFFFF');       // sky + clouds
@@ -63,6 +72,9 @@ function paintBackground(ctx: CanvasRenderingContext2D, W: number, H: number, bg
       ctx.fillStyle = '#FFF3B0'; for (let i = 0; i < 14; i++) ctx.fillRect((i * 37 + 5) % W, (i * 23) % 26, 1, 1);
       px(ctx, 50, 4, 7, 7, '#FFF3B0'); px(ctx, 52, 4, 5, 5, '#3E3A5E');                                         // crescent moon
       break;
+    default:
+      // The kitchen, oven and every furniture photo start just below the sill.
+      paintShop(ctx, W, H, 0, -18);
   }
 }
 
@@ -84,22 +96,39 @@ export function renderPhoto(e: DiaryEntry): string {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  paintBackground(ctx, W, H, e.bg ?? (e.kind === 'star' ? 'night' : 'kitchen'), e.kind);
+  paintBackground(ctx, W, H, e.bg ?? (e.kind === 'star' ? 'night' : 'kitchen'));
   if (e.kind === 'nap' && (e.bg ?? 'oven') === 'oven') ctx.drawImage(propCanvas('oven', 1), 44, 2, 18, 18);
   const cats = e.cats.length ? e.cats : ['shopcat'];
   const happy = e.kind !== 'nap';
   const furn = e.bg && FURNITURE_BY_ID[e.bg] ? FURNITURE_BY_ID[e.bg] : null;
   if (furn && cats.length) {
     // the exact piece the cat used, with the cat posed on / in / beside it
-    const fimg = furnitureCanvas(furn.sprite);
+    const fimg = furniturePreview(furn.sprite);
     const fx = Math.round(W / 2 - fimg.width / 2), fy = H - 4 - fimg.height;
     const cat = subject(cats[0], e.kind !== 'nap', e.kind === 'nap');
     const drawCat = (x: number, y: number, lying: boolean) => { if (lying) { ctx.save(); ctx.translate(x + 12, y + 12); ctx.rotate(Math.PI / 2); ctx.drawImage(cat, -12, -12); ctx.restore(); } else ctx.drawImage(cat, x, y); };
-    if (furn.inside) { drawCat(fx + fimg.width / 2 - 12, fy + fimg.height - 22, false); ctx.drawImage(fimg, fx, fy); }
+    if (furn.inside) {
+      const door = HOUSE_DOOR;
+      px(ctx, fx+door.x, fy+door.y, door.w, door.h, shop.cocoa);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(fx+door.x, fy+door.y, door.w, door.h);
+      ctx.clip();
+      drawCat(fx+door.x+door.w/2-12, fy+door.y+door.h-24, false);
+      ctx.restore();
+      ctx.drawImage(furnitureCanvas(furn.sprite), fx, fy);
+    } else if (furn.id === 'basket') {
+      ctx.drawImage(fimg, fx, fy);
+      drawCat(fx, fy - 6, false);
+      ctx.drawImage(basketFront(fimg),fx,fy);
+    } else if (furn.id === 'tent' || furn.id === 'tent2') {
+      ctx.drawImage(fimg, fx, fy);
+      drawCat(fx+3, fy+6, false);
+    }
     else if (furn.id === 'cattree') { ctx.drawImage(fimg, fx, fy); drawCat(fx + fimg.width / 2 - 12, fy - 14, false); }
-    else if (furn.id === 'scratcher') { ctx.drawImage(fimg, fx, fy); drawCat(fx + fimg.width + 2, fy + fimg.height - 22, false); ctx.drawImage(emoteCanvas('scratch'), fx + 2, fy + 8); }
-    else if (furn.id === 'fishbowl') { ctx.drawImage(fimg, fx, fy); const def = CAT_BY_ID[cats[0]]; ctx.drawImage(def ? catCanvas(def.coat, def.accessory, 'back') : cat, fx + fimg.width / 2 - 12, fy + fimg.height - 14); }
-    else if (furn.id === 'hangball') { ctx.drawImage(fimg, fx, fy); ctx.drawImage(furnitureCanvas('hangball_ball'), fx + 7, fy + 2); drawCat(fx + 4, fy + fimg.height - 20, false); }
+    else if (furn.id === 'scratcher') { ctx.drawImage(fimg, fx, fy); drawCat(fx + fimg.width - 2, fy + fimg.height - 22, false); ctx.drawImage(emoteCanvas('scratch'), fx + 6, fy + 8); }
+    else if (furn.id === 'fishbowl') { ctx.drawImage(fimg, fx+9, fy-4); const def = CAT_BY_ID[cats[0]]; ctx.drawImage(def ? catCanvas(def.coat, def.accessory, 'back') : cat, fx-12, H-26); }
+    else if (furn.id === 'hangball') { ctx.drawImage(fimg, fx, fy); drawCat(fx + 4, fy + fimg.height - 20, false); }
     else { ctx.drawImage(fimg, fx, fy); drawCat(fx + fimg.width / 2 - 12, fy - 10 + (furn.id === 'fish' ? 4 : 0), e.kind === 'nap' && furn.id !== 'fish'); }
     if (e.kind === 'nap') ctx.drawImage(emoteCanvas('zzz'), fx + fimg.width / 2 + 6, Math.max(2, fy - 18));
     return (cache[key] = c.toDataURL());

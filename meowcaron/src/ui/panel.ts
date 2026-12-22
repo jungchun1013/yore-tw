@@ -6,7 +6,7 @@ import { ACHIEVEMENTS } from '../content/achievements';
 import { availableUpgrades, genCost, genCostN, maxAffordable, genProduction, globalMultiplier, PRESTIGE, timeToAfford, boostMultiplier, offlineRate, offlineHours, OFFLINE, nextStarAt, lovedCount, PET, heatCap, slackCount, SLACK, SLACK_KINDS } from '../core/economy';
 import { fmt, fmtInt, fmtTime } from '../core/format';
 import { $, el, toast, openModal } from './dom';
-import { catCanvas, iconDataUrl, propCanvas, toyCanvas, patCanvas, emoteCanvas, macaronCanvas } from '../game/sprites/pixel';
+import { catCanvas, iconDataUrl, propPreview, toyCanvas, patCanvas, emoteCanvas, macaronCanvas } from '../game/sprites/pixel';
 import { hasInfluencer } from '../core/economy';
 import { RUSH } from '../core/controller';
 import { showJournal } from './journal';
@@ -27,7 +27,7 @@ function upgradeIcon(key: string): string {
     const m = /^prop:(\w+):(\d)$/.exec(key);
     const t = /^toy:(\w+)$/.exec(key);
     const p = /^pat:(\w+)$/.exec(key);
-    upIcon[key] = m ? propCanvas(m[1], Number(m[2]), 4).toDataURL() : t ? toyCanvas(t[1]).toDataURL() : p ? patCanvas(p[1]).toDataURL() : iconDataUrl(key);
+    upIcon[key] = m ? propPreview(m[1], Number(m[2]), 4).toDataURL() : t ? toyCanvas(t[1]).toDataURL() : p ? patCanvas(p[1]).toDataURL() : iconDataUrl(key);
   }
   return upIcon[key];
 }
@@ -220,6 +220,14 @@ export function initPanel(ctrl: GameController): void {
     }));
   };
 
+  const stage = $('#stage');
+  const refreshRewards = () => {
+    btnRush.hidden = !ctrl.rushAvailable();
+    btnRush.textContent = t(stage.clientWidth < 640 ? 'rushShort' : 'rushLong', { m: RUSH.mult });
+    const double = document.getElementById('btn-offline-double');
+    if (double && !ctrl.adInFlight) double.hidden = !ctrl.platform.rewardAvailable();
+  };
+  window.addEventListener('yore-ads-ready', refreshRewards);
   const renderFast = () => {
     const s = ctrl.state;
     hudMac.textContent = fmtInt(s.macarons);
@@ -231,12 +239,7 @@ export function initPanel(ctrl: GameController): void {
     btnPrestige.disabled = gain < PRESTIGE.minStars;
     prestigeGain.textContent = `(+${gain} ★)`;
     prestigeHint.textContent = gain < 1 ? t('firstStarHint', { base: fmt(nextStarAt(s)), sofar: fmt(s.allTimeEarned) }) : t('nextStarHint', { n: fmt(nextStarAt(s)) });
-    const boost = ctrl.boostActive(); // running effects are pixel bars on the stage, not pills
-    const cd = ctrl.rushCooldownLeftMs();
-    btnRush.hidden = boost || cd > 0; // no countdown: it simply appears when ready
     btnRush.disabled = ctrl.adInFlight;
-    const narrow = window.innerWidth < 700;
-    btnRush.textContent = narrow ? t('rushShort', { m: RUSH.mult }) : t('rushLong', { m: RUSH.mult });
     playtime.textContent = t('footer', { t: fmtTime(s.playTimeMs / 1000) });
     starsCount.textContent = s.starFragments > 0 ? `${s.stars} ✦${s.starFragments}` : String(s.stars);
     gramBadge.hidden = !hasInfluencer(s) && s.followers === 0;
@@ -265,7 +268,7 @@ export function initPanel(ctrl: GameController): void {
   const loop = () => {
     renderFast();
     const now = performance.now();
-    if (now - lastSlow > 200) { lastSlow = now; renderCats(); renderUpgrades(); renderStarShop(); }
+    if (now - lastSlow > 200) { lastSlow = now; refreshRewards(); renderCats(); renderUpgrades(); renderStarShop(); }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
@@ -350,6 +353,15 @@ function showSettings(ctrl: GameController): void {
   soundBtn.onclick = () => { ctrl.toggleSound(); syncSound(); };
   syncSound();
   body.append(soundRow, langRow);
+  if (window.yoreAds && ctrl.platform.name === 'adsense') {
+    const link = (href: string, label: string) => el('a', { href, target: '_blank', rel: 'noopener' }, [label + ' ↗']);
+    const links = el('div', { class: 'settings-row settings-links' }, [
+      link(lang() === 'zh' ? '/zh-TW/privacy#ads' : '/privacy#ads', t('adSettings')),
+    ]);
+    const url = window.yoreAds.supportUrl;
+    if (url?.startsWith('https://')) links.append(link(url, '☕ ' + t('support')));
+    body.append(links);
+  }
   const actions = el('div', { class: 'actions' });
   const replay = el('button', { class: 'btn', id: 'btn-tutorial-reset' }, [t('resetTutorial')]);
   const reset = el('button', { class: 'btn', id: 'btn-hard-reset' }, [t('wipe')]);
@@ -364,7 +376,7 @@ function showSettings(ctrl: GameController): void {
   };
 }
 
-/** Welcome-back modal for offline earnings. Resolves when dismissed. */
+/** Keep the free claim available even if the ad bridge never loads. */
 export function showOfflineModal(ctrl: GameController): void {
   const p = ctrl.pendingOffline;
   if (!p) return;
@@ -373,18 +385,19 @@ export function showOfflineModal(ctrl: GameController): void {
     el('p', {}, [t(p.capped ? 'offlineBodyLong' : 'offlineBody', { t: fmtTime(p.seconds), h: offlineHours(ctrl.state), p: Math.round(offlineRate(ctrl.state) * 100), tail: Math.round(OFFLINE.tailRate * 100) })]),
     el('div', { class: 'big', id: 'offline-amount' }, [`🍪 ${fmt(p.amount)}`]),
   ]);
-  const actions = el('div', { class: 'actions' });
-  const claim = el('button', { class: 'btn', id: 'btn-offline-claim' }, [t('collect')]);
-  const dbl = el('button', { class: 'btn primary', id: 'btn-offline-double' }, [t('collect2x')]);
+  const actions = el('div', { class: 'actions offline-options' });
+  const claim = el('button', { class: 'btn primary', id: 'btn-offline-claim' }, [t('collect', { n: fmt(p.amount) })]);
+  const dbl = el('button', { class: 'btn', id: 'btn-offline-double' }, [t('collect2x', { n: fmt(2 * p.amount) })]);
+  dbl.hidden = !ctrl.platform.rewardAvailable();
   actions.append(claim, dbl); body.append(actions);
   const close = openModal(body, { dismissable: false });
-  const lock = () => { claim.setAttribute('disabled', '1'); dbl.setAttribute('disabled', '1'); };
-  claim.onclick = () => { lock(); ctrl.claimOffline(false); close(); };
-  dbl.onclick = async () => {
-    lock();
-    const ok = await ctrl.doubleOfflineViaAd();
-    ctrl.claimOffline(ok);
-    if (!ok) toast(t('adUnavailable'));
+  const collect = async (watchAd: boolean) => {
+    if (claim.disabled || ctrl.pendingOffline !== p) return;
+    claim.disabled = dbl.disabled = true;
+    const doubled = await ctrl.collectOffline(watchAd);
     close();
+    if (watchAd && !doubled) toast(t('adUnavailable'));
   };
+  claim.onclick = () => collect(false);
+  dbl.onclick = () => collect(true);
 }

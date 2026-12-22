@@ -27,7 +27,7 @@ export const OFFLINE = {
   maxHours: 48,
   /** absences shorter than this (seconds) are just a tab switch: credited at full speed, no welcome-back screen */
   graceSeconds: 300,
-  /** away at least this long: the whole floor is found asleep and has to be tapped awake */
+  /** After a long absence a few helpers may be asleep in the shop. */
   dozeAfterSeconds: 1800,
 };
 

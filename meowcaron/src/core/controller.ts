@@ -1,7 +1,7 @@
 import type { GameState, DiaryEntry } from './types';
 import * as eco from './economy';
 import { load, save, wipe, type Storage } from './save';
-import type { PlatformAdapter } from './platform/adapter';
+import type { PlatformAdapter, RewardedResult, RewardName } from './platform/adapter';
 import { Analytics } from './events';
 import { sfx } from './audio';
 import { CAT_BY_ID } from '../content/cats';
@@ -10,6 +10,7 @@ import { SPECIES_BY_ID } from '../content/customers';
 export const RUSH = eco.RUSH;
 
 export type GameEvent =
+  | { type: 'ad'; playing: boolean }
   | { type: 'change' }
   | { type: 'click'; value: number; combo: number }
   | { type: 'buy'; gen: string; n: number }
@@ -36,6 +37,7 @@ export interface PendingOffline { amount: number; seconds: number; capped: boole
 export class GameController {
   state: GameState;
   adInFlight = false;
+  private adPlaying = false;
   /** when each special cat's ability can be petted again (ms timestamps); set by the scene */
   private listeners: ((e: GameEvent) => void)[] = [];
   private timer: number | null = null;
@@ -49,7 +51,7 @@ export class GameController {
   constructor(private storage: Storage, readonly platform: PlatformAdapter, readonly analytics: Analytics) {
     this.state = load(storage);
     sfx.enabled = this.state.sound;
-    platform.onAdStateChange((playing) => { sfx.muted = playing; });
+    platform.onAdStateChange((playing) => this.setAdPlaying(playing));
   }
 
   now(): number { return Date.now(); }
@@ -86,9 +88,12 @@ export class GameController {
     this.save();
   }
 
-  claimOffline(doubled: boolean): void {
+  async collectOffline(watchAd: boolean): Promise<boolean> {
     const p = this.state.pendingOffline;
-    if (!p) return;
+    if (!p || this.adInFlight) return false;
+    const doubled = watchAd && await this.requestReward('offline_double');
+    if (this.state.pendingOffline !== p) return false;
+    if (doubled) this.state.rushReadyAt = Math.max(this.state.rushReadyAt, this.now() + RUSH.cooldownMs);
     const amount = p.amount * (doubled ? 2 : 1);
     eco.earn(this.state, amount);
     this.state.pendingOffline = null;
@@ -96,6 +101,7 @@ export class GameController {
     this.emit({ type: 'offline', amount, seconds: p.seconds, capped: p.capped });
     this.changed();
     this.save();
+    return doubled;
   }
 
   start(): void {
@@ -203,23 +209,60 @@ export class GameController {
     this.emit({ type: 'prestige', stars: gained });
     this.changed();
     this.save();
-    // Natural break: interstitial allowed here (no-op in Basic Launch / mock).
-    this.platform.gameplayStop();
-    await this.platform.showMidgame();
-    this.platform.gameplayStart();
+    if (this.platform.name === 'crazygames' && this.platform.showMidgame && !this.adInFlight) {
+      this.adInFlight = true;
+      this.setAdPlaying(true);
+      try {
+        await this.platform.showMidgame();
+      } catch {
+        // The new shop is already saved even if the SDK rejects the break.
+      } finally {
+        this.setAdPlaying(false);
+        this.adInFlight = false;
+      }
+    }
     return gained;
   }
 
-  rushAvailable(): boolean { return !this.adInFlight && this.now() >= this.state.rushReadyAt && !this.boostActive(); }
-  rushCooldownLeftMs(): number { return Math.max(0, this.state.rushReadyAt - this.now()); }
+  private setAdPlaying(playing: boolean): void {
+    if (this.adPlaying === playing || (playing && !this.adInFlight)) return;
+    this.adPlaying = playing;
+    sfx.muted = playing;
+    if (playing) this.pause();
+    else {
+      // The break is neither active baking time nor offline time.
+      this.save();
+      if (!document.hidden) this.resume();
+    }
+    this.emit({ type: 'ad', playing });
+  }
+
+  private async requestReward(name: RewardName): Promise<boolean> {
+    const kind = name === 'catnip_rush' ? 'rush' : 'offline';
+    this.adInFlight = true;
+    this.analytics.track('rewarded_request', { kind });
+    let result: RewardedResult = 'error';
+    try {
+      result = await this.platform.showRewarded(name);
+    } catch {
+      // A failed request still settles the regular offline claim.
+    } finally {
+      this.setAdPlaying(false);
+      this.adInFlight = false;
+      if (document.hidden && this.timer !== null) this.pause();
+    }
+    this.analytics.track('rewarded_result', { kind, result });
+    return result === 'done';
+  }
+
+  rushAvailable(): boolean {
+    return !this.adInFlight && !this.pendingOffline && this.now() >= this.state.rushReadyAt &&
+      !this.boostActive() && this.platform.rewardAvailable();
+  }
 
   async startRush(): Promise<boolean> {
     if (!this.rushAvailable()) return false;
-    this.analytics.track('rewarded_request', { kind: 'rush' });
-    this.adInFlight = true;
-    const r = await this.platform.showRewarded().finally(() => { this.adInFlight = false; });
-    this.analytics.track('rewarded_result', { kind: 'rush', result: r });
-    if (r !== 'done') return false;
+    if (!await this.requestReward('catnip_rush')) return false;
     const now = this.now();
     this.state.boostUntil = now + RUSH.durationMs;
     this.state.boostMult = RUSH.mult;
@@ -228,15 +271,6 @@ export class GameController {
     this.changed();
     this.save();
     return true;
-  }
-
-  async doubleOfflineViaAd(): Promise<boolean> {
-    if (this.adInFlight) return false;
-    this.analytics.track('rewarded_request', { kind: 'offline' });
-    this.adInFlight = true;
-    const r = await this.platform.showRewarded().finally(() => { this.adInFlight = false; });
-    this.analytics.track('rewarded_result', { kind: 'offline', result: r });
-    return r === 'done';
   }
 
   buyFurniture(id: string): boolean {

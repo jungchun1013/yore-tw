@@ -278,6 +278,12 @@ test('furniture: buy, auto-place, put away; floor shows what is placed', async (
   await page.waitForFunction(() => !!window.__mc?.debug?.furniture);
   expect(await page.evaluate(() => window.__mc!.debug!.furniture())).toEqual(['cushion']); // the free cushion
   await page.locator('#btn-furniture').click();
+  const hangingBall = await page.evaluate(() => {
+    const s = window.__mc!.sprites;
+    const thumbnail = document.querySelector<HTMLImageElement>('.furn-row[data-furniture="hangball"] img')!.src;
+    return thumbnail === s.furniturePreview('hangball', 4).toDataURL() && thumbnail !== s.furnitureCanvas('hangball', 4).toDataURL();
+  });
+  expect(hangingBall).toBe(true);
   await page.locator('[data-buy-furniture="cattree"]').click();
   await page.locator('[data-buy-furniture="cathouse"]').click();
   let s = await state(page);
@@ -309,6 +315,34 @@ test('Traditional Chinese: language toggle localizes UI, names and numbers', asy
   await page.locator('#btn-lang-switch').click();
   await page.waitForFunction(() => !!window.__mc && document.documentElement.lang === 'en');
   await expect(page.locator('.cat[data-cat="kitten"] .name')).toContainText('Kitten');
+});
+
+test('a passing macaron cannot override an already selected toy', async ({ page }) => {
+  await fresh(page, { version: 1, totalEarned: 1e6, allTimeEarned: 1e6, gens: { kitten: 1 },
+    furnitureOwned: ['cushion','hangball'], furnitureSlots: ['hangball',null,null,null], lastTick: Date.now() });
+  await page.waitForFunction(() => window.__mc?.debug?.roamer() && window.__mc.debug.furniture().includes('hangball'));
+  const choice = await page.evaluate(() => {
+    const scene = window.__mc!.debug!.scene() as {
+      roamers: { mode: string; spot: string | null; timer: number; alertUntil: number; sprite: { y: number } }[];
+      counters: { y: number; h: number }[];
+      beltMacarons: { seg: number; wrapped: boolean; flying: boolean }[];
+      updateRoamers(dt: number,time: number): void;
+    };
+    const cat = scene.roamers[0];
+    cat.mode = 'idle'; cat.timer = 0; cat.alertUntil = 0; cat.spot = null;
+    cat.sprite.y = scene.counters[0].y + scene.counters[0].h + 20;
+    const random = Math.random;
+    scene.beltMacarons.push({ seg: 2, wrapped: false, flying: false });
+    try {
+      Math.random = () => .55; // pick play with a fresh tray on the right-hand belt
+      scene.updateRoamers(1/60,1000);
+      return cat.spot;
+    } finally {
+      scene.beltMacarons.pop();
+      Math.random = random;
+    }
+  });
+  expect(choice).toBe('hangball');
 });
 
 test('cat tree: a resting cat climbs from the foot to the top and back down', async ({ page }) => {

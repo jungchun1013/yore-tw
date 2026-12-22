@@ -1,175 +1,573 @@
-/** Café objects viewed from above and the front-left; light comes from upper-left. */
-const ink = '#5A4038', cream = '#FFF3E6', pink = '#F3B6C6', wood = '#C9956C', shade = '#A87555', mint = '#B9D9C5';
-function brush(w: number, h: number) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
+import { shop } from '../shopPalette';
+
+type Ramp = readonly [light: string, face: string, shade: string, contact: string];
+const timber: Ramp = [shop.biscuit, shop.wheat, shop.biscuitEdge, shop.woodShade];
+const petal: Ramp = [shop.fabricLight, shop.fabric, shop.fabricShade, shop.fabricEdge];
+const linen: Ramp = [shop.porcelain, shop.oat, shop.oatSide, shop.oatShade];
+const steel: Ramp = [shop.steelLight, shop.steel, shop.steelShade, shop.steelEdge];
+const glaze: Ramp = [shop.enamelLight, shop.enamel, shop.enamelShade, shop.enamelEdge];
+const leaf: Ramp = [shop.leafLight, shop.leaf, shop.leafShade, shop.leafEdge];
+
+const { ivory, cream, custard, coral, berry, rose, sage, teal, sky, lake, wheat, maple, cocoa, honey } = shop;
+
+// A shop unit is two native pixels. Cat sprites keep their original, larger pixels.
+function brush(w: number, h: number, grid = 1) {
+  const c = document.createElement('canvas'); c.width = w * grid; c.height = h * grid;
   const x = c.getContext('2d')!;
+  x.scale(grid, grid);
   const rect = (a: number, b: number, d: number, e: number, color: string) => { x.fillStyle = color; x.fillRect(a, b, d, e); };
-  const tint = (color: string, amount: number) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, parseInt(color.slice(i, i + 2), 16) + amount)).toString(16).padStart(2, '0')).join('');
   // Rasterize polygons at pixel centres, so all diagonal edges stay crisp.
   const poly = (points: number[][], color: string) => {
-    for (let y = Math.min(...points.map(p => p[1])); y < Math.max(...points.map(p => p[1])); y++) {
+    const step = 1 / grid;
+    for (let y = Math.min(...points.map(p => p[1])); y < Math.max(...points.map(p => p[1])); y += step) {
+      const mid = y + step / 2;
       const hits: number[] = [];
-      points.forEach((p, i) => { const q = points[(i + 1) % points.length]; if ((p[1] <= y + .5 && q[1] > y + .5) || (q[1] <= y + .5 && p[1] > y + .5)) hits.push(p[0] + (y + .5 - p[1]) * (q[0] - p[0]) / (q[1] - p[1])); });
-      hits.sort((a, b) => a - b); for (let i = 0; i + 1 < hits.length; i += 2) rect(Math.ceil(hits[i] - .5), y, Math.ceil(hits[i + 1] - .5) - Math.ceil(hits[i] - .5), 1, color);
-    }
-  };
-  const box = (a: number, b: number, d: number, e: number, color: string) => {
-    rect(a, b, d, e, ink); rect(a + 1, b + 1, d - 2, e - 2, color);
-    if (d >= 5 && e >= 4) {
-      const depth = Math.min(3, Math.floor(d / 4), Math.floor(e / 3));
-      poly([[a + 1, b + depth], [a + depth + 1, b + 1], [a + d - 1, b + 1], [a + d - depth - 1, b + depth]], tint(color, 25));
-      poly([[a + d - depth - 1, b + depth], [a + d - 1, b + 1], [a + d - 1, b + e - depth - 1], [a + d - depth - 1, b + e - 1]], tint(color, -35));
-      rect(a + 1, b + e - 2, d - depth - 2, 1, tint(color, -18));
+      points.forEach((p, i) => { const q = points[(i + 1) % points.length]; if ((p[1] <= mid && q[1] > mid) || (q[1] <= mid && p[1] > mid)) hits.push(p[0] + (mid - p[1]) * (q[0] - p[0]) / (q[1] - p[1])); });
+      hits.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < hits.length; i += 2) {
+        const left = Math.ceil(hits[i] * grid - .5);
+        rect(left * step, y, (Math.ceil(hits[i+1] * grid - .5) - left) * step, step, color);
+      }
     }
   };
   // Scanline ellipses keep edges on the pixel grid, without antialiasing.
   const oval = (a: number, b: number, d: number, e: number, color: string) => {
-    for (let y = 0; y < e; y++) { const half = Math.sqrt(1 - Math.pow((y + .5 - e / 2) / (e / 2), 2)) * d / 2; const left = Math.ceil(d / 2 - half); rect(a + left, b + y, d - 2 * left, 1, color); }
-  };
-  const cushion = (a: number, b: number, d: number, e: number, color = pink) => {
-    // Shade a single silhouette. Independently sized ellipses can overwrite its rim.
-    const inside = (xx: number, yy: number) => xx >= 0 && xx < d && yy >= 0 && yy < e
-      && Math.pow((xx + .5 - d / 2) / (d / 2), 2) + Math.pow((yy + .5 - e / 2) / (e / 2), 2) <= 1;
-    for (let yy = 0; yy < e; yy++) for (let xx = 0; xx < d; xx++) {
-      if (!inside(xx, yy)) continue;
-      // Include diagonal neighbours so stair-step corners join edge-to-edge, not just at a point.
-      const edge = [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => !inside(xx + dx, yy + dy)));
-      const fill = yy >= Math.floor(e * .65) ? tint(color, -28)
-        : yy <= Math.floor(e * .3) && xx < d * .65 ? tint(color, 20) : color;
-      rect(a + xx, b + yy, 1, 1, edge ? ink : fill);
+    for (let y = 0; y < e; y += 1/grid) {
+      const half = Math.sqrt(1 - Math.pow((y + .5/grid - e / 2) / (e / 2), 2)) * d / 2;
+      const left = Math.round((d / 2 - half) * grid) / grid;
+      rect(a + left, b + y, d - 2 * left, 1/grid, color);
     }
   };
-  return { c, x, rect, box, oval, cushion, poly, tint };
+  const line = (a: number, b: number, endX: number, endY: number, color: string, size = 1 / grid) => {
+    const dx = endX - a, dy = endY - b, n = Math.max(1, Math.max(Math.abs(dx), Math.abs(dy)) * grid);
+    for (let i = 0; i <= n; i++) rect(a + Math.round(dx * grid * i / n) / grid, b + Math.round(dy * grid * i / n) / grid, size, size, color);
+  };
+  const slab = (a: number, b: number, w: number, h: number, r: number, color: string) => {
+    rect(a, b + r, w, h - 2*r, color);
+    rect(a + r, b, w - 2*r, h, color);
+    for (const i of [a, a+w-2*r]) for (const j of [b, b+h-2*r]) oval(i, j, 2*r, 2*r, color);
+  };
+  // A round platform has vertical ends. Extrude the front arc by a constant
+  // thickness, then lay the lit top over it. Every band lands on whole pixels.
+  const disc = (a: number, b: number, w: number, h: number, depth: number, ramp: Ramp) => {
+    const [light, top, side, lip] = ramp;
+    const step = 1/grid;
+    for (let i = 0; i < w; i += step) {
+      const t = (i + step/2) / w;
+      const arc = Math.round(h * (.5 + Math.sqrt(t*(1-t))) * grid) / grid;
+      const back = h-arc;
+      rect(a+i,b+back,step,arc-back,top);
+      rect(a+i,b+arc,step,depth,t < .17 ? lip : t > .78 ? top : side);
+      rect(a+i, b+arc+depth-step, step, step, lip);
+    }
+    // The light from the right window catches the back edge.
+    const quarter = Math.floor(w*grid/4)*step;
+    rect(a+2*quarter,b+step,quarter,step,light);
+    rect(a+3*quarter,b+2*step,Math.floor(quarter*grid/2)*step,step,light);
+  };
+  const finish = () => { x.resetTransform(); return c; };
+  return { x, rect, oval, poly, line, slab, disc, finish };
+}
+
+const sizes: Record<string, [number, number]> = {
+  cushion_round: [24, 14], bed: [28, 16], basket: [24, 20], scratcher: [22, 22],
+  cattree: [22, 30], cathouse: [34, 30], tent: [32, 32], tent2: [32, 32],
+  hangball: [18, 29], hangball_ball: [7, 15], fishbowl: [22, 22], fish: [30, 20],
+};
+
+// Live cats sit between the two layers. The catalogue and journal use the same openings.
+export const HOUSE_DOOR = { x: 7, y: 17, w: 14, h: 13 } as const;
+const opening = { cx: 12, cy: 10, rx: 10.5, ry: 2.5 };
+
+/** The lip curves in front of the sleeping cat, both in Phaser and the diary. */
+export function basketFront(full: HTMLCanvasElement): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = full.width; out.height = full.height;
+  const ctx = out.getContext('2d')!, grid = out.width / sizes.basket[0];
+  ctx.drawImage(full,0,0);
+  for (let x=0; x<out.width; x++) {
+    const t = ((x+.5)/grid-opening.cx)/opening.rx;
+    const edge = opening.cy + opening.ry * Math.sqrt(Math.max(0,1-t*t));
+    ctx.clearRect(x,0,1,Math.round(edge*grid));
+  }
+  return out;
+}
+
+// The big kicker and the little felt toy share a silhouette.
+function fishPlush(grid: number) {
+  const { poly, rect, oval, line, finish } = brush(30, 20, grid);
+  poly([[19,11],[30,5],[28,11],[30,17]], teal);
+  poly([[9,6],[17,2],[17,7]], teal);
+  oval(0,5,24,14,lake);
+  oval(0,5,24,12.5,sky);
+  rect(6,6,5,.5,shop.steelLight);
+  for (const a of [6,9,12,15]) rect(a,16.5,1.5,.5,shop.mistShade);
+  line(24,11,28,8,lake,1);
+  oval(3, 10, 2, 2, cocoa);
+  rect(3, 13, 3, 1, coral);
+  for (const a of [12, 16]) poly([[a,6],[a+2.5,6],[a+1.5,10],[a,10]], lake);
+  poly([[11,12],[17,12],[16,15],[13,14.5]], teal);
+  return finish();
 }
 
 export function objectFurniture(name: string): HTMLCanvasElement | undefined {
-  const sizes: Record<string, [number, number]> = { cushion_round: [24, 14], bed: [28, 16], scratcher: [14, 22], cattree: [22, 30], cathouse: [34, 30], tent: [32, 32], tent2: [32, 32], hangball: [18, 29], hangball_ball: [7, 15], fishbowl: [22, 22], fish: [30, 20] };
   if (!sizes[name]) return;
-  const { c, x, rect, box, oval, cushion, poly } = brush(...sizes[name]);
-  if (name === 'cushion_round' || name === 'bed') {
-    const w = c.width; cushion(0, 3, w, c.height - 3);
-    if (name === 'bed') { oval(5, 5, 18, 8, shade); cushion(6, 6, 16, 6, cream); }
-  } else if (name === 'scratcher' || name === 'cattree') {
-    const tree = name === 'cattree', mid = tree ? 8 : 3;
-    cushion(0, c.height - 6, c.width, 6, wood);
-    box(mid, 4, 8, c.height - 7, '#E1BF92');
-    rect(mid + 5, 6, 2, c.height - 11, shade);
-    for (let y = 7; y < c.height - 5; y += 3) { rect(mid + 1, y, 4, 1, '#C59F75'); rect(mid + 5, y - 1, 2, 1, '#8F694D'); }
-    cushion(tree ? 0 : 2, 0, tree ? 22 : 10, 7, tree ? cream : wood);
+  if (name === 'fish') return fishPlush(2);
+  const { x, rect, oval, poly, line, slab, disc, finish } = brush(...sizes[name], 2);
+  if (name === 'cushion_round') {
+    // A stuffed cushion has a soft crown, a pinched centre and a piped edge.
+    disc(0, 1, 24, 10, 3, petal);
+    oval(1, 0, 22, 10, shop.fabric);
+    oval(6, .5, 14, 3.5, shop.fabricLight);
+    oval(5, 1.5, 13, 4, shop.fabric);
+    rect(8, 5, 8, .5, shop.fabricShade);
+    oval(10.5, 4, 3, 2, shop.fabricShade);
+    rect(11, 4.5, 2, 1, shop.fabricLight);
+    for (const a of [5, 8, 11, 14, 17]) rect(a, a === 5 || a === 17 ? 11 : 12, 1.5, .5, shop.fabricLight);
+    rect(19, 9, 2.5, 2.5, ivory); rect(19.5, 9.5, 1.5, 1, honey);
+  } else if (name === 'bed') {
+    disc(0, 0, 28, 12, 4, leaf);
+    oval(4, 2.5, 20, 7.5, shop.leafShade);
+    oval(5, 4, 18, 6, shop.oatSide);
+    oval(7, 5, 15, 5, ivory);
+    rect(11, 6.5, 4, .5, shop.oatSide);
+  } else if (name === 'basket') {
+    // Draw the handle before the rim. Its centre remains open to the floor.
+    oval(4,0,16,17,shop.biscuitEdge);
+    oval(4.5,0,15.5,16,wheat);
+    for (let y=2; y<11; y+=.5) {
+      const half = Math.round(12 * Math.sqrt(1 - ((y+.25-8)/6)**2))/2;
+      x.clearRect(12-half,y,2*half,.5);
+    }
+    poly([[0,10],[24,10],[22,18],[19,20],[5,20],[2,18]],shop.biscuitEdge);
+    poly([[3,11],[24,11],[22,18],[19,19.5],[6,19.5]],wheat);
+    for (let i=0; i<4; i++) {
+      rect(3+i*5,15,2.5,1.5,custard);
+      rect(5+i*4,17,2,1.5,shop.biscuit);
+    }
+    oval(0,7.5,24,7,maple);
+    oval(0,6.5,24,7,shop.biscuit);
+    const { cx,cy,rx,ry } = opening;
+    oval(cx-rx,cy-ry,rx*2,ry*2,shop.coffee);
+    oval(4,9,16,3,cocoa);
+    oval(7,10.5,10,1.5,shop.fabricShade);
+  } else if (name === 'scratcher') {
+    disc(0,14,22,5.5,2.5,timber);
+    oval(3,15,14,3.5,shop.biscuitEdge);
+    oval(5,14,12,4,shop.woodShade);
+    rect(5,3,12,13,shop.woodShade);
+    rect(7,3,10,13,maple);
+    oval(7,14,10,3.5,maple);
+    rect(14.5,3,2,13,shop.biscuitEdge);
+    rect(8,14,1,2.5,shop.woodShade); rect(11,4,1,4,shop.woodShade);
+    disc(5,0,12,5,1.5,timber);
+    oval(8,1.5,6,2,shop.biscuitEdge); oval(9,2,4,1,custard);
+    for (const i of [0,2.5,5]) {
+      line(7+i,13,9.5+i,9,shop.woodShade,1.5);
+      line(7+i,13,9.5+i,9,shop.biscuit,.5);
+    }
+  } else if (name === 'cattree') {
+    disc(0, 22, 22, 5.5, 2.5, timber);
+    oval(5, 23, 11, 3, shop.biscuitEdge);
+    rect(8, 5, 7, 20, shop.woodShade);
+    rect(9, 6, 6, 18, wheat);
+    rect(13, 6, 1.5, 18, shop.biscuit);
+    for (let y = 8; y < 23; y += 2.5) {
+      line(8.5, y+1, 14, y, shop.biscuitEdge, 1);
+      line(9, y+.5, 14, y-.5, custard, .5);
+    }
+    rect(8, 23, 7, 1, maple);
+    poly([[4,16.5],[9,16.5],[9,20]],shop.woodShade);
+    disc(0,11.5,11,3.5,2,leaf);
+    rect(3,12.5,5,.5,shop.leafLight);
+    rect(7, 7, 9, 1.5, shop.woodShade);
+    disc(0, 0, 22, 5.5, 2.5, linen);
+    rect(7, 6, 8, .5, shop.biscuit);
+    rect(6, 2, 11, 1.5, shop.porcelain);
   } else if (name === 'cathouse') {
-    poly([[2, 13], [24, 13], [32, 8], [32, 25], [24, 30], [2, 30]], ink);
-    rect(3, 13, 20, 16, '#E6BE91');
-    poly([[24, 13], [31, 9], [31, 24], [24, 28]], '#BC8967');
-    poly([[1, 14], [11, 3], [22, 0], [34, 10], [25, 16]], ink);
-    poly([[3, 13], [11, 5], [22, 2], [32, 10], [24, 14]], '#BD5651');
-    poly([[3, 13], [11, 4], [23, 14]], '#EE9481');
-    rect(3, 15, 21, 1, '#9D5148');
-    box(9, 19, 10, 11, ink); x.clearRect(10, 21, 8, 9);
-    rect(4, 17, 4, 1, cream); rect(25, 17, 5, 1, '#A47556');
+    const door = HOUSE_DOOR, r = door.w / 2, centre = door.x + r;
+    // Wood posts and quartered amber glass, under a continuous eave.
+    rect(2,12,30,18,shop.oat);
+    rect(25,13,7,17,shop.oatSide);
+    rect(2,14,30,2,shop.oatSide);
+    rect(2,28,30,2,shop.biscuitEdge);
+    for (const a of [2,23,30]) {
+      rect(a,13,2,17,maple);
+      rect(a+.5,15,1.5,14,wheat);
+      rect(a+.5,27.5,.5,.5,custard);
+    }
+    rect(25,18,5,7,maple);
+    for (const a of [25.5,28]) {
+      rect(a,18.5,1.5,2.5,custard); rect(a,22,1.5,2,honey);
+    }
+    rect(24.5,24,6,1,shop.woodShade);
+    // Stagger the shingle joints on a shallow, flared roof. The small gable
+    // projects over the door, keeping the ridge aligned with the arch.
+    const tile = [shop.clay, shop.tile, shop.clay, shop.tileSun, shop.clay];
+    for (let i=0; i<4; i++) {
+      const inset = 6-1.5*i, y = 1+3*i;
+      poly([[inset,y],[34-inset,y],[35.5-inset,y+3],[inset-1.5,y+3]],shop.clay);
+      const dx = i%2 ? 2 : 4.5;
+      for (let j=0, a=inset+dx; a<34-inset; a+=5, j++) {
+        const cut = Math.min(4.5,34-inset-a);
+        rect(a,y,cut,2.5,tile[(2*i+j)%tile.length]);
+        rect(a,y,.5,2.5,shop.clayShade);
+        if (cut>=3 && (i+j)%2 === 0) rect(a+1,y,cut-1,.5,shop.tileSun);
+      }
+      rect(inset-1,y+2.5,36-2*inset,.5,shop.clayEdge);
+    }
+    rect(5.5,.5,23,1.5,shop.clayShade);
+    rect(5.5,.5,23,.5,shop.clayLight);
+    rect(0,13,34,1.5,shop.clayShade);
+    rect(1,14.5,32,.5,shop.woodShade);
+    poly([[3,14.5],[centre,4],[25,14.5]],shop.porcelain);
+    line(3,13.5,centre,3,shop.woodShade,1.5);
+    line(centre,3,24.5,13.5,shop.woodShade,1.5);
+    line(3,13,centre,2.5,shop.clay,1);
+    line(centre,2.5,24.5,13,shop.clayLight,1);
+    rect(5,14,18,1,wheat);
+    for (const x of [4,21.5]) {
+      rect(x,16,1,12,shop.oatSide); rect(x+.5,17,.5,4,shop.porcelain);
+    }
+    oval(11.5,8,5,5,maple); oval(12,8.5,4,4,custard);
+    rect(13.5,8.5,1,4,maple); rect(12,10,4,1,maple);
+    // Cut the arch out of its wooden jamb so the cat can sleep behind it.
+    oval(door.x-1,door.y-1,door.w+2,door.w+2,maple);
+    rect(door.x-1,door.y+r,door.w+2,door.h-r,maple);
+    for (let y = 0; y < r; y += .5) {
+      const half = Math.round(2 * Math.sqrt(r*r - (y+.25-r)**2)) / 2;
+      x.clearRect(door.x+r-half, door.y+y, 2*half, .5);
+    }
+    x.clearRect(door.x, door.y+r, door.w, door.h-r);
   } else if (name === 'tent' || name === 'tent2') {
-    const sage = name === 'tent2', cloth = sage ? '#CED8B9' : '#F4D7C2';
-    poly([[1, 30], [14, 4], [20, 2], [32, 25], [23, 32]], ink);
-    poly([[15, 5], [20, 4], [30, 25], [23, 29]], sage ? '#95A284' : '#CCA58F');
-    poly([[3, 29], [14, 6], [22, 30]], cloth);
-    poly([[8, 29], [14, 14], [19, 30]], ink);
-    poly([[10, 28], [14, 18], [17, 29]], '#795B49');
-    poly([[3, 29], [14, 7], [11, 21], [8, 29]], sage ? '#E4E9CF' : '#FFE8D5');
-    poly([[15, 12], [19, 29], [22, 30]], sage ? '#B0BD9D' : '#E0B79F');
-    cushion(9, 27, 10, 4, sage ? cream : pink);
-    poly([[23, 16], [26, 18], [27, 23], [23, 22]], ink);
-    poly([[24, 18], [25, 19], [26, 22], [24, 21]], '#F8E6BF');
-    rect(12, 0, 2, 6, wood); rect(17, 0, 2, 5, shade);
-    rect(7, 23, 3, 1, wood); rect(17, 23, 3, 1, wood);
-    if (!sage) for (const [a, b] of [[10, 15], [20, 26], [5, 26]]) { rect(a, b, 3, 1, pink); rect(a + 1, b - 1, 1, 3, pink); }
+    const green = name === 'tent2';
+    const [light, cloth, fold, hem] = green ? leaf : petal;
+    // Both tents use the same three poles and canvas cut. The back corner
+    // recedes from the two lower front pegs, and the cap follows the same fold.
+    line(11,0,17,8,maple,1.5); line(18,0,12,8,maple,1.5);
+    line(11,0,14,4,wheat); line(18,0,15,4,wheat);
+    const peak = [15,6], left = [0,29], right = [27,29], back = [32,26.5];
+    poly([peak,back,right],fold);
+    poly([peak,left,right],cloth);
+    poly([[14.5,10],[5,29],[22,29]],shop.coffee);
+    poly([[14.5,12],[6,28],[21,28]],cocoa);
+    poly([[14,11],[2,28],[5.5,28]],light);
+    poly([[15,11],[22,28],[25,28]],light);
+    line(18,12,26.5,28.5,hem);
+    line(27,28.5,31.5,26,hem);
+    for (const x of [0,22]) rect(x,28,5,1,fold);
+    // A loose rainfly hangs over the taut door. The front sags more in the
+    // middle, with a smaller, raised fold where the cloth turns the corner.
+    poly([[7,12.5],[10,9.5],[14,5.5],[16,5.5],[19,8.5],[22.5,12.5],
+      [21,13],[8,13]],fold);
+    for (const [a,b,w,h] of [[6.5,11,4.5,4],[10.5,11,5,5],[15,11,4.5,4.5],[19,11,4,3.5]]) {
+      oval(a,b,w,h,fold);
+    }
+    poly([[16,6.5],[19,9],[22.5,12.5],[21,13.5],[19.5,13]],cloth);
+    poly([[13.5,7],[10,12.5],[11,10]],cloth);
+    poly([[16,9],[17,11],[17.5,14],[16.5,13]],cloth);
+    rect(12,15.5,2,.5,hem);
+    rect(16.5,15,1.5,.5,hem);
+    rect(13,5,5,1.5,maple); rect(13,5,5,1,custard);
+    poly([[7,26],[20,26],[23,31],[4,31]],cream);
+    rect(5,29,17,1,cloth);
+    if (green) {
+      // The window follows the side panel. No glass protrudes past the seam.
+      for (let i=0; i<9; i++) {
+        const x0 = 22.5 + Math.round(i * .6) / 2;
+        const y = 20+i/2;
+        rect(x0,y,3.5,.5,i===0 ? cloth : i===5 ? hem : cream);
+        if (i>0) rect(x0+1.5,y,.5,.5,hem);
+      }
+    } else {
+      for (const [a,b] of [[23.5,21.5],[26,21.5],[24,20],[25.5,23]]) oval(a,b,1.5,1.5,cream);
+      oval(24.5,21.5,2,1.5,honey);
+    }
   } else if (name === 'hangball') {
-    box(3, 1, 5, 25, wood); box(3, 1, 14, 4, wood); cushion(0, 24, 15, 5, wood);
+    disc(0, 22, 17, 4.5, 2.5, timber);
+    oval(2, 23, 7, 2, shop.biscuitEdge);
+    rect(3, 2, 4, 24, maple);
+    rect(3, 12, 4, 11, wheat);
+    for (let y = 13; y < 23; y += 2) rect(3,y,4,.5,custard);
+    slab(1, 0, 17, 4, 1, maple);
+    rect(1.5,3,16,1,shop.woodShade);
+    rect(2,0,15,.5,wheat);
+    rect(12, 0, 3, 4, shop.fabricShade);
+    rect(13.5,0,1,4,shop.fabric);
+    rect(3,4,4,1.5,shop.woodShade);
+    rect(6,5.5,1,6.5,shop.biscuitEdge);
   } else if (name === 'hangball_ball') {
-    rect(3, 0, 1, 9, ink); cushion(0, 8, 7, 7); rect(2, 10, 2, 1, cream);
+    rect(3, 0, 1, 9, maple);
+    oval(0,8,7,7,shop.fabricShade);
+    oval(.5,8,6.5,6,coral);
+    line(1, 13, 5, 9, rose, 1);
   } else if (name === 'fishbowl') {
-    cushion(0, 3, 22, 19, '#C5E7ED'); cushion(3, 1, 16, 5, '#E2F4F3'); oval(5, 2, 12, 2, '#8AB6BD');
-    rect(4, 7, 2, 5, cream); rect(5, 18, 12, 2, '#E7CD9E');
-    rect(6, 14, 1, 4, '#75AA8B'); rect(5, 13, 1, 2, '#75AA8B');
-    oval(10, 10, 6, 5, '#EC9966'); rect(16, 10, 2, 5, '#EC9966'); rect(11, 11, 1, 1, ink);
-  } else if (name === 'fish') {
-    cushion(0, 3, 25, 15, '#BFDDE4');
-    for (let y = 4; y < 17; y++) { const n = Math.floor(Math.abs(y - 10) / 2); rect(24 + n, y, 6 - n, 1, ink); rect(25 + n, y, 4 - n, 1, '#BFDDE4'); }
-    rect(5, 8, 2, 2, ink); rect(12, 10, 1, 4, '#82B1C0'); rect(13, 11, 2, 2, '#82B1C0');
-    rect(8, 14, 2, 1, cream); rect(10, 15, 2, 1, cream);
+    oval(0, 2, 22, 20, sky);
+    rect(5, 1, 12, 4, sky);
+    slab(4, 0, 14, 2, 1, lake);
+    oval(1, 5, 20, 16, lake);
+    rect(2, 5, 18, 3, sky);
+    oval(4,18,14,3,shop.mistShade);
+    oval(5,17.5,12,3,custard);
+    oval(7,18.5,3,1.5,wheat);
+    line(17,17,19,13,shop.mistLight,1);
+    line(16,17,15,15,shop.leafShade,1);
+    rect(6,1,9,.5,shop.steelLight);
+    oval(6, 10, 8, 5, honey);
+    poly([[13,12.5],[17,10],[17,15]], shop.fire);
+    rect(9,14,3,1,shop.fire);
+    rect(9,10,2,.5,custard);
+    rect(8, 11.5, 1, 1, cocoa);
+    oval(4, 8.5, 1.5, 1.5, cream);
+    oval(6, 6, 1, 1, cream);
   }
-  return c;
+  return finish();
 }
 
-export function objectProp(name: string, tier: number): HTMLCanvasElement {
-  const { c, rect, box, cushion, poly } = brush(22, 24);
-  const accent = [pink, mint, '#C6CDE3', '#E9CD8B'][tier];
-  const tray = (y: number, mat = cream) => {
-    poly([[1, y + 2], [5, y - 1], [21, y - 1], [18, y + 5], [1, y + 5]], ink);
-    poly([[3, y + 2], [6, y], [20, y], [17, y + 3], [3, y + 3]], mat);
-    rect(2, y + 3, 16, 1, '#9BAEA9');
-    for (let a = 6; a < 18; a += 4) { rect(a, y, 2, 1, pink); rect(a - 2, y + 2, 2, 1, pink); }
-  };
-  if (name === 'mixer') {
-    if (tier === 0 || tier === 2) {
-      box(17, 4, 4, 18, accent); box(5, 3, 16, 5, accent); rect(7, 5, 4, 1, cream);
-      rect(9, 8, 1, 7, ink); rect(7, 11, 1, 4, '#9AAEAF'); rect(12, 11, 1, 4, '#9AAEAF');
-      cushion(2, 14, 15, 7, '#CADAD9'); cushion(3, 14, 13, 3, cream); rect(4, 15, 10, 1, '#A2917D'); box(1, 21, 21, 3, accent);
-    } else if (tier === 1) {
-      box(4, 7, 14, 6, '#CADAD9'); box(17, 8, 5, 3, wood); rect(6, 9, 10, 1, cream);
-      for (let a = 6; a < 17; a += 2) rect(a, 12, 1, 1, ink);
-      for (let a = 7; a < 16; a += 4) rect(a, 15, 1, 2, wood);
-      cushion(1, 18, 19, 6, mint);
-    } else {
-      box(14, 4, 3, 14, wood); box(11, 12, 6, 7, '#D3C4E7');
-      cushion(1, 16, 19, 7, accent); rect(4, 17, 12, 1, cream); rect(0, 23, 22, 1, ink);
-    }
-  } else if (name === 'piping') {
-    if (tier === 3) { box(15, 1, 7, 7, accent); rect(18, 3, 1, 3, ink); rect(16, 4, 5, 1, ink); rect(18, 8, 2, 12, wood); tray(16); }
-    else { tray(tier === 0 ? 19 : 16, tier === 2 ? mint : cream); }
-    if (tier > 0) { box(2, 21, 3, 3, wood); box(17, 21, 3, 3, wood); }
-  } else if (name === 'oven') {
-    const top = tier > 1 ? 3 : 9;
-    poly([[0, top + 3], [4, top], [22, top], [22, 20], [18, 24], [0, 24]], ink);
-    rect(1, top + 4, 17, 19 - top, accent);
-    poly([[2, top + 2], [5, top + 1], [20, top + 1], [17, top + 3], [1, top + 3]], cream);
-    poly([[19, top + 4], [21, top + 2], [21, 20], [19, 22]], '#938D85');
-    for (let y = top + 6; y < 20; y += 3) rect(20, y, 1, 1, ink);
-    const door = (y: number, h: number) => { box(2, y, 12, h, ink); rect(3, y + 1, 10, h - 2, '#E8A768'); rect(4, y + 1, 2, h - 3, '#FFE0A9'); rect(4, y + h - 3, 8, 1, shade); rect(4, y + 1, 8, 1, cream); };
-    if (tier === 3) { door(8, 6); door(16, 6); tray(1); } else door(tier === 2 ? 9 : 14, tier === 2 ? 12 : 8);
-    box(15, 14, 3, 3, cream); rect(16, 19, 1, 2, ink); rect(2, 23, 3, 1, ink); rect(15, 23, 3, 1, ink);
-    if (tier === 1) rect(3, 20, 10, 1, '#BA9F84');
+export function objectToy(name: string): HTMLCanvasElement {
+  const { x, rect, oval, line, poly, finish } = brush(24, 24);
+  if (name === 'fish') {
+    x.imageSmoothingEnabled = false;
+    x.drawImage(fishPlush(2), 0, 3, 24, 16);
+  } else if (name === 'yarn') {
+    line(12, 18, 16, 22, berry, 2); line(16, 22, 22, 19, berry, 2);
+    oval(1,1,20,20,shop.fabricEdge);
+    oval(2,1,19,18,coral);
+    line(7,5,11,2,shop.fabricLight,1);
+    line(2, 13, 13, 2, rose, 2);
+    line(6, 17, 17, 6, rose, 2);
+    line(2, 7, 7, 12, berry, 2);
+    line(12, 13, 17, 18, berry, 2);
+  } else if (name === 'mouse') {
+    line(16, 13, 21, 16, berry, 2); line(21, 16, 18, 20, berry, 2);
+    rect(13, 20, 7, 2, berry);
+    oval(4,7,15,11,shop.woodShade);
+    oval(4,7,15,9,wheat);
+    poly([[0,15],[7,9],[10,18],[2,17]], wheat);
+    oval(8,4,7,8,shop.fabricShade);
+    oval(9,5,5,5,shop.fabric);
+    rect(5, 12, 2, 2, cocoa); rect(0, 15, 2, 2, berry);
   } else {
-    if (tier === 3) {
-      poly([[1, 3], [5, 0], [22, 0], [22, 20], [18, 24], [1, 24]], ink);
-      rect(2, 4, 16, 19, accent); poly([[3, 2], [6, 1], [20, 1], [17, 3]], cream);
-      poly([[19, 4], [21, 2], [21, 20], [19, 22]], '#B29565');
-      box(3, 6, 13, 15, '#C5E7ED');
-      for (let y = 8; y < 20; y += 4) { rect(4, y + 2, 10, 1, ink); for (let a = 5; a < 14; a += 4) rect(a, y, 2, 2, pink); }
-      rect(16, 11, 1, 5, ink); rect(4, 7, 1, 12, cream);
-    } else {
-      box(1, 17, 20, 4, wood); box(2, 21, 3, 3, wood); box(17, 21, 3, 3, wood);
-      if (tier === 0 || tier === 2) { box(2, 8, 18, 10, tier === 2 ? cream : '#E3BD91'); rect(3, 9, 16, 2, accent); for (let a = 5; a < 19; a += 5) { rect(a, 12, 3, 4, pink); if (tier === 2) rect(a - 1, 11, 1, 6, wood); } }
-      else { box(3, 12, 7, 5, cream); rect(12, 4, 3, 9, wood); box(10, 10, 7, 5, '#885C4A'); rect(12, 15, 2, 2, '#885C4A'); }
+    line(1, 22, 12, 11, maple, 2);
+    poly([[10,13],[12,5],[21,0],[20,8],[15,12]], coral);
+    poly([[11,13],[19,10],[24,12],[17,16]], sage);
+    line(13,10,18,4,rose,1);
+    line(16,13,21,12,shop.leafShade,1);
+    oval(8,10,5,5,shop.brass);
+    oval(9,10,4,4,honey);
+    rect(10,11,2,1,custard);
+  }
+  return finish();
+}
+
+export function objectSack(): HTMLCanvasElement {
+  const { rect, oval, poly, finish } = brush(42, 40);
+  // The bag rests on a broad base and leans slightly towards the belt.
+  poly([[14,14],[33,14],[33,17],[39,24],[41,29],[41,34],[38,37],
+    [33,39],[8,39],[3,37],[1,34],[1,29],[4,24],[13,17]], shop.teaStitch);
+  poly([[14,15],[32,15],[32,18],[38,25],[40,30],[39,34],[35,36],
+    [29,37],[9,37],[4,35],[2,32],[2,29],[5,24],[13,18]], shop.oatSide);
+  poly([[15,16],[30,16],[36,25],[37,30],[35,33],[28,35],[12,35],
+    [6,33],[4,30],[6,24]], shop.oat);
+  poly([[16,17],[21,17],[12,26],[14,21]], shop.porcelain);
+  poly([[26,17],[30,17],[33,25]], shop.oatSide);
+  poly([[4,34],[11,31],[8,34]], shop.oatSide);
+  // Keep the opening clear at (27,12). The front layer starts at row 13.
+  poly([[10,9],[38,9],[35,16],[31,18],[15,17]], shop.teaStitch);
+  oval(10,4,29,11,shop.porcelain);
+  oval(13,6,24,7,shop.tea);
+  oval(15,8,20,5,shop.cocoa);
+  poly([[10,10],[16,13],[29,14],[38,11],[35,15],[30,16],[15,16]], shop.oat);
+  poly([[14,12],[18,13],[19,16],[16,16]], shop.oatSide);
+  poly([[27,14],[34,12],[31,16],[26,16]], shop.porcelain);
+  rect(14,16,20,2,shop.fabricShade);
+  rect(17,16,14,1,shop.fabric);
+  // Short loose ends of the drawstring, tucked to the left of the cuff.
+  poly([[14,16],[10,15],[6,16],[5,20],[10,20],[15,18]], shop.fabricShade);
+  poly([[14,17],[11,22],[8,23],[12,25],[16,18]], shop.fabricShade);
+  poly([[16,17],[15,23],[18,25],[18,18]], shop.fabric);
+  rect(7,16,4,2,shop.fabric);
+  rect(13,15,4,4,shop.fabricEdge);
+  rect(13,15,3,3,shop.fabric);
+  return finish();
+}
+
+export const MIXER_AXIS = 8.5;
+
+export function objectProp(name: string, tier: number): HTMLCanvasElement {
+  const { rect, slab, oval, poly, line, finish } = brush(22, 24, 2);
+  // Keep the broad enamel surfaces quiet so the moving whisk and baking
+  // shells read at shop scale. Reserve the dark tones for points of contact.
+  const [glint, paint, shade] = [steel, leaf, steel, timber][tier];
+  function feet() {
+    for (const a of [2, 16]) {
+      rect(a,19,4,5,maple);
+      rect(a,20,4,1,shop.woodShade);
     }
   }
-  return c;
+  function dial(a: number, b: number, shadow: string) {
+    oval(a,b+.5,3,3,shadow);
+    oval(a,b,3,3,cream);
+  }
+  function buns(y: number) {
+    [petal,glaze,leaf].forEach(([light,body,foot],i) => {
+      const a = 4+5*i;
+      slab(a,y,4,3.5,1.5,foot);
+      slab(a,y,4,2,1,body);
+      rect(a+2,y+.5,1,.5,light);
+      rect(a,y+1.5,4,.5,foot);
+      rect(a,y+2,4,.5,cream);
+    });
+  }
+  if (name === 'mixer') {
+    slab(1,21,20,3,1.5,paint);
+    rect(2.5,23.5,17,.5,shade);
+    if (tier === 0 || tier === 2) {
+      rect(15,6,5,16,paint);
+      rect(15,8,5,1.5,shade);
+      rect(MIXER_AXIS-2,7,4,2.5,maple);
+      slab(2,2,18,7,3.5,shade);
+      slab(2,2,18,6,3,paint);
+      rect(5,5,6,1,cream);
+      dial(14.5,4,shade);
+      if (tier === 2) {
+        slab(6,1,9,2,1,shade);
+        rect(16,12,3,5,shade);
+        rect(16,13,3,1.5,cream);
+      }
+    } else if (tier === 1) {
+      rect(19,6,2,16,shade);
+      rect(15,5,6,2,shade);
+      slab(4.5,4,13,5,2,paint);
+      rect(6.5,8,9,1.5,shade);
+      for (const [a,b] of [[7.5,10],[11,10.5],[13.5,10],[9,11.5]]) rect(a,b,1,1,wheat);
+    } else {
+      line(10,13,19,2,maple,2);
+      line(14,10,19,2,wheat);
+    }
+    // The sifter and the hand-mixing bowl sit on the centre of the scale.
+    // The electric models offset the bowl to make room for the motor housing.
+    const cx = tier === 0 || tier === 2 ? MIXER_AXIS : 11;
+    // Mirror each row below the lip. On a 45° slope a polygon's half-open
+    // fill rule otherwise drops the pixel on the right edge of every row.
+    const bowlRadii = [13,13,13,13,12,12,12,11,10,9,8,7]; // native pixels
+    bowlRadii.forEach((radius, row) => rect(cx-radius/2,15+row/2,radius,.5,shop.mist));
+    poly([[cx-7,14],[cx-5,14],[cx-4,18],[cx-2,21],[cx-3,21],[cx-6,18]],shop.mistShade);
+    poly([[cx+3,15],[cx+5.5,15],[cx+5,17.5],[cx+2.5,20],[cx+1,20]],shop.mistLight);
+    // The far rim sits behind the wires. The near lip overlaps the batter.
+    oval(cx-7.5,11.5,15,3.5,shop.steelShade);
+    oval(cx-6.5,12,13,2.5,shop.steelLight);
+    oval(cx-5,12.5,10,2,shop.enamelLight);
+    if (tier === 3) {
+      poly([[7,14],[12,6],[16,9],[12,14]],shop.biscuitEdge);
+      poly([[7,14],[12,6],[15.5,8.5],[11,14]],honey);
+    }
+    slab(cx-7.5,13.5,15,1.5,.5,shop.steelShade);
+  } else if (name === 'piping') {
+    const y = tier ? 12 : 15;
+    if (tier) feet();
+    if (tier === 3) {
+      rect(14,10,3,3,maple);
+      oval(10,0,11,11,shop.leafShade);
+      oval(10.5,0,10,10,shop.leaf);
+      oval(11,1,9,9,ivory);
+      for (const [a,b] of [[12,4],[15,2],[16,5],[14,6]]) oval(a,b,3,3,shop.leafShade);
+      oval(14,4,3,3,honey);
+    }
+    slab(0,y,22,9,1.5,shade);
+    slab(0,y,22,7.5,1.5,tier === 2 ? glint : shop.enamelLight);
+    rect(2,y+7.5,18,.5,paint);
+    for (const a of [3,9,15]) for (const b of [y+1,y+4.5]) {
+      const green = tier === 2 && b===y+1;
+      slab(a,b,4,2.5,1,green ? shop.leafShade : shop.fabricShade);
+      oval(a,b-.5,4,2.5,green ? shop.leaf : shop.fabric);
+      rect(a+2,b,1,.5,green ? shop.leafLight : shop.fabricLight);
+    }
+    if (tier === 1) poly([[18,y],[22,y],[22,y+4]],wheat);
+  } else if (name === 'oven') {
+    const top = [7,6,3,2][tier];
+    const [,body,side] = [glaze,leaf,steel,timber][tier];
+    feet();
+    slab(0,top,22,22-top,2.5,side);
+    // Reveal one native pixel of the existing shadow on the pale oven only.
+    slab(0,top,tier === 0 ? 21.5 : 22,21-top,2.5,body);
+    rect(3,top+1.5,10,1,cream);
+    if (tier === 1) slab(1,3,20,3,1,wheat);
+    if (tier === 2) for (const a of [16,18,20]) rect(a,6,1,2,cream);
+    if (tier === 3) for (const a of [3,9,15]) rect(a,1,4,1,maple);
+    const door = (y: number, h: number) => {
+      const a = y-h/2;
+      slab(2,a,14,h,1.5,maple);
+      slab(3,a+1,12,h-2,1,shop.fire);
+      const rack = y + (h>8 ? 2.5 : 1.5);
+      rect(3,rack-2,12,2,honey);
+      for (const x of [4.5,9.5]) {
+        slab(x,rack-3,4,3,1.5,custard);
+        rect(x,rack-1,4,1,shop.biscuit);
+      }
+      rect(3,rack,12,.5,shop.hearth);
+      dial(17.5,y-2,side);
+    };
+    if (tier === 3) { door(9.5,7); door(17.5,7); }
+    else door([16.5,16,14.5][tier],tier === 2 ? 12 : 9);
+  } else if (tier === 3) {
+    slab(1,0,20,24,2,shade);
+    slab(1.5,0,19.5,23,2,paint);
+    rect(3,4,15,18,shop.mistShade);
+    rect(4,4.5,14,17,shop.mistLight);
+    rect(19,10,1,5,cream);
+    rect(5,1.5,6,1,cream);
+    for (const y of [5,10.5,16]) { buns(y); rect(3,y+4,15,1,cream); }
+  } else {
+    feet();
+    if (tier === 1) {
+      rect(17,6,3,14,shade); rect(18,6,2,14,paint);
+      rect(10,5,10,2,shade);
+      poly([[8,15],[10,7],[15,4],[17,7],[13,12]],shop.biscuitEdge);
+      poly([[9,14],[12,7],[15,4],[17,7],[13,12]],shop.biscuit);
+      poly([[14,5],[14,1],[19,3],[16,6]],shop.fabricShade);
+      line(14,4,16,5,shop.cocoa,1);
+      oval(6,15,6,3,shop.fabric);
+      rect(7,16.5,4,.5,shop.fabricShade);
+    } else {
+      const [,box,crease] = tier === 0 ? petal : steel;
+      slab(2,5,18,14,1.5,box);
+      rect(3,7,16,5,custard);
+      if (tier === 2) {
+        // Two matching folds, gathered into a small knot above the window.
+        for (const side of [-1, 1]) {
+          const fold = (points: number[][], color: string) =>
+            poly(points.map(([dx, y]) => [11 + side * dx, y]), color);
+          fold([[.5,4.5],[4,3],[5.5,3],[5.5,7],[5,8],[.5,6.5]],shop.fabricShade);
+          fold([[.5,4.5],[4,3],[5,3],[5,6.5],[3,5.5],[.5,5.5]],shop.fabric);
+          fold([[1,6],[3,6],[5,7.5]],shop.fabricEdge);
+        }
+        slab(9.5,4,3,3,1,shop.fabricEdge);
+        slab(9.5,4,2.5,2.5,.5,shop.fabric);
+        rect(10,4.5,1,.5,shop.fabricLight);
+      }
+      rect(3,11,16,3,cream);
+      buns(10);
+      rect(2,14,18,3,box);
+      rect(2,14,18,.5,crease);
+      rect(9,14,4,3,cream);
+    }
+    slab(0,17,22,4,1,wheat);
+    rect(1,17,20,1.5,custard);
+  }
+  return finish();
 }
 
 export function objectPat(variant: string): HTMLCanvasElement {
-  const { c, rect, box, oval, tint } = brush(24, 24);
-  // Five separate round pads. No paw silhouette, fingers, nails or wrist.
-  const pad = (a: number, b: number, size: number, color: string) => {
-    oval(a, b, size, size, ink); oval(a + 1, b + 1, size - 2, size - 2, tint(color, -24));
-    oval(a + 1, b + 1, size - 3, size - 3, color);
-    if (size >= 5) oval(a + 2, b + 1, Math.max(1, size - 5), 2, tint(color, 30));
-  };
-  const color = variant === 'click2' ? '#E99AAE' : pink;
-  pad(5, 10, 14, color);
-  for (const [a, b] of [[0, 6], [6, 0], [13, 0], [18, 6]]) pad(a, b, 6, color);
-  if (variant === 'click3') { rect(2, 21, 3, 1, mint); rect(1, 19, 2, 1, mint); }
-  if (variant === 'click4' || variant === 'pct1') { for (let y = 9; y < 18; y += 4) { rect(0, y, 3, 1, wood); rect(21, y, 3, 1, wood); } }
-  if (variant === 'click5') { rect(0, 5, 7, 1, wood); rect(0, 9, 4, 1, wood); rect(0, 13, 3, 1, wood); }
-  if (variant === 'pct2') { box(16, 16, 8, 8, mint); rect(19, 17, 2, 6, cream); rect(17, 19, 6, 2, cream); }
-  if (variant === 'pct3') { rect(17, 1, 2, 2, '#DF8195'); rect(21, 1, 2, 2, '#DF8195'); rect(17, 3, 6, 2, '#DF8195'); rect(18, 5, 4, 1, '#DF8195'); rect(19, 6, 2, 1, '#DF8195'); }
-  if (variant === 'click2') { rect(20, 6, 3, 1, '#DDBB69'); rect(21, 5, 1, 3, '#DDBB69'); }
-  return c;
+  const { rect, oval, finish } = brush(24, 24);
+  const color = variant === 'click2' ? berry : coral;
+  oval(5, 10, 14, 14, color);
+  for (const [a, b] of [[0, 6], [6, 0], [13, 0], [18, 6]]) oval(a, b, 6, 6, color);
+  if (variant === 'click3') { rect(2, 21, 3, 1, teal); rect(1, 19, 2, 1, teal); }
+  if (variant === 'click4' || variant === 'pct1') { for (let y = 9; y < 18; y += 4) { rect(0, y, 3, 1, wheat); rect(21, y, 3, 1, wheat); } }
+  if (variant === 'click5') { rect(0, 5, 7, 1, wheat); rect(0, 9, 4, 1, wheat); rect(0, 13, 3, 1, wheat); }
+  if (variant === 'pct2') { rect(16, 16, 8, 8, teal); rect(19, 17, 2, 6, cream); rect(17, 19, 6, 2, cream); }
+  if (variant === 'pct3') { rect(17, 1, 2, 2, berry); rect(21, 1, 2, 2, berry); rect(17, 3, 6, 2, berry); rect(18, 5, 4, 1, berry); rect(19, 6, 2, 1, berry); }
+  if (variant === 'click2') { rect(20, 6, 3, 1, honey); rect(21, 5, 1, 3, honey); }
+  return finish();
 }

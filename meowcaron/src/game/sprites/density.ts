@@ -1,5 +1,7 @@
 /** Enlarge native pixel drawings without smoothing or changing their logical size. */
 export const OBJECT_DENSITY = 4;
+/** Pixels drawn per layout unit for shop art. The cat grid stays at 1. */
+export const SHOP_GRID = 2;
 
 export function scaleObject(c: HTMLCanvasElement, density: number): HTMLCanvasElement {
   if (density === 1) return c;

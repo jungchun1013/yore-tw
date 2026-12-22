@@ -1,11 +1,14 @@
 import type { GameController } from '../core/controller';
+import { genCostN } from '../core/economy';
+import { CAT_BY_ID } from '../content/cats';
 import { t } from '../i18n';
 import { el } from './dom';
 
 /**
  * One-time, action-based hints beside the relevant control, without arrows or rings.
  *   pat   → the owner on the stage                     (done after 3 more pats)
- *   hire  → the first "Hire" button                    (shown once a kitten is affordable, done when one more is owned)
+ *   earn  → pats left until the first kitten is affordable
+ *   hire  → the first "Hire" button                    (done when a kitten is bought)
  *   customer → a visitor ready to order at the front counter (done when served)
  *   wake  → a kitten that dozed off on the floor       (shown when one is napping, done when it is tapped awake)
  *   pet   → any cat walking about                      (done when a cat is petted)
@@ -14,25 +17,44 @@ import { el } from './dom';
 type Pt = { x: number; y: number };
 interface Step {
   id: string;
-  text: string;
+  text: string | ((c: GameController) => string);
   /** Position the hint near a DOM selector or a point on the canvas. */
   anchor: (c: GameController) => string | Pt | null;
   when: (c: GameController) => boolean;
   /** called when the step is shown; returns the predicate that finishes it */
-  start: (c: GameController) => (c: GameController) => boolean;
+  start?: (c: GameController) => (c: GameController) => boolean;
 }
 
 export function initTutorial(ctrl: GameController): void {
   const root = document.getElementById('coach-root');
   if (!root) return;
   let woke = 0, petted = 0;
-  ctrl.on((e) => { if (e.type === 'wake') woke++; if (e.type === 'pet') petted++; });
+  ctrl.on((e) => {
+    if (e.type === 'wake') woke++;
+    if (e.type === 'pet') petted++;
+    // A purchase can arrive between earning the last macaron and the next frame.
+    if (e.type === 'buy' && e.gen === 'kitten') ctrl.completeTutorial('hire');
+  });
   const dbg = () => window.__mc?.debug;
+  const owner = () => window.__mc?.hero?.() ?? null;
+  const kittenCost = (c: GameController) => genCostN(CAT_BY_ID.kitten, c.state.gens.kitten ?? 0, 1);
+  const firstHire = (c: GameController) => !c.state.prestigeCount && !Object.values(c.state.gens).some(n => n > 0);
+  const bulkSelected = () => !!document.querySelector('#buy-amount [data-n="10"].on');
+  let progress = ctrl.state.tutorial;
+  let replay = false;
   const steps: Step[] = [
-    { id: 'pat', text: 'tutPat', anchor: () => window.__mc?.hero?.() ?? null, when: () => true,
+    { id: 'pat', text: 'tutPat', anchor: owner, when: (c) => !progress.includes('hire') && (replay || firstHire(c)),
       start: (c) => { const n = c.state.clicks + 3; return (c2) => c2.state.clicks >= n; } },
-    { id: 'hire', text: 'tutHire', anchor: () => '[data-buy="kitten"]', when: (c) => c.state.tutorial.includes('pat') && c.state.macarons >= 15,
-      start: (c) => { const n = (c.state.gens.kitten ?? 0) + 1; return (c2) => (c2.state.gens.kitten ?? 0) >= n; } },
+    { id: 'earn', anchor: owner,
+      when: (c) => progress.includes('pat') && !progress.includes('hire') && firstHire(c) && c.state.macarons < kittenCost(c),
+      text: (c) => {
+        const cost = kittenCost(c);
+        const n = Math.ceil((cost - c.state.macarons) / c.clickValue());
+        return t(n === 1 ? 'tutEarnOne' : 'tutEarn', { n, cost });
+      } },
+    { id: 'hire', text: () => t(bulkSelected() ? 'tutSingle' : 'tutHire'),
+      anchor: () => bulkSelected() ? '#buy-amount [data-n="1"]' : '[data-buy="kitten"]',
+      when: (c) => progress.includes('pat') && (replay || firstHire(c)) && c.state.macarons >= kittenCost(c) },
     { id: 'customer', text: 'tutCustomer', anchor: () => { const c = dbg()?.customer(); return c?.mode === 'browse' ? c : null; },
       when: (c) => c.state.tutorial.includes('hire') && dbg()?.customer()?.mode === 'browse',
       start: (c) => { const n = Object.values(c.state.customersServed).reduce((a, b) => a + b, 0); return (c2) => Object.values(c2.state.customersServed).reduce((a, b) => a + b, 0) > n; } },
@@ -44,20 +66,28 @@ export function initTutorial(ctrl: GameController): void {
   let active: Step | null = null;
   let isDone: ((c: GameController) => boolean) | null = null;
   let node: HTMLElement | null = null;
-  let scrolled = false;
+  let scrolled = '';
+
+  const label = (step: Step) => typeof step.text === 'string' ? t(step.text) : step.text(ctrl);
+  const clear = () => { active = null; isDone = null; node = null; root.replaceChildren(); };
+  const finish = () => { if (active) ctrl.completeTutorial(active.id); clear(); };
 
   const show = (step: Step) => {
-    active = step; scrolled = false; isDone = step.start(ctrl);
+    active = step; scrolled = ''; isDone = step.start?.(ctrl) ?? null;
     node = el('div', { class: 'coach', 'data-step': step.id }, [
-      el('div', { class: 'coach-bubble', role: 'status' }, [el('span', {}, [t(step.text)]), el('button', { class: 'coach-ok', 'aria-label': t('gotIt') }, ['✓'])]),
+      el('div', { class: 'coach-bubble', role: 'status' }, [el('span', {}, [label(step)]), el('button', { class: 'coach-ok', 'aria-label': t('gotIt') }, ['✓'])]),
     ]);
-    node.querySelector<HTMLButtonElement>('.coach-ok')!.onclick = (e) => { e.stopPropagation(); finish(); };
+    node.querySelector<HTMLButtonElement>('.coach-ok')!.onclick = (e) => {
+      e.stopPropagation();
+      // Dismissing the pat lesson also dismisses its countdown.
+      if (step.id === 'pat') ctrl.completeTutorial('earn');
+      finish();
+    };
     root.replaceChildren(node);
   };
-  const finish = () => { if (active) ctrl.completeTutorial(active.id); active = null; isDone = null; node = null; root.replaceChildren(); };
   window.addEventListener('mc:lang', () => {
     if (!active || !node) return;
-    node.querySelector('span')!.textContent = t(active.text);
+    node.querySelector('span')!.textContent = label(active);
     node.querySelector('button')!.setAttribute('aria-label', t('gotIt'));
   });
 
@@ -68,45 +98,70 @@ export function initTutorial(ctrl: GameController): void {
     if (typeof a === 'string') {
       const e = document.querySelector<HTMLElement>(a);
       if (!e) return null;
-      if (!scrolled) { scrolled = true; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-      return e.getBoundingClientRect();
+      if (scrolled !== a) { scrolled = a; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      const bounds = e.getBoundingClientRect();
+      // Leave both the quantity selector and the Hire button within reach.
+      const amounts = document.getElementById('buy-amount');
+      if (amounts && step.id === 'hire') {
+        const top = Math.min(bounds.top, amounts.getBoundingClientRect().top);
+        return new DOMRect(bounds.left, top, bounds.width, bounds.bottom - top);
+      }
+      return bounds;
     }
     const canvas = document.querySelector('#game canvas');
     if (!canvas) return null;
     const r = canvas.getBoundingClientRect();
+    if (step.anchor === owner) {
+      // The owner sits at the bottom of the canvas. Keep both ears and paws clear.
+      const half = r.height - a.y;
+      return new DOMRect(r.left + a.x - half, r.top + a.y - half, half * 2, half * 2);
+    }
     const size = Math.min(r.width, r.height) * 0.16;
     return new DOMRect(r.left + a.x - size / 2, r.top + a.y - size * 0.75, size, size);
   };
 
+  const hud = document.querySelectorAll('.hud-top, .hud-right');
   const place = () => {
     if (!active || !node) return;
     const a = anchorRect(active);
     if (!a) { node.style.display = 'none'; return; }
     node.style.display = '';
     const bubble = node.querySelector<HTMLElement>('.coach-bubble')!;
+    if (typeof active.text === 'function') {
+      const span = bubble.querySelector('span')!, message = active.text(ctrl);
+      if (span.textContent !== message) span.textContent = message;
+    }
     const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
     let x = a.left + a.width / 2 - bw / 2;
     x = Math.max(8, Math.min(window.innerWidth - bw - 8, x));
-    let y = a.top - bh - 14;                 // above the target…
-    if (y < 8) y = a.bottom + 14;            // …or below when there is no room
-    if (y + bh > window.innerHeight - 8) y = Math.max(8, a.top - bh - 14);
-    bubble.style.left = `${x}px`; bubble.style.top = `${y}px`;
+    let top = 8;
+    for (const element of hud) {
+      const r = element.getBoundingClientRect();
+      if (r.width && x < r.right && x + bw > r.left) top = Math.max(top, r.bottom + 8);
+    }
+    const above = Math.max(top, a.top - bh - 14), below = a.bottom + 14;
+    const limit = window.innerHeight - bh - 8;
+    const y = above + bh > a.top && below <= limit ? Math.max(top, below) : Math.min(limit, above);
+    bubble.style.left = `${Math.round(x)}px`; bubble.style.top = `${Math.round(y)}px`;
   };
 
   const tick = () => {
     const modalOpen = !!document.getElementById('modal-root')?.childElementCount;
     root.hidden = modalOpen;
-    if (active) {
-      if (isDone && isDone(ctrl)) finish();
-      // A visitor can leave or a cat can wake naturally. Retry at the next opportunity.
-      else if ((active.id === 'customer' || active.id === 'wake' || active.id === 'pet') && !active.when(ctrl)) {
-        active = null; isDone = null; node = null; root.replaceChildren();
-      }
-      else place();
-    } else {
-      const next = steps.find((s) => !ctrl.state.tutorial.includes(s.id) && s.when(ctrl));
-      if (next && !modalOpen) { show(next); place(); }
+    // Reset replaces the list, whereas completing a step appends to it.
+    if (progress !== ctrl.state.tutorial) {
+      progress = ctrl.state.tutorial;
+      replay = true;
+      clear();
     }
+    if (active && isDone?.(ctrl)) finish();
+    // Affordability can change in either direction. Only save 'earn' on dismissal.
+    if (active && (progress.includes(active.id) || !active.when(ctrl))) clear();
+    if (!active && !modalOpen) {
+      const next = steps.find((s) => !progress.includes(s.id) && s.when(ctrl));
+      if (next) show(next);
+    }
+    if (!modalOpen) place();
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

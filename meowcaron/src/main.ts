@@ -29,16 +29,32 @@ async function boot(): Promise<void> {
   applyStatic();
   initTooltip();
   initPanel(ctrl);
-  startPhaser(ctrl);
+  const game = startPhaser(ctrl);
+  ctrl.on((event) => {
+    if (event.type !== 'ad') return;
+    for (const root of document.querySelectorAll<HTMLElement>('#app, #modal-root, #coach-root')) {
+      root.inert = event.playing;
+    }
+    if (event.playing) game.pause();
+    else game.resume();
+  });
   initTutorial(ctrl);
   if (ctrl.pendingOffline) showOfflineModal(ctrl);
   ctrl.start();
 
-  // Banner slot at the bottom of the panel: a placeholder in dev, a real responsive banner through the platform SDK.
-  const banner = document.getElementById('ad-banner');
-  if (banner) platform.showBanner(banner).then((ok) => { banner.hidden = !ok; analytics.track('banner', { shown: ok }); });
+  if (platform.name === 'crazygames' && platform.showBanner) {
+    const banner = document.createElement('div');
+    banner.id = 'ad-banner';
+    document.getElementById('panel')!.append(banner);
+    void platform.showBanner(banner).then(shown => {
+      if (!shown) banner.remove();
+      analytics.track('banner', { shown });
+    });
+  }
 
   document.addEventListener('visibilitychange', () => {
+    // Full-screen ads can hide the page. Their own close callback restores play.
+    if (ctrl.adInFlight) return;
     if (document.hidden) { ctrl.pause(); return; }
     // The loop is paused while hidden; credit the gap as offline time, then resume.
     ctrl.computeOffline();

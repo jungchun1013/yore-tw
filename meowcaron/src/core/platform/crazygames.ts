@@ -37,6 +37,7 @@ export class CrazyGamesPlatform implements PlatformAdapter {
     if (!d) return null;
     return { get: (k: string) => d.getItem(k), set: (k: string, v: string) => d.setItem(k, v), remove: (k: string) => d.removeItem(k) };
   }
+  rewardAvailable(): boolean { return !!this.sdk; }
   showRewarded(): Promise<RewardedResult> {
     const sdk = this.sdk;
     if (!sdk) return Promise.resolve('unavailable');

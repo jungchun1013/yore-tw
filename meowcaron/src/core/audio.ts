@@ -3,7 +3,13 @@ export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   enabled = true;
-  muted = false;
+  private adMuted = false;
+  get muted(): boolean { return this.adMuted; }
+  set muted(playing: boolean) {
+    this.adMuted = playing;
+    // Silence already-scheduled notes as well as new sounds.
+    if (this.master) this.master.gain.value = playing ? 0 : 0.25;
+  }
 
   private ensure(): AudioContext | null {
     if (!this.ctx) {

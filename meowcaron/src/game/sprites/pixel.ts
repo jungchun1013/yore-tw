@@ -1,6 +1,7 @@
+import { shop } from '../shopPalette';
 import { SPRITE_PX } from '../../content/sprites-override';
-import { objectFurniture, objectProp, objectPat } from './objects';
-import { scaleObject } from './density';
+import { HOUSE_DOOR, MIXER_AXIS, objectFurniture, objectProp, objectPat, objectToy, objectSack } from './objects';
+import { scaleObject, SHOP_GRID } from './density';
 import { PALETTE } from '../../content/palette';
 import { COATS, type Coat } from '../../content/coats';
 
@@ -95,6 +96,76 @@ const CAT_CHEW = CAT_OPEN.map((row, y) => {
 });
 export type CatFrame = 'open' | 'blink' | 'happy' | 'laugh' | 'back' | 'sleep' | 'fight' | 'sad' | 'chew';
 const SHADE: [number, number][] = [];
+
+// Bottom-aligned at column 17, where the flank meets the tail. Keep the owner's
+// kink in CAT_OPEN. T/S are tip fur/stripe and B is the unpatched root.
+const TAILS = {
+  perk: [
+    '#..##',
+    '#.#TT#',
+    '#.#TT#',
+    '#.#SS#',
+    '#.#TT#',
+    '##TT#',
+    'BSS#',
+    'BT#',
+    '##',
+  ],
+  bob: [
+    '####',
+    '#TTT#',
+    '#TTT#',
+    'BTT#',
+    'BB#',
+    '##',
+  ],
+  rest: [
+    '#..##',
+    '###TT#',
+    'BBSTT#',
+    'BBST#',
+    '####',
+  ],
+  upright: [
+    '..##',
+    '.#TT#',
+    '#.#TT#',
+    '#.#TT#',
+    '#.#SS#',
+    '#.#TT#',
+    '#.#TT#',
+    '#.#SS#',
+    '##TT#',
+    'BTT#',
+    'BT#',
+    '##',
+  ],
+  plume: [
+    '#.###',
+    '##TTT#',
+    '#TTTT#',
+    '#TTTS#',
+    '#TTS#',
+    '#TTT#',
+    'BTT#',
+    'BT#',
+    '##',
+  ],
+  sweep: [
+    '#...#',
+    '#..#T#',
+    '#.#TT#',
+    '##SS#',
+    'BTTT#',
+    'BTS#',
+    '###',
+  ],
+};
+const TAIL_BY_COAT: Record<string, keyof typeof TAILS> = {
+  orangewhite: 'perk', calico: 'bob', white: 'rest', black: 'upright', cow: 'sweep',
+  orangetabby: 'rest', graywhite: 'plume', gold: 'upright', blueberry: 'bob',
+  cosmic: 'plume', rainbow: 'sweep',
+};
 
 /** Patch masks aligned with CAT_OPEN: A = first patch colour, B = second. Applied only over fur pixels. */
 const PATTERNS: Record<string, string[]> = {
@@ -302,7 +373,6 @@ export function overrideCanvas(key: string, recolor: Record<string, string> = {}
   drawTemplate(c.getContext('2d')!, px.rows, 0, 0, colors);
   return c;
 }
-const PINK_TINT = (fill: string, shade: string): Record<string, string> => ({ '#F9CBD6': fill, '#E7A3B4': shade });
 
 export interface SpeciesArt { head: string[]; extra?: { rows: string[]; dy: number }; body?: string[] }
 
@@ -325,6 +395,16 @@ export function drawCat(ctx: CanvasRenderingContext2D, coatKey: string, accessor
   const accent = PALETTE.pink.accent;
   const colors: Record<string, string> = { '#': OUTLINE, b: coat.fill, s: coat.stripe, e: coat.eye ?? EYE, p: PINK, c: CHEEK, w: WHITE, a: accent, d: '#2A1E1B', o: '#F2A65A', m: coat.face ?? OUTLINE, y: '#FFD84D', r: '#D9534F', P: '#E7A3B4', k: '#6FA8DC', K: '#4A86C5' };
   let rows = frame === 'blink' ? CAT_BLINK : frame === 'happy' ? CAT_HAPPY : frame === 'laugh' ? CAT_LAUGH : frame === 'back' ? CAT_BACK : frame === 'sleep' ? CAT_SLEEP : frame === 'fight' ? CAT_FIGHT : frame === 'sad' ? CAT_SAD : frame === 'chew' ? CAT_CHEW : CAT_OPEN;
+  const tail = TAILS[TAIL_BY_COAT[coatKey]];
+  if (tail) {
+    colors.B = coat.fill;
+    colors.T = coat.patchA ?? coat.patchB ?? coat.fill;
+    colors.S = coat.patchAStripe ?? coat.patchB ?? coat.stripe;
+    rows = rows.map((row, y) => {
+      const end = tail[y - (CAT_H - tail.length)];
+      return row.slice(0, 17) + (end ?? row[17]);
+    });
+  }
   if (species) { const extraRows = species.head.length - 3; rows = [...species.head, ...rows.slice(3)]; oy -= extraRows; }
   drawTemplate(ctx, rows, ox, oy, colors);
   for (const [x, y] of SHADE) if (rows[y][x] === 'b') px(ctx, ox + x, oy + y, coat.stripe);
@@ -375,20 +455,67 @@ export function catCanvas(coatKey: string, accessory: string, frame: CatFrame | 
   return c;
 }
 
+// Macarons read by the puffy shell, narrow feet and recessed cream stripe.
+const flavours: Record<string, [string, string, string]> = {
+  pink: [shop.fabricLight, shop.fabric, shop.fabricEdge],
+  mint: ['#DDF1CF', '#A1CFB0', '#628A84'],
+  lemon: ['#FFF0AD', '#F3CB72', '#C17A51'],
+  sky: ['#DBEAF2', '#A3C8E2', '#72799E'],
+  lavender: ['#F1DFF0', '#CEB4DB', '#9586A4'],
+  peach: ['#FFE5BE', '#F5B68E', '#B6746C'],
+  rose: ['#FFD0BD', '#EB96A2', '#AD6175'],
+  pistachio: [shop.leafLight, shop.leaf, shop.leafEdge],
+};
+function shellColor(key: string): string {
+  return flavours[key]?.[1] ?? PALETTE[key]?.shade ?? shop.fabric;
+}
+const shellShadows: Record<string, string> = {
+  pink: shop.fabricShade, mint: '#7FB399', lemon: '#E7A358', sky: '#7FA2C5',
+  lavender: '#B697C8', peach: '#DB9171', rose: '#D3778A', pistachio: shop.leafShade,
+};
+// The display case's 8 × 7 sweets at twice the resolution. Keep the wider
+// crown, shadow below its foot and a single recessed band of cream.
 const MACARON = [
-  '..####..',
-  '.#bbbb#.',
-  '#bbbbbb#',
-  '#wwwwww#',
-  '#ssssss#',
-  '.#ssss#.',
-  '..####..',
+  '................',
+  '...bbbbbbbbbb...',
+  '..bbbbbbbbbbbb..',
+  '.bbbbbbbbhhhbbd.',
+  'bbbbbbbbbbhhbbbd',
+  'bbbbbbbbbbbbbbbd',
+  'bbbbbbbbbbbbbbbd',
+  'ddbddddbbdddbddd',
+  'ddddddddddddddds',
+  '.wwwwwwwwwwwwwh.',
+  '.wwwwwwwwwwwwwh.',
+  'ddddddddddddddds',
+  'ddddddddddddddds',
+  '.ddddddddddddds.',
+  '...dssssssssd...',
+  '................',
 ];
 export function macaronCanvas(paletteKey: string): HTMLCanvasElement {
   const pal = PALETTE[paletteKey] ?? PALETTE.pink;
-  const ov = overrideCanvas('misc:macaron', PINK_TINT(pal.fill, pal.shade)); if (ov) return ov;
-  const c = makeCanvas(8, 8);
-  drawTemplate(c.getContext('2d')!, MACARON, 0, 0, { '#': OUTLINE, b: pal.fill, s: pal.shade, w: '#FFF3E6' });
+  const [h, b, s] = flavours[paletteKey] ?? [pal.fill, pal.shade, pal.accent];
+  const c = makeCanvas(16, 16);
+  const d = shellShadows[paletteKey] ?? s;
+  drawTemplate(c.getContext('2d')!, MACARON, 0, 0, { h, b, s, d, w: shop.cream });
+  return c;
+}
+
+// Shelf packaging uses a coarser grid than the belt pastries. Draw at the
+// display case's 8 × 7 size so the cream stays one pixel tall on phones.
+export function shelfMacaronCanvas(flavour: string): HTMLCanvasElement {
+  const [h, b] = flavours[flavour] ?? [shop.cream, shellColor(flavour)];
+  const c = makeCanvas(8, 7);
+  drawTemplate(c.getContext('2d')!, [
+    '.bbbbbb.',
+    'bbbbhhbb',
+    'bbbbbbbb',
+    'dddddddd',
+    'wwwwwwww',
+    'dddddddd',
+    '.dddddd.',
+  ], 0, 0, { h, b, d: shellShadows[flavour] ?? shop.maple, w: shop.cream });
   return c;
 }
 
@@ -723,9 +850,9 @@ const TIER_SHADE = ['#B8AEA8', '#C9937A', '#9FA6B0', '#D9B86A'];
 const TIER_ACCENT = ['pink', 'mint', 'rose', 'lavender'];
 /** Anchors in canvas pixels (22x24, bottom-aligned): where the moving parts sit for each tier. null = no whisk at that tier. */
 export const PROP_ANCHOR: Record<string, ({ x: number; y: number } | null)[]> = {
-  mixer: [{ x: 10.5, y: 14.5 }, null, { x: 9.5, y: 11.5 }, null],                                   // whisk centre (sifter and spatula have none)
+  mixer: [{ x: MIXER_AXIS, y: 11.5 }, null, { x: MIXER_AXIS, y: 11.5 }, null],                                         // whisk centre (sifter and spatula have none)
   piping: [{ x: 11, y: 21.5 }, { x: 11, y: 18.5 }, { x: 11, y: 18.5 }, { x: 8, y: 16.5 }],           // nozzle / spoon tip (drop start)
-  oven: [{ x: 10.5, y: 17.5 }, { x: 10.5, y: 17.5 }, { x: 9.5, y: 13.5 }, { x: 10.5, y: 17.5 }],      // window centre (glow)
+  oven: [{ x: 9, y: 16.5 }, { x: 9, y: 16 }, { x: 9, y: 14.5 }, { x: 9, y: 17.5 }],                // window centre (glow)
   box: [{ x: 11, y: 8 }, { x: 11, y: 17 }, { x: 11, y: 14 }, { x: 11, y: 8 }],                         // where a batch lands
 };
 export function propRows(name: string, tier = 0): number {
@@ -734,10 +861,10 @@ export function propRows(name: string, tier = 0): number {
 }
 export function propCanvas(name: string, tier = 0, density = 1): HTMLCanvasElement {
   const t = Math.max(0, Math.min(3, tier));
-  if (density !== 1) return scaleObject(propCanvas(name, t), density);
   const ov = overrideCanvas(`prop:${name}:${t}`);
-  if (ov) return ov;
-  if (PROP_NAMES.includes(name)) return objectProp(name, t);
+  if (ov) return scaleObject(ov, density);
+  if (PROP_NAMES.includes(name)) return scaleObject(objectProp(name, t), density / SHOP_GRID);
+  if (density !== 1) return scaleObject(propCanvas(name, t), density);
   const rows = (PROP_TIERS[name] ?? PROP_TIERS.box)[t];
   const pal = PALETTE[TIER_ACCENT[t]] ?? PALETTE.pink;
   const c = makeCanvas(22, 24);
@@ -750,204 +877,143 @@ export function propCanvas(name: string, tier = 0, density = 1): HTMLCanvasEleme
 }
 
 /** What travels the belt before it is a macaron: a white batter ball (from the mixer) and a piped, unbaked shell. */
-const DOUGH = [ // one pixel smaller all round than a macaron
-  '........',
-  '..####..',
-  '.#wwww#.',
-  '.#wWww#.',
-  '.#wwww#.',
-  '.#wwww#.',
-  '..####..',
-  '........',
+const DOUGH = [
+  '...bb...',
+  '..bbhh..',
+  '.bbbbhb.',
+  '.bbbbbb.',
+  '.sbbbbb.',
+  '..ssss..',
 ];
-const SHELL = [
-  '........',
-  '........',
-  '..####..',
-  '.#wwww#.',
-  '#wwwwww#',
-  '#wwwwww#',
-  '.######.',
-  '........',
-];
-/** Macaron energy: a ball in the macaron's colour (pats and working cats make these; the mixer turns them into batches). */
-export function doughCanvas(paletteKey?: string): HTMLCanvasElement {
-  const pal = paletteKey ? PALETTE[paletteKey] ?? PALETTE.pink : null;
-  const ov = overrideCanvas('misc:ball', pal ? { '#FBDDE4': mix(pal.fill, '#FFFFFF', 0.35), '#F9CBD6': pal.fill, '#E7A3B4': pal.shade } : {});
-  if (ov) return ov;
+export function doughCanvas(paletteKey = 'pink'): HTMLCanvasElement {
   const c = makeCanvas(8, 8);
-  drawTemplate(c.getContext('2d')!, DOUGH, 0, 0, { '#': OUTLINE, w: pal ? mix(pal.fill, '#FFFFFF', 0.35) : '#FFF8EC', W: '#FFFFFF' });
+  drawTemplate(c.getContext('2d')!, DOUGH, 0, 1, {
+    b: PALETTE[paletteKey]?.fill ?? shop.ivory, h: shop.cream, s: shellColor(paletteKey),
+  });
   return c;
 }
 export function shellCanvas(paletteKey: string): HTMLCanvasElement {
-  const pal = PALETTE[paletteKey] ?? PALETTE.pink;
   const c = makeCanvas(8, 8);
-  drawTemplate(c.getContext('2d')!, SHELL, 0, 0, { '#': OUTLINE, w: mix(pal.fill, '#FFF8EC', 0.65) });
+  drawTemplate(c.getContext('2d')!, ['..bbbb..','.bbbbbb.','bbbbbbbb','ssssssss'], 0, 2, { b: shellColor(paletteKey), s: flavours[paletteKey]?.[2] ?? shop.maple });
   return c;
 }
-function mix(hexA: string, hexB: string, t: number): string {
-  const a = parseInt(hexA.slice(1), 16), b = parseInt(hexB.slice(1), 16);
-  const ch = (sh: number) => Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t);
-  return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0')}`;
-}
 
-/** Packed goods, by packaging tier: 1 = three bare macarons banded together, 2 = small white box with a stripe in the
- *  macaron's colour, 3 = deluxe ribbon box in the macaron's colour. Also the stock shown on the display counter. */
-const PACKS: string[][] = [
-  [ // t1: the user's corrugated box with one macaron, sampled from their edited image
-    '....####.....',
-    '...#bbbb#....',
-    '..#bbbbbb##..',
-    '###wwwwww####',
-    '#k#bbbbbb####',
-    '#kK#bbbb#kKK#',
-    '#kKk####kkk##',
-    '#kkk####kkkk#',
-    '#kKkKkKkKkKK#',
-    '#############',
+/** The starting sleeve and one additional package per boxing upgrade. */
+const PACKS = [
+  [
+    '............',
+    '............',
+    '............',
+    '............',
+    'kk........kk',
+    'sk........kh',
+    'skk......kkh',
+    'skkksssskkkh',
+    'skkkkkkkkkkh',
+    'ssssssssssss',
   ],
-  [ // t2: the user's white box, sampled from their edited sheet (tag, lid band, thick seam, vertical stripe)
-    '.....#b#.....',
-    '#############',
-    '#bbbbbbbbbbb#',
-    '#############',
-    '#############',
-    '#wwww#b#wwww#',
-    '#wwww#b#wwww#',
-    '#wwww#b#wwww#',
-    '#############',
+  [
+    '....aaaa....',
+    '...ab..ba...',
+    '...a....a...',
+    '.bbbbbbbbbb.',
+    'bbbbbbbbbbba',
+    'aaaaaaaaaaaa',
+    '.bwwwwwwwwa.',
+    '.bwwbbbbwwa.',
+    '.bwwbbbbwwa.',
+    '.bwwwwwwwwa.',
+    '.aaaaaaaaaa.',
   ],
-  [ // t3: the user's ribbon box, sampled from their edited sheet (two-loop bow with knot, wide lid, cross ribbon)
-    '.....##...##....',
-    '....#ww###ww#...',
-    '...##ww###ww#...',
-    '######ww########',
-    '#bbbbbbwwbbbbbb#',
-    '.######ww######.',
-    '.#bbbbbwwbbbbb#.',
-    '.#wwwwwwwwwwww#.',
-    '.#bbbbbwwbbbbb#.',
-    '.#bbbbbwwbbbbb#.',
-    '.##############.',
+  [
+    '...aaa.aaa...',
+    '...bhbabbb...',
+    'abbbbbbbbbbbb',
+    'aaaaaaaaaaaaa',
+    '.kwwwbbwwwwk.',
+    '.kwwwbbwwwwk.',
+    '.kwwwbbwwwwk.',
+    '.kwwwbbwwwwk.',
+    '.kkkkbbkkkkk.',
+  ],
+  [
+    '...www....www...',
+    '...wbbwwwwbbw...',
+    '.....wwwwww.....',
+    'abbbbbbwwbbbbbbb',
+    'aaaaaaawwaaaaaaa',
+    '.abbbbbwwbbbbbb.',
+    '.abbbbbwwbbbbbb.',
+    '.wwwwwwwwwwwwww.',
+    '.abbbbbwwbbbbbb.',
+    '.abbbbbwwbbbbbb.',
+    '.aaaaaawwaaaaaa.',
   ],
 ];
 export function packCanvas(tier: number, paletteKey: string): HTMLCanvasElement {
-  const pal = PALETTE[paletteKey] ?? PALETTE.pink;
-  const ov = overrideCanvas(`pack:${tier}`, PINK_TINT(pal.fill, pal.shade));
-  if (ov) return ov;
-  const rows = PACKS[Math.max(0, Math.min(2, tier - 1))];
-  const c = makeCanvas(Math.max(...rows.map((r) => r.length)), rows.length);
-  drawTemplate(c.getContext('2d')!, rows, 0, 0, { '#': OUTLINE, b: pal.fill, s: pal.shade, w: '#FFFDF7', k: '#DEBB93', K: '#CFA97C' });
+  const level = Math.max(0, Math.min(PACKS.length - 1, tier));
+  const rows = PACKS[level];
+  const c = makeCanvas(rows[0].length, rows.length);
+  const ctx = c.getContext('2d')!;
+  if (level === 0) {
+    const sweet = shelfMacaronCanvas(paletteKey);
+    ctx.drawImage(sweet, (c.width - sweet.width) / 2, 0);
+  }
+  drawTemplate(ctx, rows, 0, 0, {
+    b: shellColor(paletteKey), a: flavours[paletteKey]?.[2] ?? shop.maple,
+    h: shop.porcelain, w: shop.cream, k: tier === 2 ? shop.oatSide : shop.wheat, s: shop.maple,
+  });
   return c;
 }
 /** @deprecated kept for the sheet tool */
 export const giftCanvas = packCanvas;
 
-/** A pair of stanchions with a red velvet rope: separates the customer being served from the queue. 22x12. */
-const ROPE = [
-  '.#.................#..',
-  '#y#...............#y#.',
-  '.#.................#..',
-  '.#.................#..',
-  '.#r...............r#..',
-  '.#.rr...........rr.#..',
-  '.#...rrr.....rrr...#..',
-  '.#......rrrrr......#..',
-  '.#.................#..',
-  '.#.................#..',
-  '###...............###.',
-  '###...............###.',
-];
 export function ropeCanvas(): HTMLCanvasElement {
-  const ov = overrideCanvas('misc:rope'); if (ov) return ov;
   const c = makeCanvas(22, 12);
-  drawTemplate(c.getContext('2d')!, ROPE, 0, 0, { '#': OUTLINE, y: '#F4C65A', r: '#D9534F' });
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = shop.berry;
+  for (let i = 0; i < 18; i++) ctx.fillRect(i+1, 7-Math.round(3*((i-8.5)/8.5)**2), 1, 1);
+  for (const a of [0,18]) {
+    ctx.fillStyle = shop.maple;
+    ctx.fillRect(a+1,2,1,9); ctx.fillRect(a,10,3,2);
+    ctx.fillStyle = shop.honey;
+    ctx.fillRect(a,0,3,3);
+  }
   return c;
 }
 
-/** A little round seat cushion behind the counter. 10x6 */
-const SEAT = [
-  '..######..',
-  '.#pppppp#.',
-  '#pppppppp#',
-  '#wwwwwwww#',
-  '.#wwwwww#.',
-  '..######..',
-];
 export function seatCanvas(): HTMLCanvasElement {
-  const ov = overrideCanvas('misc:seat', { '#F9CBD6': '#BFD8F5', '#F28CA3': '#7FB0E0', '#FFF3E6': '#EAF3FC' }); if (ov) return ov; // the counter cushions are blue
-  const c = makeCanvas(10, 6);
-  drawTemplate(c.getContext('2d')!, SEAT, 0, 0, { '#': OUTLINE, p: '#BFD8F5', w: '#EAF3FC' });
+  const c = makeCanvas(12, 8);
+  drawTemplate(c.getContext('2d')!, [
+    '...bbbbbb...',
+    '.bbbbbbhhhb.',
+    'bbbbbbbbbbbb',
+    'abbbbbbbbbbb',
+    'saabbbbbbbaa',
+    '.saaaaaaaaa.',
+    '...ssssss...',
+  ], 0, 1, { s: shop.mistEdge, a: shop.mistShade, b: shop.mist, h: shop.mistLight });
   return c;
 }
 
 /** A tray of three macarons, as it comes out of the packaging machine. */
-const TRAY = [
-  '.####..####..####.',
-  '#bbbb##bbbb##bbbb#',
-  '#wwww##wwww##wwww#',
-  '#ssss##ssss##ssss#',
-  '.####..####..####.',
-];
 export function trayCanvas(paletteKey: string): HTMLCanvasElement {
-  const pal = PALETTE[paletteKey] ?? PALETTE.pink;
   const c = makeCanvas(18, 5);
-  drawTemplate(c.getContext('2d')!, TRAY, 0, 0, { '#': OUTLINE, b: pal.fill, s: pal.shade, w: '#FFF3E6' });
+  for (const x of [0, 6, 12]) drawTemplate(c.getContext('2d')!, [
+    '.bbbb.', 'bbbbbb', 'wwwwww', 'bbbbbb', '.bbbb.',
+  ], x, 0, { b: shellColor(paletteKey), w: shop.cream });
   return c;
 }
 
 /** Packaging machine at the top-right corner: macarons go in one side, a tray of three comes out the other. */
-const PACKER = [
-  '....##############....',
-  '...#mmmmmmmmmmmmmm#...',
-  '...#mmyymmmmmmmmmm#...',
-  '...################...',
-  '......#mmmmmmmm#......',
-  '......#mmmmmmmm#......',
-  '......#mssssssm#......',
-  '######################',
-  '#mmmmmmmmmmmmmmmmmmmm#',
-  '#m##################m#',
-  '#m#pppppppppppppppp#m#',
-  '#m#pp#aa#aa#aa#aapp#m#',
-  '#m#pppppppppppppppp#m#',
-  '#m##################m#',
-  '#mmmmmmmmmmmmmmmmmmmm#',
-  '#mmmmmmmmmmmmmmmmmmmm#',
-  '#ssssssssssssssssssss#',
-  '######################',
-];
 export function packerCanvas(): HTMLCanvasElement {
-  const c = makeCanvas(22, 24);
-  drawTemplate(c.getContext('2d')!, PACKER, 0, 24 - PACKER.length, { '#': OUTLINE, m: '#D8D0CA', s: '#B8AEA8', p: '#F9CBD6', a: '#F28CA3', y: '#FFE28A' });
-  return c;
+  return propCanvas('box');
 }
 
-/** A plain burlap sack standing on the floor under the belt's end, mouth open at the top toward the belt. 20x17. */
-const SACK = [
-  '..........######....',
-  '.........#dddddd#...',
-  '........#dddddddd#..',
-  '.......#kkkkdddddd#.',
-  '......#kkkkkkkk####.',
-  '.....#kkkkkkkkkk#...',
-  '....#ccccccccccc#...',
-  '...#kkkkkkkkkkkkk#..',
-  '..#kkkkkkkkkkkkkkk#.',
-  '.#kkkkkkkkkkkkkkkkk#',
-  '#kkkkkkkkkkkkkkkkkk#',
-  '#kkkkkkkkkkkkkkkkkk#',
-  '#kkkkkkkkkkkkkkkkkk#',
-  '#kkkkkkkkkkkkkkkkkk#',
-  '#dkkkkkkkkkkkkkkkkd#',
-  '.#ddkkkkkkkkkkkkdd#.',
-  '..################..',
-];
-export function sackCanvas(): HTMLCanvasElement {
-  const ov = overrideCanvas('misc:sack'); if (ov) return ov;
-  const c = makeCanvas(20, 17);
-  drawTemplate(c.getContext('2d')!, SACK, 0, 0, { '#': OUTLINE, k: '#DEBB93', d: '#8E6A48', c: '#A9754F' });
-  return c;
+/** Coordinates in native pixels, referenced by both the gift tween and the cuff layer. */
+export const SACK_MOUTH = { x: 27, y: 12 } as const;
+export function sackCanvas(density = SHOP_GRID): HTMLCanvasElement {
+  return scaleObject(objectSack(), density / SHOP_GRID);
 }
 
 /** Patting upgrades: a paw pressing down (🫳), with a different flourish per upgrade. 16x16. */
@@ -988,19 +1054,35 @@ export function patCanvas(variant: string): HTMLCanvasElement {
   return c;
 }
 
-const BELT = [ // chevrons pointing along +x; the frame is drawn by the scene so corners and ends close properly
-  'dmdddmdd',
-  'dmdddmdd',
-  'ddmdddmd',
-  'dddmdddm',
-  'dddmdddm',
-  'ddmdddmd',
-  'dmdddmdd',
-  'dmdddmdd',
-];
-export function beltCanvas(): HTMLCanvasElement {
-  const c = makeCanvas(8, 8);
-  drawTemplate(c.getContext('2d')!, BELT, 0, 0, { '#': OUTLINE, d: '#9C7B6A', m: '#B79A8A' });
+// Both straight and curved sections sample the same eight-pixel weave.
+// u measures travel along the centre line, v is distance from the outer seam.
+export const BELT_PITCH = 8;
+export const BEND_LENGTH = Math.round(Math.PI * 4); // radius 8, quarter circle
+function beltColour(u: number, v: number): string {
+  if (v < 0) return shop.cream;
+  if (v < 1 || v >= 15) return shop.teaEdge;
+  const offset = Math.floor(Math.abs(v-8));
+  const stitch = (Math.floor(u)+offset) % BELT_PITCH;
+  return offset < 5 && (stitch === 5 || stitch === 6) ? shop.teaStitch : shop.tea;
+}
+export function beltCanvas(density = SHOP_GRID): HTMLCanvasElement {
+  const c = makeCanvas(16,16), ctx = c.getContext('2d')!;
+  for (let y=0; y<16; y++) for (let x=0; x<16; x++) {
+    ctx.fillStyle = beltColour(x+.5,y+.5);
+    ctx.fillRect(x,y,1,1);
+  }
+  return scaleObject(c, density / SHOP_GRID);
+}
+
+/** Pre-bake one frame per step of the weave, shared by both corners. */
+export function beltTurnCanvas(phase = 0): HTMLCanvasElement {
+  const c = makeCanvas(16,16), ctx = c.getContext('2d')!;
+  for (let y=0; y<16; y++) for (let x=0; x<16; x++) {
+    const dx = x+.5, dy = 15.5-y;
+    const along = Math.atan2(dx,dy) * 2 / Math.PI * BEND_LENGTH;
+    ctx.fillStyle = beltColour(along+phase,16-Math.hypot(dx,dy));
+    ctx.fillRect(x,y,1,1);
+  }
   return c;
 }
 
@@ -1209,18 +1291,34 @@ export function emoteCanvas(name: string, accent = '#F28CA3'): HTMLCanvasElement
   return c;
 }
 
+// The visible wires stop at the surface of the batter. The same cropped
+// profile works in the shop preview and as the animated spindle turns.
 const WHISK = [
-  '...#...',
-  '.#.#.#.',
-  '..###..',
-  '#######',
-  '..###..',
-  '.#.#.#.',
-  '...#...',
+  '......##......',
+  '......##......',
+  '.....#ll#.....',
+  '....######....',
+  '...#..hh..#...',
+  '...h..hh..h...',
+  '..h..h..h..h..',
+  '..h..h..h..h..',
+  '..h..h..h..h..',
+  '..h..h..h..h..',
+  '...h.h..h.h...',
 ];
-export function whiskCanvas(): HTMLCanvasElement {
-  const c = makeCanvas(7, 7);
-  drawTemplate(c.getContext('2d')!, WHISK, 0, 0, { '#': '#8E8580' });
+export function whiskCanvas(density = SHOP_GRID): HTMLCanvasElement {
+  const c = makeCanvas(14, 14);
+  drawTemplate(c.getContext('2d')!, WHISK, 0, 0, { '#': shop.maple, h: shop.maple, l: shop.wheat });
+  return scaleObject(c, density / SHOP_GRID);
+}
+/** Static catalogue view. In the café the whisk is a separate animated sprite. */
+export function propPreview(name: string, tier: number, density = 1): HTMLCanvasElement {
+  const c = propCanvas(name, tier, density);
+  const hub = name === 'mixer' && PROP_ANCHOR.mixer[tier];
+  if (hub) {
+    const whisk = whiskCanvas(density);
+    c.getContext('2d')!.drawImage(whisk, Math.round(hub.x * density - whisk.width / 2), hub.y * density - whisk.height / 2);
+  }
   return c;
 }
 const GLOW = [
@@ -1231,7 +1329,7 @@ const GLOW = [
 ];
 export function glowCanvas(): HTMLCanvasElement {
   const c = makeCanvas(8, 4);
-  drawTemplate(c.getContext('2d')!, GLOW, 0, 0, { o: '#F7A55A', y: '#FFE08A' });
+  drawTemplate(c.getContext('2d')!, GLOW, 0, 0, { o: shop.honey, y: shop.custard });
   return c;
 }
 
@@ -1801,9 +1899,9 @@ export const FURNITURE_PX: Record<string, { rows: string[]; colors: Record<strin
 };
 
 export function furnitureCanvas(name: string, density = 1): HTMLCanvasElement {
-  if (density !== 1) return scaleObject(furnitureCanvas(name), density);
   const redrawn = objectFurniture(name);
-  if (redrawn) return redrawn;
+  if (redrawn) return scaleObject(redrawn, density / SHOP_GRID);
+  if (density !== 1) return scaleObject(furnitureCanvas(name), density);
   const ov = overrideCanvas(`furniture:${name}`);
   if (ov) return ov;
   const px = FURNITURE_PX[name];
@@ -1817,59 +1915,26 @@ export function furnitureCanvas(name: string, density = 1): HTMLCanvasElement {
   return c;
 }
 
-const TOYS: Record<string, string[]> = {
-  yarn: [
-    '...####...',
-    '..#aaaa#..',
-    '.#aaaaaa#.',
-    '#aaa#aaaa#',
-    '#aa#aaaa##',
-    '#aaaaa#aa#',
-    '#aaa#aaaa#',
-    '.#aaaaaa#.',
-    '..#aaaa#..',
-    '...####..#',
-  ],
-  wand: [
-    '........##',
-    '.......#pp',
-    '......#ppp',
-    '......#pp#',
-    '.....#ww#.',
-    '....#ww#..',
-    '...#ww#...',
-    '..#ss#....',
-    '.#ss#.....',
-    '#ss#......',
-  ],
-  mouse: [
-    '..........',
-    '..##..##..',
-    '.#gg##gg#.',
-    '#gggggggg#',
-    '#egggggg##',
-    '#gggggggg#.',
-    '.#gggggg#s',
-    '..######s.',
-    '....#.#...',
-    '..........',
-  ],
-  fish: [
-    '..........',
-    '..#####...',
-    '.#mmmmm#.#',
-    '#mmmemmm##',
-    '#mmmmmmm##',
-    '.#mmmmm#.#',
-    '..#####...',
-    '....#.....',
-    '...#.#....',
-    '..........',
-  ],
-};
-export function toyCanvas(name: string): HTMLCanvasElement {
-  const rows = TOYS[name] ?? TOYS.yarn;
-  const c = makeCanvas(10, 10);
-  drawTemplate(c.getContext('2d')!, rows, 0, 0, { '#': OUTLINE, a: '#F28CA3', p: '#F9CBD6', w: '#FFFDFB', s: '#D9B48F', g: '#C9C2BD', e: '#3A2622', m: '#BFE8D4' });
+export const BALL_HOOK = { x: 13.5, y: 4 } as const;
+
+/** Only the scene needs the moving ball as a separate layer. */
+export function furniturePreview(name: string, density = 1): HTMLCanvasElement {
+  const c = furnitureCanvas(name, density);
+  if (name === 'cathouse') {
+    const ctx = c.getContext('2d')!, door = HOUSE_DOOR;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = shop.cocoa;
+    ctx.fillRect(door.x*density, door.y*density, door.w*density, door.h*density);
+    ctx.restore();
+  }
+  if (name === 'hangball') {
+    const ball = furnitureCanvas('hangball_ball', density);
+    c.getContext('2d')!.drawImage(ball, BALL_HOOK.x * density - ball.width / 2, BALL_HOOK.y * density);
+  }
   return c;
+}
+
+export function toyCanvas(name: string, density = SHOP_GRID): HTMLCanvasElement {
+  return scaleObject(objectToy(name), density / SHOP_GRID);
 }

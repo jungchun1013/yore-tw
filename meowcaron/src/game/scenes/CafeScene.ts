@@ -1,11 +1,14 @@
 import Phaser from 'phaser';
 import { GameController, type GameEvent } from '../../core/controller';
 import { CATS } from '../../content/cats';
-import { PALETTE, UI } from '../../content/palette';
+import { PALETTE } from '../../content/palette';
+import { drawBakery } from './bakery';
 import { STATIONS } from '../../content/upgrades';
 import { SPECIES, pickSpecies } from '../../content/customers';
 import { FURNITURE_ITEMS, FURNITURE_BY_ID } from '../../content/furniture';
-import { OBJECT_DENSITY } from '../sprites/density';
+import { HOUSE_DOOR, basketFront } from '../sprites/objects';
+import { room } from '../shopPalette';
+import { OBJECT_DENSITY, SHOP_GRID } from '../sprites/density';
 import { JOURNAL_BY_ID, type PetReaction } from '../../content/journal';
 import { equipmentTier, PET, isLovedCat, customerGapMultiplier, hasInfluencer, warpMultiplier, ABILITY, abilityReady, abilityUsed, abilityPrime, OFFLINE, RUSH } from '../../core/economy';
 import { DIARY_TEXT, SPOT_TEXT, CUSTOMER_POSTS, pick } from '../../content/diarytext';
@@ -17,12 +20,14 @@ import { t as tr, lang, nameOf, heroName } from '../../i18n';
 
 const FONT = 'Nunito, "Avenir Next", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif';
 import { CAT_BY_ID } from '../../content/cats';
-import { catCanvas, animalCanvas, macaronCanvas, starCanvas, propCanvas, beltCanvas, bubbleCanvas, emoteCanvas, whiskCanvas, glowCanvas, furnitureCanvas, toyCanvas, packCanvas, doughCanvas, sackCanvas, ropeCanvas, seatCanvas, overrideCanvas, propRows, PROP_ANCHOR, PROP_NAMES, EMOTE_NAMES } from '../sprites/pixel';
+import { catCanvas, animalCanvas, macaronCanvas, shelfMacaronCanvas, starCanvas, propCanvas, beltCanvas, beltTurnCanvas, BELT_PITCH, BEND_LENGTH, bubbleCanvas, emoteCanvas, whiskCanvas, glowCanvas, furnitureCanvas, toyCanvas, packCanvas, doughCanvas, sackCanvas, ropeCanvas, seatCanvas, overrideCanvas, propRows, PROP_ANCHOR, PROP_NAMES, EMOTE_NAMES, BALL_HOOK, SACK_MOUTH } from '../sprites/pixel';
 import { fmt } from '../../core/format';
 import { sfx } from '../../core/audio';
 
 const HERO = { color: 'cream', accessory: 'none' };
 const MAX_BELT_MACARONS = 40;
+const DISPLAY_FLAVOURS = ['pink', 'mint', 'lemon'];
+const DISPLAY_PACKAGES = ['gift_t0_pink', 'gift_t1_pistachio', 'gift_t2_sky', 'gift_t3_rose'];
 const CUSTOMER = { firstAfterSec: 30, minGapSec: 60, maxGapSec: 120, browseSec: 8 };
 
 type Mode = 'idle' | 'walk' | 'work' | 'lie' | 'react' | 'social' | 'nap' | 'rest' | 'climb' | 'play' | 'eat';
@@ -68,9 +73,10 @@ export class CafeScene extends Phaser.Scene {
   private heroY = 0;
   private bgImage: Phaser.GameObjects.Image | null = null;
   private belts: Phaser.GameObjects.TileSprite[] = [];
-  private beltFrames: Phaser.GameObjects.Graphics[] = [];
+  private floorShade!: Phaser.GameObjects.Graphics;
+  private beltTurns!: Phaser.GameObjects.Image[];
   private beltOverlay!: Phaser.GameObjects.TileSprite;
-  private overlayFromY = 0; // outline per run, drawn so the two corners and both ends close
+  private overlayFromY = 0;
   private beltH = 0; private backY = 0; private boxY = 0;
   private propScale = 3; private machineScale = 4;
   private props: Phaser.GameObjects.Image[] = [];
@@ -78,6 +84,7 @@ export class CafeScene extends Phaser.Scene {
   private glow2!: Phaser.GameObjects.Image;
   /** the sack at the end of the line */
   private sack!: Phaser.GameObjects.Image;
+  private sackFront!: Phaser.GameObjects.Image;
   private seats: Phaser.GameObjects.Image[] = [];
   /** pixel-style rainbow energy bar, left of the owner */
   private energyBar!: Phaser.GameObjects.Graphics;
@@ -89,8 +96,8 @@ export class CafeScene extends Phaser.Scene {
   private pendingFurniture = true;
   private slotPos: Pt[] = [];
   private glow!: Phaser.GameObjects.Image;
-  private warmth!: Phaser.GameObjects.Image;
   private whiskBoostUntil = 0;
+  private whiskPhase = 0;
   private smokeAcc = 0;
   private stations: Pt[] = [];
   private path: Pt[] = [];
@@ -107,7 +114,7 @@ export class CafeScene extends Phaser.Scene {
   private macaronKeys: string[] = [];
   private floatPool: Phaser.GameObjects.Text[] = [];
   private pendingRoamerRebuild = true;
-  private dozeAll = false;
+  private returning = false;
   private pendingPropRefresh = true;
   private customers: Customer[] = [];
   private nextCustomerAt = CUSTOMER.firstAfterSec;
@@ -128,11 +135,15 @@ export class CafeScene extends Phaser.Scene {
 
   create(): void {
     this.buildTextures();
+    this.floorShade = this.add.graphics().setDepth(1);
     this.shelfLayer = this.add.container(0, 0).setDepth(1);
-    for (let i = 0; i < 3; i++) { this.belts.push(this.add.tileSprite(0, 0, 10, 10, 'belt').setOrigin(0, 0.5)); this.beltFrames.push(this.add.graphics()); }
-    this.beltOverlay = this.add.tileSprite(0, 0, 10, 10, 'belt').setOrigin(0, 0.5); this.beltFrames.push(this.add.graphics()); // the stretch below the packaging machine, drawn over it
+    for (let i = 0; i < 3; i++) this.belts.push(this.add.tileSprite(0, 0, 10, 10, 'belt').setOrigin(0, 0.5));
+    this.beltTurns = [0, 90].map(angle => this.add.image(0, 0, 'beltTurn0').setAngle(angle));
+    this.beltOverlay = this.add.tileSprite(0, 0, 10, 10, 'belt').setOrigin(0, 0.5); // the stretch below the packaging machine, drawn over it
     for (const name of STATIONS) this.props.push(this.add.image(0, 0, `prop_${name}_t0`).setOrigin(0.5, 1));
     this.sack = this.add.image(0, 0, 'sack').setOrigin(0.5, 1); // stands on the floor under the belt's end
+    const rim = SACK_MOUTH.y + 1;
+    this.sackFront = this.add.image(0, 0, 'sack').setOrigin(0.5, 1).setCrop(0, rim, this.sack.width, this.sack.height - rim);
     this.rope = this.add.image(0, 0, 'rope').setOrigin(0.5, 1);
     this.rope2 = this.add.image(0, 0, 'rope').setOrigin(0.5, 1); // a second span: the queue is long
     this.seats = [this.add.image(0, 0, 'seat').setOrigin(0.5, 1), this.add.image(0, 0, 'seat').setOrigin(0.5, 1)];
@@ -140,7 +151,6 @@ export class CafeScene extends Phaser.Scene {
     this.whisk = this.add.image(0, 0, 'whisk');
     this.glow = this.add.image(0, 0, 'glow').setAlpha(0);
     this.glow2 = this.add.image(0, 0, 'glow').setAlpha(0).setVisible(false); // the deck oven's upper window
-    this.warmth = this.add.image(0, 0, 'warmth').setAlpha(0).setDepth(1); // warm pool of light on the floor in front of the oven: why cats nap there
 
     this.boostOverlay = this.add.rectangle(0, 0, 10, 10, 0xbfe8d4, 0).setOrigin(0).setDepth(9000);
 
@@ -195,12 +205,18 @@ export class CafeScene extends Phaser.Scene {
       add(`cat_${c.id}_chew`, overrideCanvas(`cat:${c.id}:chew`) ?? catCanvas(c.coat, c.accessory, 'chew'));
     }
     for (const k of Object.keys(PALETTE)) add(`mac_${k}`, macaronCanvas(k));
+    for (const k of DISPLAY_FLAVOURS) add(`mac_shelf_${k}`, shelfMacaronCanvas(k));
     this.macaronKeys = ['pink', 'mint', 'lemon', 'sky', 'lavender', 'peach', 'rose', 'pistachio'].map((k) => `mac_${k}`);
     add('star', starCanvas());
     add('belt', beltCanvas());
+    for (let i = 0; i < BELT_PITCH; i++) add('beltTurn' + i, beltTurnCanvas(i));
     for (const name of PROP_NAMES) for (let t = 0; t <= 3; t++) add(`prop_${name}_t${t}`, propCanvas(name, t, OBJECT_DENSITY));
     add('sack', sackCanvas()); add('rope', ropeCanvas()); add('seat', seatCanvas());
-    for (const k of ['pink', 'mint', 'lemon', 'sky', 'lavender', 'peach', 'rose', 'pistachio']) { add(`ball_${k}`, doughCanvas(k)); for (let t = 1; t <= 3; t++) add(`gift_t${t}_${k}`, packCanvas(t, k)); }
+    for (const macaron of this.macaronKeys) {
+      const k = macaron.slice(4);
+      add(`ball_${k}`, doughCanvas(k));
+      for (let t = 0; t <= 3; t++) add(`gift_t${t}_${k}`, packCanvas(t, k));
+    }
     for (const sp of SPECIES) for (const coat of sp.coats) { add(`cust_${sp.id}_${coat}`, animalCanvas(sp, coat)); add(`cust_${sp.id}_${coat}_happy`, animalCanvas(sp, coat, 'happy')); add(`cust_${sp.id}_${coat}_fan`, animalCanvas(sp, coat, 'open', true)); add(`cust_${sp.id}_${coat}_fan_happy`, animalCanvas(sp, coat, 'happy', true)); }
     add('bubble', bubbleCanvas());
     add('bubble_note', bubbleCanvas('note'));
@@ -213,17 +229,9 @@ export class CafeScene extends Phaser.Scene {
     add('emote_heart_red', emoteCanvas('heart', '#E8453C'));
     add('whisk', whiskCanvas());
     add('glow', glowCanvas());
-    { const c = document.createElement('canvas'); c.width = 96; c.height = 48; const ctx = c.getContext('2d')!; const g = ctx.createRadialGradient(48, 48, 2, 48, 48, 46); /* in the squashed space below: an ellipse of light on the floor */ g.addColorStop(0, 'rgba(255,170,80,0.55)'); g.addColorStop(0.5, 'rgba(255,150,70,0.22)'); g.addColorStop(1, 'rgba(255,140,60,0)'); ctx.save(); ctx.scale(1, 0.5); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(48, 48, 46, 0, Math.PI * 2); ctx.fill(); ctx.restore(); add('warmth', c); }
     for (const f of FURNITURE_ITEMS) add(`furn_${f.sprite}`, furnitureCanvas(f.sprite, OBJECT_DENSITY));
     add('furn_hangball_ball', furnitureCanvas('hangball_ball', OBJECT_DENSITY));
-    { // the basket's front wall as its own layer, so a cat inside sits between the back and the front rim
-      const full = furnitureCanvas('basket', OBJECT_DENSITY);
-      // Match the original basket rim and split only between native pixel rows.
-      const split = Math.round(full.height / OBJECT_DENSITY * 0.55) * OBJECT_DENSITY;
-      const front = document.createElement('canvas'); front.width = full.width; front.height = full.height;
-      front.getContext('2d')!.drawImage(full, 0, split, full.width, full.height - split, 0, split, full.width, full.height - split);
-      add('furn_basket_front', front);
-    }
+    add('furn_basket_front', basketFront(furnitureCanvas('basket', OBJECT_DENSITY)));
     add('toy_yarn', toyCanvas('yarn'));
   }
 
@@ -235,7 +243,7 @@ export class CafeScene extends Phaser.Scene {
 
   /** Counter rectangles (top face) in stage coordinates. */
   private counters: { x: number; y: number; w: number; h: number }[] = [];
-  /** stainless cells of the counter under each machine: the belt is interrupted there, the machine stands on steel */
+  /** Each machine has a short enamel worktop interrupting the belt. */
   private cellGfx: Phaser.GameObjects.Graphics[] = [];
   private rope2!: Phaser.GameObjects.Image;
   private display = { x: 0, y: 0, w: 0, h: 0 };
@@ -276,18 +284,20 @@ export class CafeScene extends Phaser.Scene {
     const sackGap = 28 * this.propScale;
     const rightCx = Math.min(w * 0.82 + 22 * this.roamerScale(), w - 13 * this.propScale - 2 * this.propScale); // room for the packaging table (26 px wide) beside the right-hand run
     const displayEndOrig = dx + Math.max(80, Math.min(w * 0.40, w * 0.62 - dx));
-    this.display = { x: dx, y: h * (narrow ? 0.78 : 0.80), w: Math.max(60, displayEndOrig - sackGap - dx), h: depth };
+    // At phone scale, leave room for loose sweets and all four packages.
+    this.display = { x: dx, y: h * (narrow ? 0.78 : 0.80), w: Math.max(92, displayEndOrig - sackGap - dx), h: depth };
 
     // U-shaped work counter: along the top, down the right side, then back along the front to the display counter
     // the work counter sits two cat-heights higher than before and one cat-width further right: more floor to roam
     const catH = 16 * this.roamerScale(), catW = 22 * this.roamerScale();
-    const topY = Math.max(this.wallH + 6 * this.propScale, this.wallH + h * (narrow ? 0.34 : 0.27) - 2 * catH);
+    const topY = Math.round(Math.max(narrow ? Math.min(74, h * 0.29) : 0, this.wallH + 6 * this.propScale, this.wallH + h * (narrow ? 0.34 : 0.27) - 2 * catH));
     const frontY = this.display.y;
-    const topX0 = w * 0.22 + 2 * catW - 16 * this.propScale; // the counter (and the mixer at its start) begins one cell further left
+    // Keep a visible strip of belt between the stations even at phone width.
+    const topX0 = Math.round(Math.min(w * 0.22 + 2 * catW - 16 * this.propScale, rightCx - 82 * this.propScale));
     const topCounter = { x: topX0, y: topY, w: rightCx + depth / 2 - topX0, h: depth };
     const rightCounter = { x: rightCx - depth / 2, y: topY + depth, w: depth, h: frontY - (topY + depth) };
     const frontX0 = this.display.x + this.display.w + sackGap; // the front counter stays where it was; the bay is carved from the display counter
-    const sackCx = frontX0 - 11 * this.propScale; // the sack stands in its bay, clear of the counter so the belt's end cap shows
+    const sackCx = frontX0 - sackGap / 2;
     const sackX = frontX0; // the belt stops at the counter's end; gifts drop off it into the sack
     const frontCounter = { x: frontX0, y: frontY, w: rightCx + depth / 2 - frontX0, h: depth };
     this.counters = [topCounter, rightCounter, frontCounter];
@@ -301,7 +311,7 @@ export class CafeScene extends Phaser.Scene {
     // packaging machine at the bottom-right corner (→ gift in the macaron's colour) and into the sack at the end.
     // mixer, piping and oven spread evenly from the counter's left end to just before the corner
     const mx0 = topX0 + 12 * this.propScale, mx1 = rightCx - 30 * this.propScale;
-    const ovenX = mx1 - 16 * this.propScale; // one cell left of the corner
+    const ovenX = Math.max(mx0 + 35 * this.propScale, mx1 - 16 * this.propScale);
     this.stations = [
       { x: mx0, y: this.backY },                 // mixer: the belt starts here
       { x: (mx0 + mx1) / 2, y: -1000 },          // tray station: upgrades only, not on the floor (nothing to transform yet)
@@ -312,43 +322,45 @@ export class CafeScene extends Phaser.Scene {
     const [back, down, front] = this.belts;
     const hb = this.beltH / 2; // the runs overlap by half a belt width at the two corners: no notches
     back.setPosition(this.stations[0].x, this.backY).setRotation(0)
-      .setSize(rightCx + hb - this.stations[0].x, this.beltH).setTileScale(this.propScale).setDepth(topCounter.y + topCounter.h + this.counterFront + 1);
+      .setSize(rightCx + hb - this.stations[0].x, this.beltH).setTileScale(this.propScale / SHOP_GRID).setDepth(topCounter.y + topCounter.h + this.counterFront + 1);
     down.setPosition(rightCx, this.backY - hb).setRotation(Math.PI / 2)
-      .setSize(frontCy - this.backY + 2 * hb, this.beltH).setTileScale(this.propScale).setDepth(rightCounter.y + rightCounter.h + this.counterFront + 1);
+      .setSize(frontCy - this.backY + 2 * hb, this.beltH).setTileScale(this.propScale / SHOP_GRID).setDepth(rightCounter.y + rightCounter.h + this.counterFront + 1);
     front.setPosition(rightCx + hb, frontCy).setRotation(Math.PI)
-      .setSize(rightCx + hb - sackX, this.beltH).setTileScale(this.propScale).setDepth(frontCounter.y + frontCounter.h + this.counterFront + 1);
+      .setSize(rightCx + hb - sackX, this.beltH).setTileScale(this.propScale / SHOP_GRID).setDepth(frontCounter.y + frontCounter.h + this.counterFront + 1);
     // below the packaging machine the belt runs in front of it: that stretch is a second tile sprite above the machine
     this.overlayFromY = this.stations[3].y + depth / 2;
     this.beltOverlay.setPosition(rightCx, this.overlayFromY).setRotation(Math.PI / 2)
-      .setSize(frontCy - hb - this.overlayFromY, this.beltH).setTileScale(this.propScale).setDepth(down.depth + 3);
-    this.drawBeltFrames(this.stations[0].x, sackX, rightCx, this.backY, frontCy, hb);
-    // machines keep their places on the line, but each stands on a stainless cell of the counter: the belt is interrupted there
+      .setSize(frontCy - hb - this.overlayFromY, this.beltH).setTileScale(this.propScale / SHOP_GRID).setDepth(down.depth + 3);
+    // Each bend sits above its own outgoing run, with room for a pastry above it.
+    this.beltTurns[0].setPosition(rightCx, this.backY).setDisplaySize(this.beltH, this.beltH).setDepth(down.depth + 0.5);
+    this.beltTurns[1].setPosition(rightCx, frontCy).setDisplaySize(this.beltH, this.beltH).setDepth(front.depth + 0.5);
+    // The belt disappears beneath each machine's enamel worktop.
     const sc = this.machineScale;
     const topBase = topCounter.y + topCounter.h - 2;
     const cellW = 26 * sc;
-    const lip = 2 * this.propScale; // a steel table standing on the floor, a touch deeper than the conveyor rack on both sides
-    this.drawSteelCells([
+    const lip = 2 * this.propScale;
+    this.drawWorktops([
       { x: this.stations[0].x - cellW / 2, y: topCounter.y - lip, w: cellW, h: depth + 2 * lip, front: this.counterFront, depth: back.depth + 0.7 },
       { x: this.stations[2].x - cellW / 2, y: topCounter.y - lip, w: cellW, h: depth + 2 * lip, front: this.counterFront, depth: back.depth + 0.7 },
       { x: rightCx - cellW / 2, y: this.stations[3].y + depth / 2 + lip + 2 - (depth + 2 * lip), w: cellW, h: depth + 2 * lip, front: this.counterFront, depth: down.depth + 0.7 }, // the same table as the two above, across the right-hand run
     ]);
     this.props.forEach((p, i) => {
       const st = this.stations[i];
-      // above the belt and the steel cell (belt depth = counter bottom + front + 1) so items slide through the machine
+      // Above the belt and worktop so items slide through the machine.
       if (i === 1) { p.setVisible(false); return; } // the tray station stays off the floor for now
       if (i === 3) p.setOrigin(0.5, 1).setScale(sc / OBJECT_DENSITY).setPosition(st.x, st.y + depth / 2).setDepth(down.depth + 2); // across the right-hand run: items go in under it, the belt below it runs in front
       else p.setOrigin(0.5, 1).setScale(sc / OBJECT_DENSITY).setPosition(st.x, topBase).setDepth(topBase + 2 + this.counterFront + 4);
     });
     // the sack stands on the floor in its own bay, mouth up toward the belt end hanging above it
     const sackFeet = frontCounter.y + frontCounter.h + this.counterFront + 2;
-    this.sack.setScale(sc).setPosition(sackCx, sackFeet).setDepth(sackFeet + 1);
+    this.sack.setScale(sc / SHOP_GRID).setPosition(sackCx, sackFeet).setDepth(sackFeet + 1);
+    this.sackFront.setScale(sc / SHOP_GRID).setPosition(sackCx, sackFeet).setDepth(this.sack.depth + 0.5);
     this.seats.forEach((im, i) => { const p = this.counterSeat(i); im.setScale(this.propScale).setPosition(p.x, p.y + 2).setDepth(p.y - 1); });
     // stanchion rope on the street side, at the display counter's right end: counter spot on the left, queue on the right
     const ropeY = Math.min(h - 2, this.display.y + this.display.h + this.counterFront + 16 * this.roamerScale() + 4);
     this.rope.setScale(sc).setPosition(this.display.x + this.display.w + 12 * sc, ropeY + 3).setDepth(ropeY + 3); // in front of the customers standing at the same line
     this.rope2.setScale(sc).setPosition(this.rope.x + 18 * sc, ropeY + 3).setDepth(ropeY + 3); // shares the middle stanchion
     this.placeMovingParts();
-    this.warmth.setOrigin(0.5, 0.3).setPosition(this.stations[2].x, topCounter.y + topCounter.h + this.counterFront).setScale(this.propScale * 0.9, this.propScale * 0.8); // radiates from the oven down onto the floor // a pool about two cats wide, right in front of the oven
 
     // four furniture slots down the left side
     const fs = this.propScale;
@@ -370,6 +382,7 @@ export class CafeScene extends Phaser.Scene {
     this.roamers = [];
     this.pendingRoamerRebuild = true;
     this.pendingPropRefresh = true;
+    this.rewrapping = false; // The old delivery route no longer exists after a resize.
     this.lastShelfCount = -1;
     this.refreshShelf();
     for (const m of this.beltMacarons) m.sprite.destroy();
@@ -378,38 +391,20 @@ export class CafeScene extends Phaser.Scene {
     this.customers = [];
   }
 
-  /** The static room (wall strip, floor tiles, counters with front faces, door) rendered once into a texture. */
+  /** Bake the room and the fixed worktops once at each viewport size. */
   private bakeBackground(w: number, h: number): void {
     const g = this.make.graphics({ x: 0, y: 0 }, false);
-    // floor everywhere
-    g.fillStyle(Phaser.Display.Color.HexStringToColor(UI.floor).color).fillRect(0, 0, w, h);
-    g.fillStyle(0xf0d6c6, 1);
-    const tile = 36;
-    for (let y = this.wallH; y < h; y += tile) for (let x = (Math.floor((y - this.wallH) / tile) % 2) * tile; x < w; x += tile * 2) g.fillRect(x, y, tile, tile);
-    // back wall strip with the door (top-left) and a window
-    g.fillStyle(Phaser.Display.Color.HexStringToColor(UI.wall).color).fillRect(0, 0, w, this.wallH);
-    g.fillStyle(0xf6dfd0, 1);
-    for (let y = 8; y < this.wallH - 6; y += 14) for (let x = ((y / 14) % 2) * 7 + 6; x < w; x += 14) g.fillRect(x, y, 2, 2);
-    g.fillStyle(0xe8c9b3, 1).fillRect(0, this.wallH - 4, w, 6);
-    const winW = Math.min(w * 0.26, 260), winX = w / 2 - winW / 2; // centred so the HUD cards don't hide it
-    g.fillStyle(0x6e5247, 1).fillRect(winX - 3, 6, winW + 6, this.wallH * 0.7);
-    g.fillStyle(0xc4def5, 1).fillRect(winX, 9, winW, this.wallH * 0.7 - 6);
-    g.fillStyle(0xffffff, 0.5).fillRect(winX + 6, 12, winW * 0.3, this.wallH * 0.25);
-    // the U-shaped work counter as one seamless piece: every outline first, then every top face, then the front faces
+    drawBakery(g, w, h, this.wallH, this.propScale);
+    // One worktop wraps around the entire line. The inset carries a short cast shadow.
     const [top, right, front] = this.counters;
     if (top && right && front) {
-      const cf = this.counterFront;
-      for (const c of [top, right, front]) g.fillStyle(0x5a4038, 1).fillRect(c.x - 2, c.y - 2, c.w + 4, c.h + (c === right ? 0 : cf) + 4);
-      for (const c of [top, right, front]) g.fillStyle(0xf7e8dc, 1).fillRect(c.x, c.y, c.w, c.h);
-      g.fillStyle(0xdcbda3, 1).fillRect(top.x, top.y + top.h, right.x - top.x, cf);      // front face of the back run stops at the inner corner
-      g.fillStyle(0xdcbda3, 1).fillRect(front.x, front.y + front.h, front.w, cf);        // front face of the front run, full width
-      g.fillStyle(0xffffff, 0.35).fillRect(top.x + 4, top.y + 3, top.w - 8, 3);          // one highlight along the back edge
-      g.fillStyle(0xffffff, 0.35).fillRect(front.x + 4, front.y + 3, right.x - front.x - 8, 3); // and along the front run, up to the corner
+      for (const c of [top, right, front]) g.fillStyle(room.cream).fillRect(c.x, c.y, c.w, c.h);
+      const u = this.propScale / SHOP_GRID;
+      g.fillStyle(room.oatSide).fillRect(right.x, right.y, u*2, right.h);
+      g.fillStyle(room.woodShade, .15).fillRect(right.x-2*u, right.y, 2*u, right.h);
+      this.counterLip(g, top.x, top.y + top.h, right.x - top.x);
+      this.counterLip(g, front.x, front.y + front.h, front.w);
     }
-
-    // street-side mat in front of the display counter
-    g.fillStyle(0xf9cbd6, 0.6).fillRect(this.display.x + this.display.w * 0.15, this.display.y + this.display.h + this.counterFront + 4, this.display.w * 0.7, 6);
-
     const key = 'bg_room';
     if (this.textures.exists(key)) this.textures.remove(key);
     g.generateTexture(key, Math.ceil(w), Math.ceil(h));
@@ -418,52 +413,28 @@ export class CafeScene extends Phaser.Scene {
     this.bgImage = this.add.image(0, 0, key).setOrigin(0).setDepth(0);
   }
 
-  /** Bounding box of a sprite's doorway: transparent pixels that have opaque pixels on both sides in their row. */
-  private doorway(key: string): { x0: number; y0: number; x1: number; y1: number; w: number; h: number } {
-    const src = this.textures.get(key).getSourceImage() as HTMLCanvasElement;
-    const w = src.width, h = src.height;
-    const data = src.getContext('2d')!.getImageData(0, 0, w, h).data;
-    const opaque = (x: number, y: number) => data[(y * w + x) * 4 + 3] > 0;
-    let x0 = w, y0 = h, x1 = -1, y1 = -1;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (opaque(x, y)) continue;
-      let left = false, right = false;
-      for (let i = x - 1; i >= 0; i--) if (opaque(i, y)) { left = true; break; }
-      for (let i = x + 1; i < w; i++) if (opaque(i, y)) { right = true; break; }
-      if (left && right && y > h / 2) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-    }
-    if (x1 < 0) { const lw = w / OBJECT_DENSITY, lh = h / OBJECT_DENSITY; return { x0: Math.round(lw / 2) - 5, y0: lh - 13, x1: Math.round(lw / 2) + 4, y1: lh - 1, w: lw, h: lh }; }
-    return { x0: x0 / OBJECT_DENSITY, y0: y0 / OBJECT_DENSITY, x1: x1 / OBJECT_DENSITY, y1: y1 / OBJECT_DENSITY, w: w / OBJECT_DENSITY, h: h / OBJECT_DENSITY };
+  /** The same maple apron under the conveyor and the shop counter. */
+  private counterLip(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number): void {
+    const u = this.propScale / SHOP_GRID;
+    g.fillStyle(room.oatSide).fillRect(x, y, w, this.counterFront);
+    g.fillStyle(room.biscuit).fillRect(x, y, w, u);
+    g.fillStyle(room.oatShade).fillRect(x, y + this.counterFront-u, w, u);
+    g.fillStyle(room.woodShade, .18).fillRect(x - 2*u, y + this.counterFront, w, u*2);
   }
 
-  /** Steel cells under the machines, drawn over the belt (and its frame) but under the items and the machines. */
-  private drawSteelCells(cells: { x: number; y: number; w: number; h: number; front: number; depth: number }[]): void {
+  /** Enamel worktops above the rails, below the pastries. */
+  private drawWorktops(cells: { x: number; y: number; w: number; h: number; front: number; depth: number }[]): void {
     while (this.cellGfx.length < cells.length) this.cellGfx.push(this.add.graphics());
     this.cellGfx.forEach((g, i) => {
       const c = cells[i]; g.clear(); if (!c) return;
       g.setDepth(c.depth);
-      g.fillStyle(0x5a4038, 1).fillRect(c.x - 2, c.y - 2, c.w + 4, c.h + c.front + 4);
-      g.fillStyle(0xd6dbe0, 1).fillRect(c.x, c.y, c.w, c.h);
-      if (c.front) g.fillStyle(0x9aa3ab, 1).fillRect(c.x, c.y + c.h, c.w, c.front);
-      g.fillStyle(0xffffff, 0.5).fillRect(c.x + 3, c.y + 2, c.w - 6, 2);
+      g.fillStyle(room.cream).fillRect(c.x, c.y, c.w, c.h);
+      const u = this.propScale / SHOP_GRID;
+      g.fillStyle(room.oat).fillRect(c.x, c.y, 2*u, c.h);
+      g.fillStyle(room.mist).fillRect(c.x, c.y + c.h, c.w, c.front);
+      g.fillStyle(room.mistLight).fillRect(c.x, c.y + c.h, c.w, u);
+      g.fillStyle(room.mistShade).fillRect(c.x, c.y + c.h + c.front - u, c.w, u);
     });
-  }
-
-  /** Outline for the three belt runs. Each corner square belongs to the run drawn on top of it (down at the
-   *  top-right, front at the bottom-right), so the frame there is drawn with that run and the lines meet cleanly. */
-  private drawBeltFrames(x0: number, xEnd: number, cx: number, yBack: number, yFront: number, hb: number): void {
-    const t = this.propScale, col = 0x5a4038;
-    const [back, down, front, over] = this.beltFrames;
-    const hline = (g: Phaser.GameObjects.Graphics, xa: number, xb: number, y: number) => g.fillRect(Math.min(xa, xb), y, Math.abs(xb - xa), t);
-    const vline = (g: Phaser.GameObjects.Graphics, x: number, ya: number, yb: number) => g.fillRect(x, Math.min(ya, yb), t, Math.abs(yb - ya));
-    back.clear().fillStyle(col, 1).setDepth(this.belts[0].depth + 0.5);
-    hline(back, x0, cx - hb, yBack - hb); hline(back, x0, cx - hb, yBack + hb - t); vline(back, x0, yBack - hb, yBack + hb); // top, bottom, start cap
-    down.clear().fillStyle(col, 1).setDepth(this.belts[1].depth + 0.5);
-    hline(down, cx - hb, cx + hb, yBack - hb); vline(down, cx + hb - t, yBack - hb, yFront - hb); vline(down, cx - hb, yBack + hb - t, yFront - hb); // corner top, outer, inner
-    over.clear().fillStyle(col, 1).setDepth(this.beltOverlay.depth + 0.5); // the overlay's own edges, above the machine
-    vline(over, cx + hb - t, this.overlayFromY, yFront - hb); vline(over, cx - hb, this.overlayFromY, yFront - hb);
-    front.clear().fillStyle(col, 1).setDepth(this.belts[2].depth + 0.5);
-    vline(front, cx + hb - t, yFront - hb, yFront + hb); hline(front, xEnd, cx + hb, yFront + hb - t); hline(front, xEnd, cx - hb + t, yFront - hb); vline(front, xEnd, yFront - hb, yFront + hb); // outer corner, bottom, top, end cap
   }
 
   /** The display counter is a live object (depth = its front edge) so sprites sort against it naturally. */
@@ -472,43 +443,60 @@ export class CafeScene extends Phaser.Scene {
     if (!this.counterGfx) this.counterGfx = this.add.graphics();
     const g = this.counterGfx;
     g.clear();
-    g.fillStyle(0x5a4038, 1).fillRect(c.x - 2, c.y - 2, c.w + 4, c.h + this.counterFront + 4);
-    g.fillStyle(0xf7e8dc, 1).fillRect(c.x, c.y, c.w, c.h);
-    g.fillStyle(0xc4def5, 0.22).fillRect(c.x + 3, c.y + 3, c.w - 6, c.h - 6);
-    g.fillStyle(0xdcbda3, 1).fillRect(c.x, c.y + c.h, c.w, this.counterFront);
-    g.fillStyle(0xffffff, 0.35).fillRect(c.x + 4, c.y + 3, c.w - 8, 3);
+    g.fillStyle(room.cream).fillRect(c.x, c.y, c.w, c.h);
+    const unit = this.propScale;
+    g.fillStyle(room.oat).fillRect(c.x + unit, c.y + unit, c.w-2*unit, c.h-2*unit);
+    this.counterLip(g, c.x, c.y + c.h, c.w);
     g.setDepth(c.y + c.h + this.counterFront);
   }
 
-  /** Macaron stock sits on the display counter top, right of the owner. */
-  private shelfSlots(): Pt[] {
-    const slots: Pt[] = [];
-    const cols = 4, rows = 1;
-    const d = this.display;
-    const x0 = d.x + d.w * 0.3, span = d.w * 0.66;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      slots.push({ x: x0 + ((c + 0.5) * span) / cols, y: d.y + d.h * 0.5 + r });
-    }
-    return slots;
+  /** Use the same slots for the display and the cat's hand-off animation. */
+  private shelfSlots() {
+    const count = this.lastShelfCount;
+    if (count <= 0) return [];
+    const { x, y, w, h } = this.display;
+    const sweetWidth = this.textures.getFrame('mac_shelf_pink').width;
+    const packages = DISPLAY_PACKAGES.map(key => this.textures.getFrame(key));
+    const giftCount = count >= 2 ? this.shelfTier + 1 : 0;
+    const giftWidth = (n: number) => packages.slice(0, n).reduce((sum, frame) => sum + frame.width, 0);
+    // Reserve space for two sweets and every box at the same integer scale
+    // throughout the run. One gap per item, an extra split and side margins.
+    const fullWidth = 2 * (sweetWidth + 1) + giftWidth(packages.length) + packages.length + 3;
+    const scale = Math.max(1, Math.min(this.propScale - 1, Math.floor(w / fullWidth)));
+    const minGap = Math.max(2, scale);
+    const split = giftCount ? 2 * scale : 0;
+    const available = Math.floor(w) - 2 * scale - split;
+    const boxes = giftWidth(giftCount) * scale;
+    const capacity = Math.floor((available - boxes - giftCount * minGap + minGap) / (sweetWidth * scale + minGap));
+    const loose = Math.min(capacity, count - (giftCount ? 1 : 0));
+    const items = [
+      ...DISPLAY_FLAVOURS.slice(0, loose).map(k => `mac_shelf_${k}`),
+      ...DISPLAY_PACKAGES.slice(0, giftCount),
+    ];
+    const artWidth = loose * sweetWidth * scale + boxes;
+    const gap = Math.min(2 * scale, Math.floor((available - artWidth) / Math.max(1, items.length - 1)));
+    const rowWidth = artWidth + (items.length - 1) * gap + split;
+    const baseline = Math.round(y + (h + Math.max(...packages.map(p => p.height)) * scale) / 2);
+    let left = Math.round(x + (w - rowWidth) / 2);
+    return items.map((key, i) => {
+      if (i === loose) left += split;
+      const frame = this.textures.getFrame(key);
+      const itemW = frame.width * scale;
+      const slot = { key, scale, x: left + itemW / 2, y: baseline - frame.height * scale / 2 };
+      left += itemW + gap;
+      return slot;
+    });
   }
 
   private refreshShelf(): void {
-    const total = this.ctrl.state.totalEarned;
-    const slots = this.shelfSlots();
-    const count = Math.min(slots.length, Math.floor(Math.log10(total + 1) * 1.6));
+    const count = Math.min(4, Math.floor(Math.log10(this.ctrl.state.totalEarned + 1) * 1.6));
     if (count === this.lastShelfCount) return;
     this.lastShelfCount = count;
     this.shelfLayer.removeAll(true);
-    const scale = Math.max(2, Math.round(this.propScale * 0.7));
-    const tier = this.shelfTier; // bare macarons → ribbon boxes → gift boxes → shiny boxes
-    // a tidy row: items side by side with a gap, centred on the counter, never overlapping
-    const itemW = (tier > 0 ? 17 : 9) * scale, gap = 2 * scale;
-    const fit = Math.max(1, Math.min(count, Math.floor((this.display.w - 4 * scale + gap) / (itemW + gap))));
-    const rowW = fit * itemW + (fit - 1) * gap;
-    const x0 = this.display.x + (this.display.w - rowW) / 2 + itemW / 2, y = slots[0].y;
-    for (let i = 0; i < fit; i++) {
-      const key = tier > 0 ? `gift_t${tier}_${this.macaronKeys[i % this.macaronKeys.length].slice(4)}` : this.macaronKeys[i % this.macaronKeys.length];
-      this.shelfLayer.add(this.add.image(x0 + i * (itemW + gap), y - (tier > 0 ? 2 : 0), key).setScale(scale));
+    const slots = this.shelfSlots();
+    if (this.rewrapping) slots.pop(); // Leave the new box's place open until delivery.
+    for (const { key, x, y, scale } of slots) {
+      this.shelfLayer.add(this.add.image(x, y, key).setScale(scale));
     }
     this.shelfLayer.setDepth(this.display.y + this.display.h + this.counterFront + 1);
   }
@@ -527,10 +515,11 @@ export class CafeScene extends Phaser.Scene {
     const mixer = this.props[0], oven = this.props[2];
     const wa = this.anchor(0), ga = this.anchor(2);
     this.whisk.setVisible(!!PROP_ANCHOR.mixer[equipmentTier(this.ctrl.state, 'mixer')]); // the sifter and the spatula have no whisk
-    this.whisk.setScale(this.propScale).setPosition(wa.x, wa.y).setDepth(mixer.depth + 1);
-    this.glow.setScale(this.machineScale * 2).setPosition(ga.x, ga.y).setDepth(oven.depth + 1);
+    this.whisk.setScale(this.propScale / SHOP_GRID).setPosition(wa.x, wa.y).setDepth(mixer.depth + 1);
     const deck = equipmentTier(this.ctrl.state, 'oven') === 3; // two decks, two fires
-    this.glow2.setVisible(deck).setScale(this.machineScale * 2).setPosition(oven.x + (10.5 - 11) * oven.scaleX * OBJECT_DENSITY, oven.y - (24 - 9.5) * oven.scaleY * OBJECT_DENSITY).setDepth(oven.depth + 1);
+    const width = 1.5 * this.machineScale, height = (deck ? 1 : 1.5) * this.machineScale;
+    this.glow.setScale(width, height).setPosition(ga.x, ga.y).setDepth(oven.depth + 1);
+    this.glow2.setVisible(deck).setScale(width, height).setPosition(ga.x, ga.y - 8 * this.machineScale).setDepth(oven.depth + 1);
   }
 
   private refreshProps(): void {
@@ -547,7 +536,12 @@ export class CafeScene extends Phaser.Scene {
     });
     this.placeMovingParts();
     const boxTier = equipmentTier(this.ctrl.state, 'box');
-    if (boxTier < this.shelfTier || (boxTier > this.shelfTier && !this.rewrapping)) { this.shelfTier = boxTier; this.lastShelfCount = -1; this.refreshShelf(); } // a cat handles upgrades; resets are instant
+    if (boxTier !== this.shelfTier) {
+      this.rewrapping = false;
+      this.shelfTier = boxTier;
+      this.lastShelfCount = -1;
+      this.refreshShelf();
+    }
   }
 
 
@@ -557,25 +551,57 @@ export class CafeScene extends Phaser.Scene {
     for (const it of this.lounge) { it.img.destroy(); it.dark?.destroy(); it.ball?.destroy(); it.front?.destroy(); }
     this.lounge = [];
     const fs = this.propScale;
+    // Window light falls towards the left. Two short, tinted patches ground each prop.
+    const shadow = this.floorShade.clear();
+    const contact = (img: Phaser.GameObjects.Image, ratio: number) => {
+      const width = Math.round(img.displayWidth * ratio / fs) * fs;
+      const x = Math.round(img.x-width/2), y = Math.round(img.y);
+      shadow.fillStyle(room.clayEdge, .12).fillRect(x-2*fs, y-fs, width+fs, fs*1.5);
+      shadow.fillStyle(room.woodShade, .22).fillRect(x, y-fs*.5, width, fs);
+    };
+    contact(this.sack, .65);
+    const halfWidth = (sprite: string) => this.textures.get('furn_' + sprite).getSourceImage().width * fs / (2 * OBJECT_DENSITY);
+    const outerWidth = Math.max(...[0, 2].map(i => {
+      const other = FURNITURE_BY_ID[this.ctrl.state.furnitureSlots[i] ?? ''];
+      if (!other) return 0;
+      const radius = halfWidth(other.sprite);
+      return Math.max(radius + 2 * fs, this.slotPos[i].x) + radius;
+    }));
     this.ctrl.state.furnitureSlots.forEach((id, slot) => {
       if (!id) return;
-      const def = FURNITURE_BY_ID[id]; const p = this.slotPos[slot];
-      if (!def || !p) return;
+      const def = FURNITURE_BY_ID[id]; const spot = this.slotPos[slot];
+      if (!def || !spot) return;
+      const half = halfWidth(def.sprite);
+      // Keep the inner column clear of wide tent roofs and away from the mixer.
+      const inner = slot % 2 === 1;
+      const minX = (inner ? outerWidth : 0) + half + 2 * fs;
+      const maxX = this.counters[0].x - half - 4 * fs;
+      const p = { x: Math.round(Math.max(half + fs, Math.min(maxX, Math.max(minX, spot.x)))), y: Math.round(spot.y) };
       const fd = 5 + p.y / 10000; // furniture lies on the floor: every walking cat passes in front of it; only cats using it sort inside/behind
       const img = this.add.image(p.x, p.y, `furn_${def.sprite}`).setOrigin(0.5, 1).setScale(fs / OBJECT_DENSITY).setDepth(fd);
+      contact(img, def.id === 'cathouse' || def.id.startsWith('tent') ? .78 : .56);
       let dark: Phaser.GameObjects.Rectangle | undefined;
       if (def.inside) {
-        const d = this.doorway(`furn_${def.sprite}`); // the dark inside, exactly the sprite's doorway hole; the sleeping cat sits between it and the house
-        dark = this.add.rectangle(p.x + (d.x0 - d.w / 2) * fs, p.y - (d.h - d.y1 - 1) * fs, (d.x1 - d.x0 + 1) * fs, (d.y1 - d.y0 + 1) * fs, 0x3a2a22).setOrigin(0, 1).setDepth(fd - 2);
+        const d = HOUSE_DOOR;
+        dark = this.add.rectangle(p.x - half + d.x * fs, p.y - img.displayHeight + d.y * fs,
+          d.w * fs, d.h * fs, room.cocoa).setOrigin(0, 0).setDepth(fd - 2);
       }
       let ball: Phaser.GameObjects.Image | undefined;
-      if (def.id === 'hangball') ball = this.add.image(p.x + 4.5 * fs, p.y - 25 * fs, 'furn_hangball_ball').setOrigin(0.5, 0).setScale(fs / OBJECT_DENSITY).setDepth(fd + 0.5); // hangs from the arm's hook and swings about it
+      if (def.id === 'hangball') {
+        const hookX = p.x - img.displayWidth / 2 + BALL_HOOK.x * fs;
+        const hookY = p.y - img.displayHeight + BALL_HOOK.y * fs;
+        ball = this.add.image(hookX, hookY, 'furn_hangball_ball').setOrigin(0.5, 0).setScale(fs / OBJECT_DENSITY).setDepth(fd + 0.5);
+      }
       let front: Phaser.GameObjects.Image | undefined;
       if (def.id === 'basket') front = this.add.image(p.x, p.y, 'furn_basket_front').setOrigin(0.5, 1).setScale(fs / OBJECT_DENSITY).setDepth(fd + 1.5); // over the cat (at fd + 1); the full basket stays behind it
       this.lounge.push({ key: def.id, slot, img, dark, ball, front, use: def.use, inside: def.inside });
     });
     // cats heading to / using a piece that is gone: back to the floor
-    for (const r of this.roamers) if (r.spot && r.spot !== 'oven' && r.spot !== 'window' && !r.spot.startsWith('counter') && !this.lounge.some((it) => it.key === r.spot)) { r.spot = null; r.sprite.setAngle(0); r.mode = 'idle'; r.timer = 0.5; }
+    for (const r of this.roamers) {
+      if (!r.spot || !FURNITURE_BY_ID[r.spot] || this.lounge.some(it => it.key === r.spot)) continue;
+      if (r.mode === 'nap') this.endNap(r);
+      r.spot = null; r.sprite.setAngle(0); r.mode = 'idle'; r.timer = 0.5;
+    }
   }
 
   /** Rotate a cat around its body centre (origin moves from the feet to the middle of the body, position compensated). */
@@ -604,13 +630,21 @@ export class CafeScene extends Phaser.Scene {
   private randomFloorPoint(): Pt {
     const f = this.floorRect();
     const s = this.roamerScale();
+    let best = { x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2 };
+    let clearance = -1;
     for (let i = 0; i < 12; i++) {
       const x = Phaser.Math.Between(f.x0, f.x1), y = Phaser.Math.Between(f.y0, f.y1);
       if (x < this.cam.x + this.cam.w + 11 * s && y > this.cam.y - 4) continue; // keep the cam corner clear
       if (x > this.display.x - 11 * s && x < this.display.x + this.display.w + 11 * s && y > this.display.y - 4) continue; // and the counter
-      return { x, y };
+      // Leave room to tap each cat, even when the whole staff comes back at once.
+      let room = 1;
+      for (const r of this.roamers) {
+        room = Math.min(room, Math.max(Math.abs(x - r.sprite.x) / (22 * s), Math.abs(y - r.sprite.y) / (16 * s)));
+      }
+      if (room >= 1) return { x, y };
+      if (room > clearance) { best = { x, y }; clearance = room; }
     }
-    return { x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2 };
+    return best;
   }
 
   private stationSpot(): Pt {
@@ -776,37 +810,52 @@ export class CafeScene extends Phaser.Scene {
   private atWrapSpot(r: Roamer): boolean { return Math.abs(r.sprite.y - (this.display.y - 5)) < 3 && r.sprite.x > this.display.x + this.display.w * 0.3 && r.sprite.x < this.display.x + this.display.w * 1.05; }
 
   /** A cat ties a box: a little gift pops up over its paws and hops onto the counter. */
-  private wrapOnce(r: Roamer, slot?: number): void {
-    const tier = equipmentTier(this.ctrl.state, 'box');
-    if (tier < 1 || !r.sprite.active) return;
+  private wrapOnce(r: Roamer, onDelivered?: () => void): void {
+    if (this.shelfTier < 1 || !r.sprite.active || (this.rewrapping && !onDelivered)) return;
+    const slots = this.shelfSlots().filter(slot => slot.key.startsWith('gift_'));
+    const to = onDelivered ? slots[slots.length - 1] : Phaser.Utils.Array.GetRandom(slots);
+    if (!to) { onDelivered?.(); return; }
     const s = this.roamerScale();
-    const key = `gift_t${tier}_${Phaser.Utils.Array.GetRandom(this.macaronKeys).slice(4)}`;
-    const g = this.add.image(r.sprite.x, r.sprite.y - 12 * s, key).setScale(0.1).setDepth(r.sprite.depth + 1);
-    const slots = this.shelfSlots();
-    const to = slot !== undefined ? slots[slot] : Phaser.Utils.Array.GetRandom(slots);
-    const keep = slot !== undefined; // re-wrapping: the new box stays on the counter until the stock is redrawn
-    this.tweens.add({ targets: g, scale: Math.max(2, Math.round(this.propScale * 0.7)), y: g.y - 6 * s, duration: 260, ease: 'Back.out', onComplete: () => {
-      this.tweens.add({ targets: g, x: to.x, y: to.y - 2, duration: 320, ease: 'Quad.in', onComplete: () => { g.setDepth(this.shelfLayer.depth + 1); this.tweens.add({ targets: g, alpha: 0, duration: 250, delay: keep ? 3200 : 400, onComplete: () => g.destroy() }); } });
+    const g = this.add.image(r.sprite.x, r.sprite.y - 12 * s, to.key).setScale(0.1).setDepth(this.shelfLayer.depth + 1);
+    this.tweens.add({ targets: g, scale: to.scale, y: g.y - 6 * s, duration: 260, ease: 'Back.out', onComplete: () => {
+      this.tweens.add({ targets: g, x: to.x, y: to.y, duration: 320, ease: 'Quad.in', onComplete: () => {
+        onDelivered?.();
+        this.tweens.add({ targets: g, alpha: 0, duration: 250, delay: 400, onComplete: () => g.destroy() });
+      } });
     } });
     r.sprite.setTexture(`cat_${r.gen}_happy`);
     this.time.delayedCall(700, () => { if (r.sprite.active && r.mode === 'work') r.sprite.setTexture(`cat_${r.gen}_open`); });
   }
 
-  /** New packaging bought: a cat walks to the display counter and re-wraps the stock, box by box. */
+  /** Bring only the newly unlocked package to the right of the existing stock. */
   private rewrapDisplay(): void {
-    const r = this.freeRoamers()[0];
-    const finish = () => { this.rewrapping = false; this.shelfTier = equipmentTier(this.ctrl.state, 'box'); this.lastShelfCount = -1; this.refreshShelf(); };
-    if (!r) { finish(); return; }
-    this.rewrapping = true;
-    this.setTarget(r, this.wrapSpot(), 'work');
-    r.timer = 12;
-    r.onArrive = () => {
-      r.sprite.setFlipX(false);
-      const slots = this.shelfSlots();
-      slots.forEach((_, i) => this.time.delayedCall(300 + i * 650, () => { if (r.sprite.active && r.mode === 'work') { this.wrapOnce(r, i); sfx.buy(); } }));
-      this.time.delayedCall(300 + slots.length * 650 + 400, finish);
+    const target = this.wrapSpot();
+    const distance = (c: Roamer) => Math.hypot(c.sprite.x - target.x, c.sprite.y - target.y);
+    const staff = this.freeRoamers().filter(c => c.mode !== 'walk' || c.next !== 'social');
+    // A sleeping helper can get up for a delivery without triggering a player pat or reward.
+    const r = staff.sort((a, b) => distance(a) - distance(b))[0] ?? this.roamers.find(c => c.mode === 'nap');
+    const tier = this.shelfTier = equipmentTier(this.ctrl.state, 'box');
+    this.rewrapping = !!r;
+    this.lastShelfCount = -1;
+    this.refreshShelf();
+    if (!r) return;
+    const finish = () => {
+      if (!this.rewrapping || this.shelfTier !== tier) return;
+      this.rewrapping = false;
+      this.lastShelfCount = -1;
+      this.refreshShelf();
     };
-    this.time.delayedCall(15000, () => { if (this.rewrapping) finish(); }); // safety: never leave the display stale
+    if (r.mode === 'nap') this.endNap(r);
+    this.leaveLounge(r, target, 'work');
+    r.timer = 12; r.napAcc = 0;
+    const timeout = this.time.delayedCall(15000, finish); // Only guard an interrupted walk.
+    r.onArrive = () => {
+      if (!this.rewrapping || this.shelfTier !== tier) return;
+      timeout.remove();
+      r.sprite.setFlipX(false);
+      this.wrapOnce(r, finish);
+      sfx.buy();
+    };
   }
 
   /** Walk to a lounge spot (above the counter) via the gap on the left so cats never cross the counter. */
@@ -832,6 +881,7 @@ export class CafeScene extends Phaser.Scene {
 
   private setTarget(r: Roamer, p: Pt, next: Mode): void {
     r.route = [];
+    r.onArrive = undefined;
     if (next !== 'nap' && next !== 'rest' && next !== 'climb' && next !== 'play') r.spot = null;
     r.tx = p.x; r.ty = p.y; r.mode = 'walk'; r.next = next;
     r.timer = next === 'work' ? Phaser.Math.FloatBetween(3, 7) : Phaser.Math.FloatBetween(1, 4);
@@ -870,20 +920,43 @@ export class CafeScene extends Phaser.Scene {
       this.roamers.push(r);
       this.tweens.add({ targets: sprite, alpha: 1, duration: 300 });
     }
-    if (this.dozeAll) { this.dozeAll = false; this.dozeEveryone(); }
+    if (this.returning) { this.returning = false; this.resumeShop(); }
   }
 
-  /** After a long absence every floor cat is found asleep where it stands (full slack until tapped); they wake on their own over a few minutes. */
-  private dozeEveryone(): void {
-    for (const r of this.roamers) if (r.mode === 'idle' || r.mode === 'walk') this.dozeOne(r, Phaser.Math.FloatBetween(90, 240));
+  /** Settle a few helpers into real beds. Keep at least one free cat on duty. */
+  private resumeShop(): void {
+    const free = Phaser.Utils.Array.Shuffle(this.freeRoamers().filter(r =>
+      !r.spot && (r.mode !== 'walk' || r.next === 'idle' || r.next === 'work')));
+    const baker = free.pop();
+    if (!baker) return;
+    this.leaveLounge(baker, this.stationSpot(), 'work');
+    const sleeping = this.roamers.filter(r => r.mode === 'nap' || (r.mode === 'walk' && r.next === 'nap')).length;
+    const limit = Math.min(3, Math.ceil(this.roamers.length / 6));
+    const beds = this.napSpots().filter(bed => !this.spotTaken(bed.key));
+    const count = Math.min(free.length, beds.length, limit - sleeping);
+    for (let i = 0; i < count; i++) {
+      const r = free.pop()!, bed = beds[i];
+      r.sprite.setPosition(bed.x, bed.y);
+      r.spot = bed.key;
+      // Stagger waking without triggering a furniture reward for loading a save.
+      this.beginNap(r, 18 + i * 12 + Math.random() * 8);
+    }
+    if (free.length >= 3) this.sendToPlay(free[0]);
   }
-  /** Fall asleep right here, right now (no walking to a spot); wakes on its own after `seconds` unless tapped. */
-  private dozeOne(r: Roamer, seconds: number): void {
+
+  private beginNap(r: Roamer, seconds: number): void {
     const sp = r.sprite;
-    r.mode = 'nap'; r.next = 'idle'; r.spot = null; r.timer = seconds; r.napAcc = Math.random();
+    r.mode = 'nap'; r.next = 'idle'; r.route = []; r.timer = seconds; r.napAcc = Math.random();
     this.tweens.killTweensOf(sp);
-    this.lieDown(sp, sp.flipX ? -90 : 90, 360);
-    sp.setTexture(`cat_${r.gen}_sleep`);
+    sp.setTexture('cat_' + r.gen + '_sleep').setAngle(0).setAlpha(1);
+    if (r.spot === 'oven') sp.setTint(0xffd9bf);
+    else if (r.spot) sp.setFlipX(true);
+  }
+
+  private endNap(r: Roamer): void {
+    this.tweens.killTweensOf(r.sprite);
+    r.mode = 'idle'; r.timer = 1; r.spot = null;
+    r.sprite.clearTint().setAngle(0).setScale(this.roamerScale()).setTexture('cat_' + r.gen + '_open');
   }
 
   /** Petting: each cat type has its own reaction (see journal). Cosmetic only. */
@@ -905,7 +978,7 @@ export class CafeScene extends Phaser.Scene {
       if (!slacking) return; // a chat with a customer goes on; a slacker is still snapped out of it below
     }
 
-    if (r.mode === 'nap') { r.sprite.setAngle(0).clearTint(); if (r.sprite.originY !== 1) { r.sprite.y += r.sprite.displayHeight * 0.33; r.sprite.setOrigin(0.5, 1); } r.sprite.setTexture(`cat_${r.gen}_open`); r.mode = 'idle'; r.spot = null; }
+    if (r.mode === 'nap') this.endNap(r);
     if (r.mode === 'social' && this.social) { const o = this.social.a === r ? this.social.b : this.social.a; if (o.mode === 'social') { o.mode = 'idle'; o.timer = 1; } this.social = null; }
     if (r.sprite.texture.key.endsWith('_back')) r.sprite.setTexture(`cat_${r.gen}_open`);
     if (r.mode === 'eat') { r.mode = 'idle'; r.spot = null; r.timer = 0.5; this.tweens.killTweensOf(r.sprite); r.sprite.setScale(this.roamerScale()).setTexture(`cat_${r.gen}_open`); }
@@ -995,7 +1068,11 @@ export class CafeScene extends Phaser.Scene {
           if (r.route.length) { const n = r.route.shift()!; r.tx = n.x; r.ty = n.y; sp.setFlipX(n.x > sp.x); continue; }
           r.mode = r.next;
           if (r.onArrive) { const f = r.onArrive; r.onArrive = undefined; f(); }
-          if (r.next === 'nap') { r.timer = Phaser.Math.FloatBetween(16, 30); r.napAcc = 1; this.onEnterFurniture(r); const inHouse = !!r.spot && this.lounge.some((it) => it.inside && it.key === r.spot); if (r.spot === 'basket' || inHouse) sp.setFlipX(true); else this.lieDown(sp, sp.flipX ? -90 : 90, 360); /* basket & house: curled upright, facing right */ sp.setTexture(`cat_${r.gen}_sleep`); if (r.spot === 'oven') sp.setTint(0xffd9bf); /* toasty: a faint warm glow on a cat asleep by the oven */ this.writeDiary('nap', [r.gen], undefined, r.spot ?? 'oven'); }
+          if (r.mode === 'nap') {
+            this.beginNap(r, Phaser.Math.FloatBetween(16, 30));
+            this.onEnterFurniture(r);
+            this.writeDiary('nap', [r.gen], undefined, r.spot ?? 'oven');
+          }
           if (r.next === 'rest') { r.timer = Phaser.Math.FloatBetween(12, 20); r.napAcc = 1.5; sp.setFlipX(false); if (r.spot === 'window' || r.spot === 'fishbowl') sp.setTexture(`cat_${r.gen}_back`); this.writeDiary('rest', [r.gen], undefined, r.spot?.startsWith('counter') ? 'counter' : r.spot ?? 'counter'); }
           if (r.next === 'climb') this.climbTree(r, true);
           if (r.next === 'play') this.startPlay(r);
@@ -1022,12 +1099,13 @@ export class CafeScene extends Phaser.Scene {
         sp.setScale(s, s * (1 + Math.sin(time / 200 + r.phase) * 0.04));
       } else if (r.mode === 'nap') {
         r.timer -= dt; r.napAcc += dt;
+        sp.setScale(s, s * (0.9 + Math.sin(time / 560 + r.phase) * 0.025));
         if (r.spot === 'oven' && Math.random() < dt * 1.5) { // toasty by the oven: little wisps of warm air rise off the sleeper
           const w = this.add.image(sp.x + (Math.random() - 0.5) * 14 * s, sp.y - 2 * s, 'steam').setScale(s * 0.6).setAlpha(0.6).setDepth(sp.depth + 1);
           this.tweens.add({ targets: w, y: w.y - 16 * s, x: w.x + (Math.random() - 0.5) * 6 * s, alpha: 0, scale: s * 0.5, duration: 1300, ease: 'Quad.out', onComplete: () => w.destroy() });
         }
         if (r.napAcc > 1.6) { r.napAcc = 0; const e = this.add.image(sp.x + 6 * s, sp.y - 10 * s, 'emote_zzz').setScale(s * 0.8).setDepth(8000); this.tweens.add({ targets: e, y: e.y - 24, alpha: 0, duration: 1200, onComplete: () => e.destroy() }); }
-        if (r.timer <= 0) { r.mode = 'idle'; r.timer = 1; r.spot = null; sp.clearTint(); sp.setTexture(`cat_${r.gen}_open`); this.getUp(sp); }
+        if (r.timer <= 0) this.endNap(r);
       } else if (r.mode === 'play') {
         r.timer -= dt; r.napAcc += dt;
         if (r.napAcc > (r.spot === 'hangball' ? 0.7 : 0.45)) { r.napAcc = 0; this.playOnce(r); }
@@ -1057,8 +1135,10 @@ export class CafeScene extends Phaser.Scene {
           if (roll < 0.28) this.leaveLounge(r, this.stationSpot(), 'work');
           else if (roll < 0.40 && !inLoungeNow) this.sendToNap(r);
           else if (roll < 0.50 && !inLoungeNow) this.sendToRest(r);
-          else if (roll < 0.58 && !inLoungeNow && !this.sendToPlay(r)) this.leaveLounge(r, this.randomFloorPoint(), 'idle');
-          else if (roll < 0.66 && !inLoungeNow && this.beltMacarons.some((m) => m.seg === 2 && !m.wrapped && !m.flying)) this.sendToEat(r); // something tasty is going past on the right-hand belt
+          else if (roll < 0.58 && !inLoungeNow) {
+            // Keep a successful toy choice even with food on the belt.
+            if (!this.sendToPlay(r)) this.leaveLounge(r, this.randomFloorPoint(), 'idle');
+          } else if (roll < 0.66 && !inLoungeNow && this.beltMacarons.some((m) => m.seg === 2 && !m.wrapped && !m.flying)) this.sendToEat(r); // something tasty is going past on the right-hand belt
           else if (roll >= 0.58) this.leaveLounge(r, this.randomFloorPoint(), 'idle');
         }
       }
@@ -1070,7 +1150,10 @@ export class CafeScene extends Phaser.Scene {
       if (loved && !r.heart) r.heart = this.add.image(sp.x, sp.y, 'emote_heart').setScale(s * 0.9).setDepth(sp.y + 1);
       if (!loved && r.heart) { r.heart.destroy(); r.heart = null; }
       if (r.heart) r.heart.setPosition(sp.x + 7 * s, sp.y - 17 * s + Math.sin(time / 250 + r.phase) * 2).setDepth(sp.y + 1).setAlpha(0.9);
-      if (r.mode !== 'react' && r.mode !== 'nap' && r.mode !== 'rest' && Math.random() < 0.0015) { sp.setTexture(`cat_${r.gen}_blink`); this.time.delayedCall(120, () => { if (sp.active && r.mode !== 'react') sp.setTexture(`cat_${r.gen}_open`); }); }
+      if (r.mode !== 'react' && r.mode !== 'nap' && r.mode !== 'rest' && Math.random() < 0.0015) {
+        sp.setTexture('cat_' + r.gen + '_blink');
+        this.time.delayedCall(120, () => { if (sp.active && sp.texture.key.endsWith('_blink')) sp.setTexture('cat_' + r.gen + '_open'); });
+      }
     }
   }
 
@@ -1087,7 +1170,7 @@ export class CafeScene extends Phaser.Scene {
     } else if (i === 1) { // tray station: the tray dips as a ball lands on it
       this.tweens.add({ targets: p, scaleY: sy * 0.94, scaleX: sx * 1.03, duration: 110, yoyo: true, ease: 'Quad.out', onComplete: () => p.setScale(sx, sy) });
     } else if (i === 2) { // oven: a bright flare as the batch goes in, plus a bigger puff of smoke
-      this.glow.setAlpha(1);
+      this.glow.setAlpha(0.55);
       this.smoke(1.3);
     } else { // gift machine: a squeeze as a tray goes through
       this.tweens.add({ targets: p, scaleY: sy * 0.9, scaleX: sx * 1.04, duration: 80, yoyo: true, onComplete: () => p.setScale(sx, sy) });
@@ -1141,7 +1224,9 @@ export class CafeScene extends Phaser.Scene {
     if (!sp.active || !this.textures.exists(key)) return;
     sp.setTexture(key);
     const s = this.propScale;
-    this.tweens.add({ targets: sp, scaleX: s * 1.35, scaleY: s * 0.8, duration: 90, yoyo: true, ease: 'Quad.out', onComplete: () => sp.setScale(s) });
+    const size = key.startsWith('mac_') ? s / SHOP_GRID : s;
+    sp.setScale(size);
+    this.tweens.add({ targets: sp, scale: size * 1.1, duration: 90, yoyo: true, ease: 'Quad.out' });
     if (key.startsWith('mac_')) { const f = this.add.image(sp.x, sp.y, 'star').setScale(s * 0.8).setAlpha(0.9).setDepth(sp.depth + 1); this.tweens.add({ targets: f, scale: s * 2, alpha: 0, duration: 260, onComplete: () => f.destroy() }); }
   }
 
@@ -1150,12 +1235,24 @@ export class CafeScene extends Phaser.Scene {
     const flow = cps <= 0 ? 0 : 0.5; // passive energy: one ball every 2 s, from a random cat on the floor
     const scroll = cps <= 0 ? 0 : Math.min(1.8, 0.3 + Math.log10(1 + cps) * 0.5);
     const warp = warpMultiplier(this.ctrl.state, this.ctrl.now()) > 1 ? 2 : 1; // Time Cat: the line runs at double speed too
-    for (const b of this.belts) b.tilePositionX -= (scroll > 0 ? 24 + scroll * 6 : 0) * warp * dt / this.propScale; // chevrons travel with the items (+x along each run)
-    this.beltOverlay.tilePositionX = this.belts[1].tilePositionX + (this.overlayFromY - (this.backY - this.beltH / 2)) / this.propScale; // continuous with the run above
+    const beltScale = this.propScale / SHOP_GRID;
+    const [back, down, front] = this.belts;
+    // Each run overlaps its bend by a full texture width. Carry the weave
+    // phase across the curved distance rather than restarting at each turn.
+    back.tilePositionX -= (scroll > 0 ? 24 + scroll * 6 : 0) * warp * dt / beltScale;
+    const bend = (run: Phaser.GameObjects.TileSprite, turn: Phaser.GameObjects.Image) => {
+      const u = run.tilePositionX + (run.width - this.beltH) / beltScale;
+      const phase = ((Math.round(u) % BELT_PITCH) + BELT_PITCH) % BELT_PITCH;
+      const key = 'beltTurn' + phase;
+      if (turn.texture.key !== key) turn.setTexture(key);
+      return u + BEND_LENGTH - this.beltH / beltScale;
+    };
+    down.tilePositionX = bend(back, this.beltTurns[0]);
+    front.tilePositionX = bend(down, this.beltTurns[1]);
+    this.beltOverlay.tilePositionX = down.tilePositionX + (this.overlayFromY - (this.backY - this.beltH / 2)) / beltScale;
     this.spawnAcc += flow * dt;
     while (this.spawnAcc >= 1) { this.spawnAcc -= 1; this.spawnBeltMacaron(false); }
     const speed = ((this.scale.width * 0.6) / 7) * warp; // px per second
-    const scale = this.propScale;
     for (let i = this.beltMacarons.length - 1; i >= 0; i--) {
       const m = this.beltMacarons[i];
       if (!m.sprite.active) { this.beltMacarons.splice(i, 1); continue; }
@@ -1172,23 +1269,39 @@ export class CafeScene extends Phaser.Scene {
         this.beltMacarons.splice(i, 1);
         // end of the line: the gift hops into the big sack
         // off the end of the belt and down into the sack's mouth
-        const mouth = { x: this.sack.x + 3 * this.sack.scaleX, y: this.sack.y - 14 * this.sack.scaleY };
+        const mouth = {
+          x: this.sack.x + (SACK_MOUTH.x - this.sack.width / 2) * this.sack.scaleX,
+          y: this.sack.y + (SACK_MOUTH.y - this.sack.height) * this.sack.scaleY,
+        };
         m.sprite.setDepth(this.sack.depth + 1);
         this.tweens.add({ targets: m.sprite, x: mouth.x, y: mouth.y, scale: this.propScale * 0.6, duration: 240, ease: 'Quad.in', onComplete: () => {
-          m.sprite.setDepth(this.sack.depth - 1); // slips behind the rim
-          this.tweens.add({ targets: m.sprite, y: mouth.y + 5 * this.sack.scaleY, alpha: 0, duration: 150, ease: 'Quad.in', onComplete: () => m.sprite.destroy() });
+          m.sprite.setDepth(this.sack.depth + 0.25); // between the back of the bag and its cuff
+          this.tweens.add({ targets: m.sprite, y: mouth.y + 5 * this.propScale, alpha: 0, duration: 150, ease: 'Quad.in', onComplete: () => m.sprite.destroy() });
           this.bounce(this.sack);
+          this.bounce(this.sackFront);
         } });
         continue;
       }
       const a = this.path[m.seg], b = this.path[m.seg + 1];
-      const x = a.x + (b.x - a.x) * m.t, y = a.y + (b.y - a.y) * m.t;
+      let x = a.x + (b.x - a.x) * m.t, y = a.y + (b.y - a.y) * m.t;
+      // Ease the pastry around the same centre line without changing the
+      // elapsed time or the moments when it enters the oven and wrapper.
+      const hb = this.beltH / 2, cx = this.path[2].x;
+      const alongTop = y - this.backY - (cx - x);
+      const alongBottom = y - this.boxY + (cx - x);
+      if (m.seg <= 2 && Math.abs(alongTop) < hb) {
+        const angle = Math.PI / 4 * (1 + alongTop / hb);
+        x = cx - hb + hb * Math.sin(angle);
+        y = this.backY + hb - hb * Math.cos(angle);
+      } else if (m.seg >= 2 && Math.abs(alongBottom) < hb) {
+        const angle = Math.PI / 4 * (1 + alongBottom / hb);
+        x = cx - hb + hb * Math.cos(angle);
+        y = this.boxY - hb + hb * Math.sin(angle);
+      }
       m.sprite.setPosition(x, y);
-      const hb = this.beltH / 2, cx = this.path[2].x; // corner squares belong to the run drawn on top: down at the top-right, front at the bottom-right
-      const run = m.seg <= 1 ? (x >= cx - hb ? 1 : 0) : m.seg === 2 ? (y >= this.path[3].y - hb ? 2 : 1) : 2;
+      const run = m.seg <= 1 ? (x + m.sprite.displayWidth/2 >= cx - hb ? 1 : 0) : m.seg === 2 ? (y + m.sprite.displayHeight/2 >= this.path[3].y - hb ? 2 : 1) : 2;
       m.sprite.setDepth(run === 1 && y >= this.overlayFromY ? this.beltOverlay.depth + 1 : this.belts[run].depth + 1); // out of the machine: on the overlay stretch
-      if (m.seg === 2 && !m.wrapped && y >= this.stations[3].y) { m.wrapped = true; this.animateStation(3); this.transformItem(m, `gift_t${Math.max(1, equipmentTier(this.ctrl.state, 'box'))}_${m.color}`); } // through the packaging machine
-      void scale;
+      if (m.seg === 2 && !m.wrapped && y >= this.stations[3].y) { m.wrapped = true; this.animateStation(3); this.transformItem(m, `gift_t${equipmentTier(this.ctrl.state, 'box')}_${m.color}`); } // through the packaging machine
     }
   }
 
@@ -1245,7 +1358,7 @@ export class CafeScene extends Phaser.Scene {
     if (this.textures.exists(happyKey)) c.sprite.setTexture(happyKey);
     const px = c.sprite.x, py = c.sprite.y - 10 * this.roamerScale();
     for (let i = 0; i < 10; i++) {
-      const m = this.add.image(px, py, Phaser.Utils.Array.GetRandom(this.macaronKeys)).setScale(this.propScale).setDepth(8000);
+      const m = this.add.image(px, py, Phaser.Utils.Array.GetRandom(this.macaronKeys)).setScale(this.propScale / SHOP_GRID).setDepth(8000);
       const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
       this.tweens.add({ targets: m, x: px + Math.cos(ang) * 90, y: py + Math.sin(ang) * 90 + 60, alpha: 0, duration: 650, ease: 'Quad.out', onComplete: () => m.destroy() });
     }
@@ -1325,12 +1438,12 @@ export class CafeScene extends Phaser.Scene {
       });
     } else if (item?.key === 'tent' || item?.key === 'tent2') {
       // a little lamp comes on; sometimes the cat finds a ball of yarn in there
-      const lamp = this.add.image(item.img.x + 0.5 * s, item.img.y - 5 * s, 'glow').setScale(s * 0.8).setAlpha(0.7).setDepth(item.img.depth - 1);
+      const lamp = this.add.image(item.img.x - 1.5 * this.propScale, item.img.y - 13 * this.propScale, 'glow').setScale(s * 0.8).setAlpha(0.7).setDepth(item.img.depth + 0.5);
       this.tweens.add({ targets: lamp, alpha: 0.4, duration: 600, yoyo: true, repeat: 10, onComplete: () => lamp.destroy() });
       if (Math.random() < 0.3) this.time.delayedCall(3000, () => {
         if (!sp.active || r.mode !== 'nap') return;
         const value = this.ctrl.petBonus(r.gen, r.slot, 'treasure') * 4;
-        const yarn = this.add.image(item.img.x, item.img.y - 10 * s, 'toy_yarn').setScale(s).setDepth(9000);
+        const yarn = this.add.image(item.img.x, item.img.y - 10 * s, 'toy_yarn').setScale(s / SHOP_GRID).setDepth(9000);
         this.tweens.add({ targets: yarn, y: yarn.y - 30, duration: 500, ease: 'Back.out' });
         this.tweens.add({ targets: yarn, alpha: 0, duration: 400, delay: 1400, onComplete: () => yarn.destroy() });
         const t = this.add.text(item.img.x, item.img.y - 16 * s, `🧶 +${fmt(value)}`, { fontFamily: FONT, fontSize: '20px', fontStyle: '900', color: '#7A3A4A', stroke: '#FFFFFF', strokeThickness: 4 }).setOrigin(0.5).setDepth(9001);
@@ -1607,7 +1720,9 @@ export class CafeScene extends Phaser.Scene {
 
   // ---- cat-to-cat moments (cuddle, play-fight) and solo breaks (nap, rest) -------------------
 
-  private freeRoamers(): Roamer[] { return this.roamers.filter((r) => r.mode === 'idle' || r.mode === 'walk' || r.mode === 'work'); }
+  private freeRoamers(): Roamer[] {
+    return this.roamers.filter(r => !r.onArrive && (r.mode === 'idle' || r.mode === 'walk' || r.mode === 'work'));
+  }
 
   /** Start a social moment; returns false if no cats were free. */
   private startSocial(kind: 'cuddle' | 'fight' | 'nap' | 'rest'): boolean {
@@ -1625,23 +1740,32 @@ export class CafeScene extends Phaser.Scene {
   }
 
   /** One cat per facility: a spot is taken while a cat is heading there, sleeping or resting on it. */
-  private spotTaken(key: string, except: Roamer): boolean {
+  private spotTaken(key: string, except?: Roamer): boolean {
     return this.roamers.some((o) => o !== except && o.spot === key && (o.mode === 'nap' || o.mode === 'rest' || o.mode === 'climb' || o.mode === 'play' || (o.mode === 'walk' && (o.next === 'nap' || o.next === 'rest' || o.next === 'climb' || o.next === 'play'))));
   }
 
-  /** Pick a free sleeping spot: the cat house, tent / fish plush / cushion, or beside the warm oven. */
+  /** Use the same anchors for a returning shift and a cat walking to bed. */
+  private napSpots() {
+    const s = this.roamerScale(), f = this.floorRect();
+    const beds = this.lounge.filter(it => it.use === 'nap').map(it => {
+      const tent = it.key.startsWith('tent');
+      const dx = tent ? -1.5 * this.propScale : it.key === 'cathouse' ? -3 * this.propScale : 0;
+      const dy = it.inside || tent ? -2 * s : it.key === 'basket' ? -3 * s : -it.img.displayHeight / 2 + 8 * s;
+      return { key: it.key, weight: it.key === 'cathouse' ? 3 : 2, x: it.img.x + dx, y: it.img.y + dy };
+    });
+    beds.push({ key: 'oven', weight: 1,
+      x: Phaser.Math.Clamp(this.stations[2].x - 16 * s + (Math.random() - 0.5) * 20, f.x0, f.x1), y: f.y0 + 4 });
+    return beds;
+  }
+
   private sendToNap(r: Roamer): void {
-    const s = this.roamerScale();
-    const f = this.floorRect();
-    const options: { key: string; weight: number; go: () => void }[] = [
-      ...this.lounge.filter((x) => x.use === 'nap').map((it) => ({ key: it.key, weight: it.key === 'cathouse' ? 3 : 2, go: () => this.setLoungeTarget(r, { x: it.img.x + (it.key.startsWith('tent') ? 3 * s : it.key === 'cathouse' ? -2 * this.propScale : 0), y: it.inside ? it.img.y - (it.key === 'cathouse' ? 2 : 1) * s : it.key.startsWith('tent') ? it.img.y - 2 * s : it.key === 'basket' ? it.img.y - 3 * s : it.img.y - it.img.displayHeight / 2 + 8 * s }, 'nap') })), // tents: on the mat in the doorway; basket: inside it
-      { key: 'oven', weight: 1, go: () => this.setTarget(r, { x: Phaser.Math.Clamp(this.stations[2].x - 16 * s + (Math.random() - 0.5) * 20, f.x0, f.x1), y: f.y0 + 4 }, 'nap') },
-    ].filter((o) => !this.spotTaken(o.key, r));
+    const options = this.napSpots().filter(o => !this.spotTaken(o.key, r));
     if (!options.length) { this.leaveLounge(r, this.randomFloorPoint(), 'idle'); return; } // everything is taken: wander instead
     const total = options.reduce((a, o) => a + o.weight, 0);
     let pick = Math.random() * total;
     const chosen = options.find((o) => (pick -= o.weight) <= 0) ?? options[0];
-    chosen.go(); r.spot = chosen.key;
+    this.setLoungeTarget(r, chosen, 'nap');
+    r.spot = chosen.key;
   }
 
   /** Pick a resting spot: beside the fish plush (one cat), or at the counter (room for several). */
@@ -1829,9 +1953,13 @@ export class CafeScene extends Phaser.Scene {
     if (e.type === 'buy' || e.type === 'prestige' || e.type === 'offline' || e.type === 'reset') this.pendingRoamerRebuild = true;
     if (e.type === 'buy') abilityPrime(this.ctrl.state, e.gen, this.ctrl.now());
     if (e.type === 'buy' && e.gen === 'kitten' && !this.ctrl.state.tutorial.includes('wake')) { // onboarding: the new kitten soon dozes off, to be tapped awake
-      this.time.delayedCall(2000, () => { const r = this.roamers.find((x) => x.gen === 'kitten' && (x.mode === 'idle' || x.mode === 'walk')); if (r && !this.ctrl.state.tutorial.includes('wake')) this.dozeOne(r, 120); });
+      this.time.delayedCall(2000, () => {
+        if (this.ctrl.state.tutorial.includes('wake') || this.roamers.some(r => r.mode === 'nap')) return;
+        const r = this.freeRoamers().find(c => c.gen === 'kitten' && c.next !== 'social');
+        if (r) { r.spot = null; this.beginNap(r, 120); }
+      });
     }
-    if (e.type === 'offline' && e.seconds >= OFFLINE.dozeAfterSeconds) this.dozeAll = true; // back after a long while: the whole floor is asleep, tap them awake
+    if (e.type === 'offline' && e.seconds >= OFFLINE.dozeAfterSeconds) this.returning = true;
     if (e.type === 'upgrade' || e.type === 'prestige' || e.type === 'reset') this.pendingPropRefresh = true;
     if (e.type === 'upgrade' && e.id.startsWith('equip_box_')) this.rewrapDisplay();
     if (e.type === 'buy') this.cheer(e.gen);
@@ -1871,10 +1999,10 @@ export class CafeScene extends Phaser.Scene {
     const n = Math.min(8, 2 + Math.floor(combo / 2));
     const px = this.input.activePointer.x || this.hero.x, py = this.input.activePointer.y || this.hero.y;
     for (let i = 0; i < n; i++) {
-      const m = this.add.image(px, py, Phaser.Utils.Array.GetRandom(this.macaronKeys)).setScale(this.propScale).setDepth(8000);
+      const m = this.add.image(px, py, Phaser.Utils.Array.GetRandom(this.macaronKeys)).setScale(this.propScale / SHOP_GRID).setDepth(8000);
       const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
       const dist = 50 + Math.random() * 80;
-      this.tweens.add({ targets: m, x: px + Math.cos(ang) * dist, y: py + Math.sin(ang) * dist + 50, alpha: 0, angle: (Math.random() - 0.5) * 240, scale: this.propScale * 0.5, duration: 500 + Math.random() * 250, ease: 'Quad.out', onComplete: () => m.destroy() });
+      this.tweens.add({ targets: m, x: px + Math.cos(ang) * dist, y: py + Math.sin(ang) * dist + 50, alpha: 0, angle: (Math.random() - 0.5) * 240, scale: this.propScale * 0.5 / SHOP_GRID, duration: 500 + Math.random() * 250, ease: 'Quad.out', onComplete: () => m.destroy() });
     }
     const t = this.floatPool.pop() ?? this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '24px', fontStyle: '900', color: '#5A4038', stroke: '#FFFFFF', strokeThickness: 5 }).setOrigin(0.5).setDepth(8001);
     t.setText('+' + fmt(value)).setPosition(px + (Math.random() - 0.5) * 30, py - 30).setAlpha(1).setScale(combo > 6 ? 1.25 : 1).setVisible(true);
@@ -1907,16 +2035,17 @@ export class CafeScene extends Phaser.Scene {
     // mixer whisk: spins while the bakery produces, faster right after a new batch
     const producing = this.ctrl.cps() > 0;
     const rpm = time < this.whiskBoostUntil ? 300 : producing ? 80 : 0;
-    this.whisk.angle += rpm * dt;
+    // Front view of the wires turning around a fixed vertical shaft.
+    this.whiskPhase += rpm * dt * Math.PI / 180;
+    this.whisk.scaleX = this.propScale / SHOP_GRID * (0.5 + 0.5 * Math.abs(Math.cos(this.whiskPhase)));
     // oven: the window glows and flickers like a real fire; smoke rises from the top
     if (producing) {
-      const target = 0.45 + Math.random() * 0.35;
+      const target = 0.15 + Math.random() * 0.12;
       this.glow.setAlpha(Phaser.Math.Linear(this.glow.alpha, target, 0.25));
-      this.warmth.setAlpha(Phaser.Math.Linear(this.warmth.alpha, 1.1 + target * 0.3, 0.08));
-      this.glow2.setAlpha(Phaser.Math.Linear(this.glow2.alpha, 0.45 + Math.random() * 0.35, 0.25));
+      this.glow2.setAlpha(Phaser.Math.Linear(this.glow2.alpha, 0.15 + Math.random() * 0.12, 0.25));
       this.smokeAcc += dt;
       if (this.smokeAcc > 0.9) { this.smokeAcc = 0; this.smoke(1); }
-    } else { this.glow.setAlpha(Phaser.Math.Linear(this.glow.alpha, 0, 0.1)); this.glow2.setAlpha(Phaser.Math.Linear(this.glow2.alpha, 0, 0.1)); this.warmth.setAlpha(Phaser.Math.Linear(this.warmth.alpha, 0, 0.05)); }
+    } else { this.glow.setAlpha(Phaser.Math.Linear(this.glow.alpha, 0, 0.1)); this.glow2.setAlpha(Phaser.Math.Linear(this.glow2.alpha, 0, 0.1)); }
     this.updateRoamers(dt, time);
     this.updateCustomer(dt, time);
     this.updateChat(dt);

@@ -27,7 +27,10 @@ test('sprite sheet', async ({ page }) => {
     root.insertAdjacentHTML('beforeend', '<h2>產線物件：麵糊球 → 扁殼 → 馬卡龍 → 禮物（裸裝三入 → 白色小盒 → 緞帶禮盒）</h2>');
     const g = document.createElement('div'); g.className = 'row';
     g.insertAdjacentHTML('beforeend', `<div class="cell" style="width:70px"><img src="${sprites.doughCanvas().toDataURL()}" width="48" height="48"><span>麵糊球</span></div><div class="cell" style="width:70px"><img src="${sprites.shellCanvas('pink').toDataURL()}" width="48" height="48"><span>扁殼</span></div><div class="cell" style="width:70px"><img src="${sprites.macaronCanvas('pink').toDataURL()}" width="48" height="48"><span>馬卡龍</span></div>`);
-    for (let t = 1; t <= 3; t++) for (const k of ['pink', 'mint', 'lemon']) g.insertAdjacentHTML('beforeend', `<div class="cell" style="width:80px"><img src="${sprites.packCanvas(t, k).toDataURL()}" width="${t === 3 ? 75 : 70}" height="${t === 3 ? 45 : 40}"><span>包裝 ${t}</span></div>`);
+    for (let t = 0; t <= 3; t++) for (const k of ['pink', 'mint', 'lemon']) {
+      const pack = sprites.packCanvas(t, k);
+      g.insertAdjacentHTML('beforeend', `<div class="cell" style="width:80px"><img src="${pack.toDataURL()}" width="${pack.width * 4}"><span>包裝 ${t}</span></div>`);
+    }
     root.append(g);
     root.insertAdjacentHTML('beforeend', '<h2>拍拍升級圖示 🫳</h2>');
     const p = document.createElement('div'); p.className = 'row';
