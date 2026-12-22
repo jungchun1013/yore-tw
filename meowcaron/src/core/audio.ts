@@ -94,15 +94,18 @@ export class Sfx {
     const ctx = this.ensure();
     if (!ctx || !this.master) return;
     const t = ctx.currentTime, end = t + (bite === 2 ? 0.245 : 0.185);
-    const pitch = [310, 345, 295][bite] ?? 310;
+    const pitch = [465, 515, 475][bite] ?? 465;
     const voice = ctx.createOscillator(), hum = ctx.createOscillator();
-    voice.type = 'sawtooth';
+    // Soft kitten voice. Keep the vowel harmonics without the sawtooth buzz.
+    voice.setPeriodicWave(ctx.createPeriodicWave(
+      new Float32Array(7), new Float32Array([0, 1, 0.42, 0.22, 0.12, 0.06, 0.025]),
+    ));
     for (const source of [voice, hum]) {
-      source.frequency.setValueAtTime(pitch * 0.87, t);
-      source.frequency.linearRampToValueAtTime(pitch * 1.12, t + 0.055);
-      source.frequency.exponentialRampToValueAtTime(pitch * (bite === 2 ? 0.69 : 0.86), end);
+      source.frequency.setValueAtTime(pitch * 0.88, t);
+      source.frequency.linearRampToValueAtTime(pitch * 1.1, t + 0.055);
+      source.frequency.exponentialRampToValueAtTime(pitch * (bite === 2 ? 0.82 : 0.93), end);
     }
-    for (const [start, vowel, gain] of [[340, 860, 0.52], [2750, 1510, 0.34], [3360, 2990, 0.15]]) {
+    for (const [start, vowel, gain] of [[510, 1050, 0.25], [3050, 1790, 0.19], [3750, 3350, 0.07]]) {
       const filter = ctx.createBiquadFilter(), level = ctx.createGain();
       filter.type = 'bandpass';
       filter.Q.value = 4;
@@ -116,7 +119,7 @@ export class Sfx {
     }
     const lips = ctx.createGain();
     lips.gain.setValueAtTime(0, t);
-    lips.gain.linearRampToValueAtTime(0.15, t + 0.106);
+    lips.gain.linearRampToValueAtTime(0.07, t + 0.106);
     lips.gain.linearRampToValueAtTime(0, end);
     hum.connect(lips).connect(this.master);
     voice.start(t); voice.stop(t + 0.13);
