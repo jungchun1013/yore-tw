@@ -1,3 +1,5 @@
+import {fortIcon} from './fort'
+import {fortNames} from './rules'
 import {tours} from './outings'
 import {banners} from './sights'
 import {flooring} from '../theatre/flooring'
@@ -8,7 +10,7 @@ import './album.css'
 import './binding.css'
 import {drawInscription} from '../theatre/inscriptions'
 import {art} from '../theatre/scenery'
-import {catalogue,furnishingArt} from '../theatre/workshop'
+import {catalogue,furnishingArt,playHint} from '../theatre/workshop'
 import {meals} from './market'
 import {newDishes} from './dishes'
 import {traits,bonus} from './affinity'
@@ -26,7 +28,7 @@ const placeNotes=[
   '白塔望著海。潮水高過沙洲時，有人說看得見鯨背。'
 ]
 export {spirits} from './rules'
-const locals=['打烊後，錶針開始倒著走。看到紅圈，退到圈外或躲進正中央。','船尾拖著一串紅印，往航道兩側讓開。','低頭蓄力後沿直線撲來，等牠站定再側身。']
+const locals=['打烊後，錶針開始倒著走。音波將至，走出斜紋帶或躲進中央。','船尾拖著一串紅印，往航道兩側讓開。','低頭蓄力後沿直線撲來，等牠站定再側身。']
 const habits=['一路跟著腳步靠近。','站定蓄力後，會沿著預告的方向衝過來。','繞著彎靠近，會在腳下留下印記。']
 const details=[
   '燈芯朝哪裡晃，流蘇就往反方向擺。','袋裡只裝了兩聲木屐響。','天晴也不肯把傘打開。',
@@ -53,25 +55,41 @@ export function entries(icon:(i:number,spirit?:boolean)=>string):Item[][]{
   const image=(id:string)=>id==='ports'?'<span class="harborPrint">'+['rice-shop','brick-townhouse','narrow-oden'].map(k=>picture(art(k))).join('')+'</span>':
     ['confucius','panggong'].includes(id)?'<img alt="" draggable="false" data-gate="'+id+'" src="'+folioArt(id)+'">':picture(folioArt(id))
   return [[],
-    spirits.map((name,i)=>({key:'spirit'+i,name,art:icon(i,true),line:locations[i>=12?i-12:Math.floor(i/4)]+(i%4===3?'　首領':''),text:i>=12?locals[i-12]:details[i]+(habits[i%4]||''),hint:'到'+locations[i>=12?i-12:Math.floor(i/4)]+'遇見牠'})),
+    [...spirits.map((name,i)=>({key:'spirit'+i,name,art:icon(i,true),line:locations[i>=12?i-12:Math.floor(i/4)]+(i%4===3?'　首領':''),text:i>=12?locals[i-12]:details[i]+(habits[i%4]||''),hint:'到'+locations[i>=12?i-12:Math.floor(i/4)]+'遇見牠'})),
+    ...fortNames.map((name,i)=>({key:'fort'+i,name,art:picture(fortIcon(i)),line:'赤崁樓'+(i===4?'　精英':''),hint:'到赤崁樓取材時遇見牠',text:[
+      '封蠟還沒乾，契紙就沿著草坪追了上來。',
+      '從望樓溜下來的單筒望遠鏡。鏡筒伸長時，往旁邊躲。',
+      '筆尖蘸滿墨，搖搖晃晃地在你的落腳處蓋印。',
+      '紅針一停，牠就會沿著針尖的方向衝出去。',
+      '磚拱底下亮起兩隻眼睛。牠守著普羅民遮城的城門。'
+    ][i]}))],
     gods.map(([id,name,line,text])=>({key:id,name,art:image(id),line,text,hint:id==='tudigong'?'在關卡裡拜訪土地公':'到'+line+'拜訪'+name})),
     [...placeNames.map((name,i)=>({key:places[i]??(i===7?'ports':'anping'),name,art:image(places[i]??(i===7?'ports':'anping')),line:i===6?'美食街':i<6?'府城大街':'夜巡關卡',text:placeNotes[i],hint:i<7?'移動街景，找到'+name:'進入'+name+'關卡'})),...tours.map(([name,line,text],i)=>({key:'tour'+i,name,art:picture(banners[i]),line,text,hint:'通關'+name+'取材副本'}))],
     meals.map(({name,art,trait},i)=>({key:'meal'+i,name,art:image(art),line:'美食街　・　'+traits[trait][0]+bonus(trait,1),text:['紙蝦歇在麵上，香菜只擱一片。','米飯蒸成一小座山，頂上灑了肉燥。','盛飯時，記得多留一匙滷汁。','薑絲浮在湯面，喝完再去吹海風。','把厚片吐司的蓋子輕輕掀開。','輕輕敲一下，糖香就從空心的餅裡跑出來。','趁外皮還酥，把蝦捲分給隔壁桌。','杯底還留著一點冬瓜糖。','杏仁香很淡，留給最後一口。'][i],hint:'在美食街吃過一次'})),
-    catalogue.map((p,i)=>({key:'wood'+i,name:p[1],art:picture(furnishingArt(i)),line:!p[2]?'街坊委託　・　限定家具':'魯班公　・　'+p[2]+' 枚　・　'+p[3]+' 格',text:['把紙偶放上去歇歇腳。','把白花沿著木欄排開。','一人坐剛好，端菜請用餐桌。','輕碰葉尖，整株都會搖晃。','翻個面，接著下一段圍籬。','輕點燈籠就能點燈，再點一次熄燈。','放在美食街的水面，輕點花心就會亮。','在美食街碼頭放下紙鴨，點一下，牠會點頭。',...wares.map(w=>w[5]),...flooring.map(w=>w[5]),'文學館前的木板籬，一格一段，圍住剛種下的花。','把餐桌擺在美食街，料理就會送到最近的空桌。','緊靠餐桌左右擺放，留個位子等朋友。','兩個人並肩坐，剛好看紙船漂過。','石龜馱著一枚小小的朱印。','把公園的秋色種在門前。'][i],hint:!p[2]?(p[0]==='turtlePrint'?'找魯班公接九碑拓印':'找水果阿嬤接秋葉書信'):'在街上擺一次，或向魯班公購買'})),
+    catalogue.map((p,i)=>({key:'wood'+i,name:p[1],art:picture(furnishingArt(i)),line:!p[2]?'街坊委託　・　限定家具':'魯班公　・　'+p[2]+' 枚　・　'+p[3]+' 格',text:['把紙偶放上去歇歇腳。','把白花沿著木欄排開。','一人坐剛好，端菜請用餐桌。','輕碰葉尖，整株都會搖晃。','翻個面，接著下一段圍籬。','輕點燈籠就能點燈，再點一次熄燈。','放在美食街的水面，輕點花心就會亮。','在美食街碼頭放下紙鴨，點一下，牠會點頭。',...wares.map(w=>w[5]),...flooring.map(w=>w[5]),'文學館前的木板籬，一格一段，圍住剛種下的花。','把餐桌擺在美食街，料理就會送到最近的空桌。','緊靠餐桌左右擺放，留個位子等朋友。','兩個人並肩坐，剛好看紙船漂過。','石龜馱著一枚小小的朱印。','把公園的秋色種在門前。',playHint(i)+'，剛上色的花紋轉成了一圈。'][i],hint:!p[2]?(p[0]==='turtlePrint'?'找魯班公接九碑拓印':'找水果阿嬤接秋葉書信'):'在街上擺一次，或向魯班公購買'})),
     weaponIds.map((i,j)=>({key:'evo'+i,name:evolutions[j],art:icon(i),line:names[i]+'　＋　'+names[mate(i)],text:evoEffects[j],hint:'武器六級並持有配對信物，七分鐘後開供盒'})),
     stories.map(([name,id,hint,text],i)=>({key:'story'+i,name,art:image(id),line:'府城口傳　・　遊戲改編',text,hint})),
     errands.map(job=>({key:token(job),name:job.name,art:picture(job.art),line:districts[client(job).scene]+'　・　'+client(job).name,text:job.thanks,hint:job.goal}))
   ]
 }
 const two=(n:number)=>String(n).padStart(2,'0')
-export function album(icon:(i:number,spirit?:boolean)=>string,seen:string[],journal:Journal={}){
-  const all=entries(icon),total=all.flat().length
+export function album(icon:(i:number,spirit?:boolean)=>string,seen:string[],journal:Journal={},extras=true){
+  const all=entries(icon)
+  const jobs=errands.filter(j=>extras||!j.extra||journal[j.extra]==='ready'||journal[j.extra]==='done')
+  if(!extras){
+    // Exclude unobtainable pages from the trial total. Keep earned items in old books.
+    all[1]=all[1].filter(e=>!e.key.startsWith('fort')||seen.includes(e.key))
+    all[3]=all[3].filter(e=>!e.key.startsWith('tour')||seen.includes(e.key))
+    all[5]=all[5].filter((e,i)=>catalogue[i][2]||seen.includes(e.key)||jobs.some(j=>j.reward===catalogue[i][0]))
+    all[8]=all[8].filter(e=>jobs.some(j=>token(j)===e.key))
+  }
+  const total=all.flat().length
   let chapter=0,item=0
   const marked=(e:Item)=>seen.includes(e.key)
   const count=(i:number)=>all[i].filter(marked).length
   const choose=(i:number)=>{
-    const ready=i===8?errands.findIndex(j=>journal[jobKey(j)]==='ready'):-1
-    const taken=i===8?errands.findIndex(j=>journal[jobKey(j)]==='taken'):-1
+    const ready=i===8?jobs.findIndex(j=>journal[jobKey(j)]==='ready'):-1
+    const taken=i===8?jobs.findIndex(j=>journal[jobKey(j)]==='taken'):-1
     item=ready>=0?ready:taken>=0?taken:Math.max(0,all[i].findIndex(marked));chapter=i
   }
   const read=(index:number)=>{item=index}
@@ -84,8 +102,8 @@ export function album(icon:(i:number,spirit?:boolean)=>string,seen:string[],jour
       '<div class="front"><div class="bookTitle">府城夜巡<em>臺南</em></div><div class="printSky">'+imageMuseum()+'</div><div class="index">'+
         sections.slice(1).map((name,i)=>'<button data-cmd="leaf'+(i+1)+'">'+name+'<s></s><small>'+count(i+1)+' / '+all[i+1].length+'</small></button>').join('')+'</div></div>':
       '<div class="shelfTitle"><h3>'+sections[chapter]+'</h3><small>'+count(chapter)+' / '+list.length+'</small></div><div class="samples '+(list.length>9?'many':'')+'">'+
-      list.map((entry,i)=>'<button data-cmd="sample'+i+'" class="'+(marked(entry)?'inked':'unseen')+'" aria-pressed="'+(i===item)+'"><span class="samplePic">'+entry.art+'</span>'+entry.name+(chapter===8&&!marked(entry)&&journal[jobKey(errands[i])]?'<small class="jobState">'+(journal[jobKey(errands[i])]==='ready'?'可回報':'進行中')+'</small>':'')+'</button>').join('')+'</div>'
-    const hint=chapter===8?directions(errands[item],journal):entry?.hint
+      list.map((entry,i)=>'<button data-cmd="sample'+i+'" class="'+(marked(entry)?'inked':'unseen')+'" aria-pressed="'+(i===item)+'"><span class="samplePic">'+entry.art+'</span>'+entry.name+(chapter===8&&!marked(entry)&&journal[jobKey(jobs[i])]?'<small class="jobState">'+(journal[jobKey(jobs[i])]==='ready'?'可回報':'進行中')+'</small>':'')+'</button>').join('')+'</div>'
+    const hint=chapter===8?directions(jobs[item],journal):entry?.hint
     const right=chapter===0?records:
       '<div class="specimen" aria-live="polite"><div class="folioLine">第 '+two(chapter)+' 卷　／　'+two(item+1)+'</div>'+
       '<div class="mounting '+(marked(entry)?'inked':'unseen')+'">'+entry.art+(marked(entry)?'<strong>已錄</strong>':'')+'</div>'+

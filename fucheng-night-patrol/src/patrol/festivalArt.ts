@@ -1,3 +1,4 @@
+import {spiritPaper} from './spiritPaper'
 import { paper } from '../theatre/paper'
 
 // Keep the tiny props readable both on a large paper card and in the six HUD slots.
@@ -47,14 +48,18 @@ const trims=[
 export const portraits=bodies.map((b,i)=>paper(b+trims[i]))
 // Rasterize the fibre filter once per layer, never once per enemy per frame.
 const pending:Promise<void>[]=[]
-function cut(url:string){
+function cut(url:string,spirit=false){
   const sheet=document.createElement('canvas')
   sheet.width=192;sheet.height=168
   const im=new Image()
   im.src=url
-  pending.push(im.decode().then(()=>sheet.getContext('2d')!.drawImage(im,0,0)))
+  pending.push(im.decode().then(()=>{
+    const c=sheet.getContext('2d')!
+    c.drawImage(im,0,0)
+    if(spirit)spiritPaper(c)
+  }))
   return sheet
 }
-export const pieces=bodies.map((b,i)=>[cut(paper(b)),cut(paper(trims[i]))])
+export const pieces=bodies.map((b,i)=>[cut(paper(b),true),cut(paper(trims[i]),true)])
 export const charms=[cut(prints[15]),cut(prints[16])]
 export const loadPieces=()=>Promise.all(pending)

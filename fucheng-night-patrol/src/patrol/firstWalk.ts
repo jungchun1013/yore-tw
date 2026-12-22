@@ -11,7 +11,7 @@ const kitchen=residents.find(r=>r.id==='zaojun')!.x
 export function nextStop(scene:District,state:WalkState,now=Date.now()):Stop{
   const job=state.journal.zaojun,order=state.orders[0]
   if(job==='done'||(!order&&job!=='ready'&&state.treated&&(!job||state.coins<3))){
-    return {title:'第一夜',hint:job==='done'?'試味匙已入冊。選紙偶去林百貨吧！':'夜巡能賺香油錢，收隊後回來吃飯。',action:'去夜巡'}
+    return {title:'第一次出巡',hint:job==='done'?'試味匙已入冊。選紙偶去林百貨日巡吧！':'出巡能賺香油錢，收隊後回來吃飯。',action:'去夜巡'}
   }
   if(scene==='landmarks'){
     return {title:'逛府城',hint:'滑到孔廟前，點「美食街」路牌。',action:'找路牌',x:gates.landmarks}
@@ -20,7 +20,7 @@ export function nextStop(scene:District,state:WalkState,now=Date.now()):Stop{
   if(order){
     const dish=meals[order.dish]
     if(now<order.readyAt)return {title:'等上菜',hint:dish.name+'正在做。黃條跑完，料理就上桌。',action:'看出餐',x:diningSets[dish.station].shop}
-    return {title:'入座',hint:'點紙偶再點'+dish.name+'，有空位就坐，沒座位也能站著吃。',action:'找餐桌',x:order.tableX??kitchen,table:true}
+    return {title:'入座',hint:'點紙偶再點'+dish.name+'，吃完增加羈絆，永久加強能力。',action:'找餐桌',x:order.tableX??kitchen,table:true}
   }
   return {title:state.treated?'找灶君':'灶君請客',hint:job||state.treated?'點灶君，選一道菜再按「點餐」。':'找灶君接「試味匙」委託，第一餐免費。',action:'找灶君',x:kitchen}
 }

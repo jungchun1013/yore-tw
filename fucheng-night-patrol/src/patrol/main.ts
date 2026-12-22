@@ -1,4 +1,5 @@
-import {tours,type Mode} from './outings'
+import {nightDifficulty,tours,type Mode} from './outings'
+import {bestTimes,bondOf,finishChapter,firstPlay,marks,mealsTaken,readProgress,reached,stages,stampCount,stampTotal,unlocked,type PlayHistory} from './journey'
 import {banners} from './sights'
 import {firstWalk} from './firstWalk'
 import {prints,portraits} from './festivalArt'
@@ -9,15 +10,17 @@ import {audition,scoreScene,scoreSound,openScore} from '../theatre/score'
 import {lightName,nextLight} from '../theatre/daylight'
 import './patrol.css'
 import './cutPaper.css'
+import './journey.css'
 import {choiceFace} from './choice'
 import {album,places,sections,turn,inscribe} from './album'
 import {talk} from './conversations'
+import {warning,slowed} from './signals'
 import {advance,jobKey,errands,token,type Journal} from './errands'
 import {waresArt} from '../theatre/wares'
-import {lines,groundCover,aquatic,trialStock,readStock,buy,catalogue,furnishingArt} from '../theatre/workshop'
+import {lines,groundCover,aquatic,starterStock,readStock,buy,catalogue,furnishingArt,playful,toyKinds,priceFor,discountName} from '../theatre/workshop'
 import { newDishes } from './dishes'
 import { orderMeal, type Table, type Order, meals, fortunes, nextFortune } from './market'
-import { readRanks, gain, traits, keys as traitKeys, bonus, total, type Ranks } from './affinity'
+import { readRanks, gain, traits, keys as traitKeys, bonus, cap, total, type Ranks } from './affinity'
 import { isCook,cooks,residents,districts,dolls,ids,type District,type Doll,type Resident } from '../theatre/maps'
 import anping from '../../docs/first-night/art/anping.png'
 import { unlockAudio,setSound,sfx } from '../core/audio'
@@ -27,12 +30,19 @@ import { asset,load,renderer } from './paint'
 import { locations,chapters,hints,heroes,heroNames,names,evolutions,evoEffects,broadcastAt,rumors,rumorEffects,time,bosses,clamp } from './rules'
 
 const saveKey='fucheng.night.chapter1.v1'
-const stages=['hayashi','ports','anping']
-const data={fibers:0,stamps:[] as number[],hard:[] as string[],marathon:0,walking:true,journal:{} as Journal,practice:[] as number[],favor:-1,seen:[] as string[],stock:[] as number[],chat:{} as Partial<Record<Resident,number>>,affinity:{} as Partial<Record<Doll,Ranks>>,orders:[] as Order[],order:-1,readyAt:0,meal:-1,treated:false,fortune:-1,taught:false,hero:0,coins:0,cleared:[] as string[],pages:[] as string[],sound:true,print:false,best:[0,0,0]}
+// Retain the longer routes for development without directing trial players to them.
+const extras=new URLSearchParams(location.search).has('extras')
+const data={...readProgress({}),played:{} as PlayHistory,fibers:0,stamps:[] as number[],marathon:0,walking:true,journal:{} as Journal,practice:[] as number[],favor:-1,seen:[] as string[],stock:[] as number[],chat:{} as Partial<Record<Resident,number>>,affinity:{} as Partial<Record<Doll,Ranks>>,orders:[] as Order[],order:-1,readyAt:0,meal:-1,treated:false,fortune:-1,taught:false,hero:0,coins:0,pages:[] as string[],sound:true,print:false}
 try{
   const saved=localStorage.getItem(saveKey)
   if(saved)Object.assign(data,{walking:false},JSON.parse(saved))
 }catch{/* session only */}
+Object.assign(data,readProgress(data))
+const toys=toyKinds.map(i=>catalogue[i][0])
+data.played=Object.fromEntries(ids.map(id=>{
+  const old=data.played?.[id]
+  return [id,toys.filter(k=>Array.isArray(old)&&old.includes(k))]
+}))
 data.practice=readPractice(data.practice)
 if(!Number.isInteger(data.favor)||!favors[data.favor])data.favor=-1
 // Migrate a paid meal from the single-table save format.
@@ -42,16 +52,15 @@ if(data.order>=0&&data.order<3){
 }
 const affinity=Object.fromEntries(ids.map(id=>[id,readRanks(data.affinity?.[id])])) as Record<Doll,Ranks>
 data.affinity=affinity
-function bond(id:Doll){return traitKeys.reduce((n,key)=>n+affinity[id][key],0)}
+function bond(id:Doll){return bondOf(data,id)}
 function growthRecord(id:Doll){
   const ranks=affinity[id]
-  const hearts=bond(id)
-  return '<details class="affinity"><summary>'+img(id)+dolls[id]+'<span>好感度　'+hearts+' / '+total+'</span></summary>'+
+  return '<details class="affinity"><summary>'+img(id)+dolls[id]+'<span>羈絆 '+bond(id)+'</span></summary>'+
+    '<small>用餐成長 '+mealsTaken(ranks)+' / '+total+'　玩具 '+data.played[id]!.length+' / '+toys.length+'</small>'+
     '<dl>'+traitKeys.map(k=>'<div><dt>'+traits[k][0]+'</dt><dd>'+bonus(k,ranks[k])+'</dd></div>').join('')+
-    '</dl><small>幸運有機會多掉一枚銅板，收益按比例增加香油錢。</small></details>'
+    '</dl><small>羈絆達 3 可聽私房話，達 8 會歡跳招手。</small></details>'
 }
 function save(){try{localStorage.setItem(saveKey,JSON.stringify(data))}catch{/* session only */}}
-const open=(i:number)=>!i||data.cleared.includes(stages[i-1])
 const img=(id:string)=>'<img draggable="false" alt="" src="'+(newDishes[id]??art(id))+'">'
 const icon=(id:number,spirits=false)=>{
   const url=spirits?portraits[id-12]:prints[id]
@@ -70,11 +79,10 @@ const keyCodes=['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','
 const voice=(on:boolean)=>{setSound(on);scoreSound(on)}
 const money=(amount:number)=>'<span class="money">'+icon(13)+'香油錢　'+amount+' 枚</span>'
 type Page='training'|'trader'|'vendor'|'recipes'|'guide'|'settings'|'roles'|'route'|'intro'|'run'|'pause'|'cards'|'leave'|'result'|'book'|'pond'
-export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(market:boolean,hero?:'miko'|'fox')=>void,showOrder:()=>void,yard:{tables:()=>Table[],used:()=>number[],inventory:(stock:number[])=>void},streetScale:()=>number,look:(x:number,table:boolean)=>void){
+export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(market:boolean,hero?:'miko'|'fox')=>void,showOrder:()=>void,yard:{tables:()=>Table[],used:()=>number[],inventory:(stock:number[])=>void,placeToy:(kind:number)=>void},streetScale:()=>number,look:(x:number,table:boolean)=>void){
   setSound(data.sound)
   openScore(data.sound)
   const walk=firstWalk(document.getElementById('app')!,data,save,look)
-  const log=album(icon,data.seen,data.journal)
   const streetBook=document.getElementById('streetBook')!
   function updateReports(){
     const n=errands.filter(j=>data.journal[jobKey(j)]==='ready').length
@@ -94,7 +102,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   }
   const used=yard.used()
   readStock(data,used)
-  data.stock.forEach((n,i)=>{if(n>trialStock||used[i])register('wood'+i)})
+  data.stock.forEach((n,i)=>{if(n>starterStock(i)||used[i])register('wood'+i)})
   meals.forEach((meal,i)=>{if(ids.some(id=>affinity[id][meal.trait]))register('meal'+i)})
   if(data.print)register('story1')
   if(data.fortune>=0)register('yue-lao')
@@ -106,6 +114,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   })
   if(data.seen.includes('anping'))register('story2')
   if(data.seen.includes('mazu'))register('story0')
+  const log=album(icon,data.seen,data.journal,extras)
   yard.inventory(data.stock)
   save()
   const dialog=document.createElement('dialog')
@@ -118,7 +127,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   document.body.append(dialog)
   let page:Page='roles',stage=0,run:Patrol|undefined
   let draw:ReturnType<typeof renderer>|undefined
-  let frame=0,last=0,lag=0,stored=false,first=false
+  let frame=0,last=0,lag=0,stored=false
   let remembered=0
   let shownLevel=1,levelTime=0
   const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)')
@@ -153,7 +162,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   function training(){
     sheet('training','<section class="paper training"><div class="line">'+button('roles','← 紙偶','bare')+money(data.coins)+'</div>'+
       title('府城大街　／　紙偶共用','夜巡修習')+
-      '<small>每項可修習三次。副本紙穗 '+data.fibers+' 枚，每枚自動折抵 10 枚香油錢。</small>'+
+      '<small>每項可修習三次。'+(extras||data.fibers?'紙穗 '+data.fibers+' 枚，每枚自動折抵 10 枚香油錢。':'小滿與狐靈共用修習成果。')+'</small>'+
       practice.map(([name,stat,value],i)=>{
         const rank=data.practice[i],price=fees[rank]
         return '<div class="practice">'+icon([18,16,17][i])+'<div><b>'+name+'　<span class="ranks">'+('◆'.repeat(rank)+'◇'.repeat(fees.length-rank))+'</span></b>'+
@@ -164,10 +173,10 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   function roles(){
     run=undefined;draw=undefined
     sheet('roles','<div class="paper route">'+
-      '<div class="line">'+button('close','← 大街','bare')+button('training','修習','bare')+button('book','夜巡冊　'+data.pages.length+' / 3','bare')+'</div>'+
+      '<div class="line">'+button('close','← 街上','bare')+button('training','修習','bare')+button('book','夜巡冊　'+stampCount(data)+' / '+stampTotal,'bare')+'</div>'+
       title('第一章　／　最後一班流籠','選擇出巡紙偶')+mealNote(data.meal)+
       '<small class="favor">'+(data.favor<0?'點街上的燕仔或引路燈籠，可得一次出巡庇佑。':'下次出巡　'+favors[data.favor].slice(0,2).join('　'))+'</small>'+
-      '<div class="roles">'+heroes.map((hero,i)=>button('hero'+i,img(hero)+'<span><b>'+heroNames[i]+'</b><small>'+heroInfo[i]+'</small></span>',data.hero===i?'selected':'')).join('')+
+      '<div class="roles">'+heroes.map((hero,i)=>button('hero'+i,img(hero)+'<span><b>'+heroNames[i]+'</b><small>'+heroInfo[i]+'</small><small>羈絆 '+bond(hero)+'　用餐成長 '+mealsTaken(affinity[hero])+' / '+total+'</small></span>',data.hero===i?'selected':'')).join('')+
       '<div class="vacancy" aria-label="預留紙偶位置"><span>？</span></div></div>'+
       '</div>')
     void load().catch(()=>{})
@@ -178,26 +187,36 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     return '<div class="port">'+(compact?'':'<i></i><span></span>')+buildings.map(img).join('')+'</div>'
   }
   const modes:Mode[]=['story','supply','hard','marathon']
+  const periods=['日巡','取材','夜巡','無盡']
+  const period=(m:Mode)=>periods[modes.indexOf(m)]
+  const nightNote='紙妖生命 ×'+nightDifficulty+'　通關獎金 ×2'
+  const visitButtons=()=>'<div class="detours">'+button('foodStop','去吃飯','bare')+button('toyStop','挑玩具','bare')+'</div>'
   let mode:Mode='story',site=0
-  const at=(r:Patrol)=>r.touring?tours[r.district][0]:locations[r.stage]
+  const at=(r:Patrol)=>r.touring?tours[r.district][0]:locations[r.stage]+'・'+period(r.mode)
   const briefing=(r:Patrol)=>r.touring?tours[r.district][2]:hints[r.stage]
   function route(){
     const hard=mode==='hard'
     const short=mode==='supply'
     const marathon=mode==='marathon'
-    const tabs=['主線','副本','困難','無盡'].map((name,i)=>button('mode'+i,name,mode===modes[i]?'primary':'bare')).join('')
-    const subtitle=short?'五分鐘取材　・　通關加 65 枚與 3 紙穗':marathon?'三十分鐘　・　帶著同一套能力巡過七站':hard?'通關後開放　・　金印使者出沒，通關獎金加倍':'第一章　／　最後一班流籠'
+    const chapter=hard?'hard':'story'
+    const tabs=(extras?[0,2,1,3]:[0,2]).map(i=>button('mode'+i,periods[i]+(i===2?' ×'+nightDifficulty:''),mode===modes[i]?'primary':'bare')).join('')
+    const subtitle=short?'五分鐘取材　・　通關加 65 枚與 3 紙穗':marathon?'三十分鐘　・　帶著同一套能力巡過七站':hard?nightNote:'日巡通關，開啟下一站與本站夜巡'
     const list=short?'<div class="tourList">'+tours.map(([name,chapter],i)=>button('tour'+i,'<img alt="" src="'+banners[i]+'"><b>'+name+'</b><small>'+chapter+(data.stamps.includes(i)?'　✓':'')+'</small>','bare')).join('')+'</div>':
       marathon?'<div class="longRoute"><img src="'+banners[0]+'" alt=""><p>每四分鐘換一站，最後六分鐘守住延平郡王祠。從 23 級起每級傷害再加 8%，最多加 160%。</p>'+button('longRun',data.cleared.length?'出發　・　赤崁樓':'通關林百貨後開放','primary',!data.cleared.length)+'</div>':
       '<div class="routes">'+stages.map((key,i)=>{
-        const allowed=hard?data.cleared.includes(key):open(i)
-        const cleared=(hard?data.hard:data.cleared).includes(key)
+        const allowed=unlocked(data,i,chapter)
+        const cleared=reached(data,{clear:key,mode:chapter})
+        const best=bestTimes(data,chapter)[i]
+        const status=cleared?'已通關　再訪 →':!allowed?'先過'+locations[hard?i:i-1]+'日巡':best?'最長 '+time(best)+'　再挑戰 →':'出發 →'
         return button('intro'+i,'<span class="view route'+i+'">'+(i===2?'<img src="'+anping+'" alt="">':i?portView(true):img('hayashi'))+'</span>'+
-          '<span><small>0'+(i+1)+'　'+locations[i]+'</small><b>'+chapters[i]+'</b><small>'+(allowed?cleared?'已通關　再訪 →':'進入 →':locations[hard?i:i-1]+'通關後開放')+'</small></span>','',!allowed)
+          '<span><small>0'+(i+1)+'　'+locations[i]+'</small><b>'+chapters[i]+'</b><small>'+status+'</small></span>',cleared?'stamped':'',!allowed)
       }).join('')+'</div>'
-    sheet('route','<div class="paper route">'+
-      '<div class="line">'+button('roles','← 重新選人','bare')+'<span class="chosen">'+img(heroes[data.hero])+heroNames[data.hero]+'</span></div>'+
-      title(subtitle,'選擇關卡')+'<div class="actions journeyTabs">'+tabs+'</div>'+list+'</div>')
+    sheet('route','<div class="paper route itinerary '+(hard?'moonlit':'')+'">'+
+      '<div class="line">'+button('roles','← 重新選人','bare')+'<span class="chosen">'+img(heroes[data.hero])+heroNames[data.hero]+'　羈絆 '+bond(heroes[data.hero])+'</span></div>'+
+      '<div class="line itineraryHead"><h3>選擇關卡</h3><div class="actions journeyTabs" role="group" aria-label="時段">'+tabs+'</div></div>'+
+      '<small class="routeNote">'+subtitle+'</small>'+list+
+      (short||marathon?'':'<div class="line milestones"><span>'+period(mode)+'　'+marks(data,chapter).length+' / '+stages.length+'　・　每局 15 分鐘</span>'+visitButtons()+'</div>')+'</div>')
+    for(const tab of dialog.querySelectorAll<HTMLButtonElement>('.journeyTabs button'))tab.setAttribute('aria-pressed',String(tab.classList.contains('primary')))
   }
   let dish=0
   // Honor single-use bonuses bought before the permanent menu replaced them.
@@ -205,30 +224,38 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   const mealNote=(index:number)=>legacyEffects[index]?'<small class="mealNote">'+img(meals[index].art)+meals[index].name+'　'+legacyEffects[index]+'</small>':''
   let speaker:Resident='luban',wood=0
   let displayStep=0,aisle=0
+  const canPreview=()=>playful(wood)||!!(wood>=16&&waresArt[wood-8])
   function workshop(note=''){
     const used=yard.used(),item=catalogue[wood]
+    const price=priceFor(item[0],item[2],data.cleared)
     const line=lines[aisle]
     const shelf=line.items.map(i=>button('wood'+i,'<img src="'+furnishingArt(i)+'" alt="">'+catalogue[i][1],i===wood?'picked':'')).join('')
     const subtitle=item[1]+(aquatic(wood)?'　美食街水面':'')+'　・　'+item[3]+' 格'
+    const available=data.stock[wood]-used[wood]
+    const toy=playful(wood)
+    const playedBy=ids.filter(id=>reached(data,{doll:id,played:item[0]})).map(id=>dolls[id])
     speaker='luban'
     sheet('vendor','<section class="carpenter"><div class="line">'+button('close','← 府城大街','bare')+
       '<h3>魯班公木作</h3><span class="money" aria-label="香油錢">'+icon(13)+data.coins+' 枚</span>'+'</div>'+
       '<div class="showroom"><div class="master">'+img('luban')+button('chat','聊聊','bare')+
-      '</div><div class="samplePlinth">'+(wood>=16&&waresArt[wood-8]?button('tryWood','<img src="'+furnishingArt(wood,displayStep)+'" alt="試用'+item[1]+'">','bare'):'<img src="'+furnishingArt(wood)+'" alt="'+item[1]+'">')+'</div></div>'+
+      '</div><div class="samplePlinth">'+(canPreview()?button('tryWood','<img src="'+furnishingArt(wood,displayStep)+'" alt="試用'+item[1]+'">','bare'):'<img src="'+furnishingArt(wood)+'" alt="'+item[1]+'">')+'</div></div>'+
       '<div class="shelfTabs">'+lines.map((l,i)=>button('aisle'+i,l.name,l===line?'picked':'')).join('')+'</div>'+
       '<div class="wares" style="--pieces:'+line.items.length+'">'+shelf+'</div>'+
-      '<div class="till"><div><b>'+subtitle+'</b><p class="stock" role="status">'+(note?note+'　':'')+'可用 '+(data.stock[wood]-used[wood])+' 件</p></div>'+
-      button('buyWood','買入　'+item[2]+' 枚','primary',data.coins<item[2])+'</div></section>')
+      '<div class="till"><div><b>'+subtitle+'</b><p class="stock" role="status">'+(note?note+'　':'')+'可用 '+available+' 件</p></div>'+
+      button('buyWood',(price<item[2]?'街坊價 ':'買入　')+price+' 枚','primary',data.coins<price)+'</div>'+
+      (toy?'<div class="toyHint"><small>擺好後選紙偶，再點玩具。<br>每隻初玩羈絆 ＋1'+
+        (playedBy.length?'<br>玩過了　'+playedBy.join('、'):'')+'</small>'+
+        (available?button('placeToy','去擺放','primary'):'')+'</div>':'')+'</section>')
     dialog.querySelectorAll('.carpenter .picked').forEach(b=>b.setAttribute('aria-pressed','true'))
   }
   function chat(id:Resident,reply=0){
     const [intro,q1,a1,q2,a2]=talk[id]
     const history=data.chat[id]||0
     const companion=selected() as Doll|null
-    const closeFriend=companion&&bond(companion)>=3?companion:null
+    const closeFriend=companion&&reached(data,{doll:companion,bond:3})?companion:null
     const secret=closeFriend?dolls[closeFriend]+'，'+confidences[id]:''
     const job=errands.find(j=>j.who===id)!
-    const extra=errands.find(j=>j.who===id&&j.extra)
+    const extra=errands.find(j=>j.who===id&&j.extra&&(extras||data.journal[j.extra]==='ready'||data.journal[j.extra]==='done'))
     const status=data.journal[id]
     const task=status==='ready'?'回報委託':status==='taken'?'查看委託':status==='done'?'謝禮・'+job.name:'街坊委託'
     const speech=reply===3&&secret?secret:reply===1?a1:reply===2?a2:intro
@@ -276,16 +303,19 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     sheet('vendor','<section class="paper stall"><div class="line">'+button('close','← '+districts[scene],'bare')+
       (id==='zaojun'||isCook(id)||id==='yue-lao'||id==='luban'?money(data.coins):'')+'</div><div class="host">'+img(id)+'<h3>'+name+'</h3></div>'+content+(chatting?'':button('chat','聊聊','bare'))+'</section>')
   }
-  let ordered=false
+  let ordered=false,quickMeal=false
   function menu(){
     const cost=data.treated?3:0
     const full=data.orders.length>=yard.tables().length
     const choices=meals.map(({art,name,trait},i)=>button('meal'+i,img(art)+'<b>'+name+'</b><small>'+traits[trait][0]+bonus(trait,1)+'</small>',dish===i?'picked':'')).join('')
     const pending=data.orders.map(o=>img(meals[o.dish].art)).join('')
+    const diner=ids.find(id=>id===selected()),trait=meals[dish].trait
+    const rank=diner?affinity[diner][trait]:0
+    const note=diner?dolls[diner]+'　永久'+traits[trait][0]+' '+rank+' / '+cap+(rank===cap?'　已滿':''):'選紙偶，再點餐桌享用。'
     const task=data.journal.zaojun
     const invitation=!data.walking||task==='done'?'':task==='taken'?'<small class="walkJob">試味匙　吃完一道菜，再回來領謝禮。</small>':
       button('errand',task==='ready'?'回報試味匙・領謝禮':'先接委託・試味匙','walkJob bare')
-    vendor('zaojun',invitation+'<div class="dishes">'+choices+'</div><div class="line bill"><div>'+pending+'</div>'+
+    vendor('zaojun',invitation+'<div class="dishes">'+choices+'</div><small class="mealRank">'+note+'</small><div class="line bill"><div>'+pending+'</div>'+
       button('order',full?'餐桌已滿':cost?'點餐　3 枚':'點餐　免費','primary',full||data.coins<cost)+'</div>')
     dialog.querySelectorAll('.dishes button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===dish)))
   }
@@ -322,17 +352,20 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       '<dt>逛街</dt><dd>左右滑動看街景，或點右下角「地圖」拖動繪卷。點孔廟前的路牌去美食街。點選紙偶再點地面，紙偶會走過去。也可以按住紙偶拖曳。放著一會兒，紙偶會找朋友玩、坐椅子。白天找燕仔，夜裡找引路燈籠。</dd>'+
       '<dt>布置街道</dt><dd>打開「家具」，選好分類和物件，再點格子。淺綠可放，淺紅請換位置。兩條街共用庫存。長椅占三格，餐桌和長凳各占五格，圓凳占一格。缺家具可找魯班公添購。選「鋪地」就能直接換掉桌椅下的地毯。到美食街選「水上」，把荷花燈放進河裡。</dd>'+
       '<dt>街坊委託</dt><dd>找街坊聊聊，選「街坊委託」接下請託。打開夜巡冊的「委託」查進度。完成後找原本的街坊回報，領一件紀念物和六枚香油錢。</dd>'+
-      '<dt>到美食街吃飯</dt><dd>向灶君點餐，黃條跑完後會送到離店家最近的空桌。選紙偶再點料理，旁邊有空椅就坐，沒座位就站著吃。收光餐桌後，到灶君旁的小桌取餐。附近的朋友會自備點心作伴。好感度達 3 可選取紙偶找街坊聽私房話，達 8 可點紙偶看歡跳招手。</dd>'+
-      '<dt>看懂攻擊</dt><dd>紅箭頭和虛線只預告。金色紙屑表示打中敵人，紅紙顯示受傷來源和扣血量，青色「擋」代表護盾生效。閃開衝來的五分車、蓋下的印章與噴起的水柱。藍色火焰和白綠結晶是自己的鬼火與鹽花。</dd>'+
-      '<dt>出門夜巡</dt><dd>點街上的燕仔或引路燈籠，下一局可得神明庇佑。點「夜巡」選紙偶和地點，或進入「修習」永久提升能力。移動躲開紙妖，紙偶會自動攻擊。撿種子升級，聽到深夜廣播時，留意街談的庇佑與咒詛。</dd>'+
+      '<dt>到美食街吃飯</dt><dd>向灶君點餐，黃條跑完後會送到離店家最近的空桌。選紙偶再點料理，旁邊有空椅就坐，沒座位就站著吃。收光餐桌後，到灶君旁的小桌取餐。用餐永久提升這隻紙偶的能力，每項最多五級。</dd>'+
+      '<dt>一起玩</dt><dd>找魯班公買玩具，擺到街上按「完成」。選紙偶，再點玩具。每隻紙偶第一次玩每種玩具、每次吃飯提升能力，都加一點羈絆。羈絆達 3 可找街坊聽私房話，達 8 可點紙偶看歡跳招手。</dd>'+
+      '<dt>看懂攻擊</dt><dd>紅色斜紋和箭頭只預告，走出斜紋或往箭頭兩側閃。紅牌寫著誰打你、扣多少血。綠牌「擋下」不扣血。金光是你的攻擊，白紙屑和金字是命中，✦ 是暴擊。金邊晶簇是鹽花，灰藍水流會減速。</dd>'+
+      '<dt>出門巡城</dt><dd>點街上的燕仔或引路燈籠，下一局可得神明庇佑。點「夜巡」選紙偶和地點，或進入「修習」永久提升能力。撿種子升級，午間廣播或深夜廣播響起時選一則街談。撐滿 15 分鐘就過關。日巡通關會開啟下一站和同一站的夜巡。夜巡紙妖生命為日巡的 '+nightDifficulty+' 倍，通關獎金加倍。</dd>'+
       '</dl>'+primary('backSettings','返回設定')+'</section>')
   }
   function returnFromBook(){if(fromStreet)close();else roles()}
   function book(dir=0){
     const old=dialog.querySelector<HTMLElement>('.spread')
-    const records='<div class="chronicle"><div class="line"><h3>巡夜紀錄</h3>'+money(data.coins)+'</div>'+stages.map((id,i)=>
-      '<div class="record">'+icon(i*4+3,true)+'<div><b>'+locations[i]+'　'+(data.cleared.includes(id)?'已通關':'')+'</b><small>最長 '+time(data.best[i])+'　・　'+(data.pages.includes(id)?'插頁　'+bosses[i]:'尚未取得首領插頁')+'</small></div></div>').join('')+
-      '<small>取材足跡　'+data.stamps.length+' / 7　・　無盡最長　'+time(data.marathon)+'</small>'+
+    const records='<div class="chronicle"><div class="line"><h3>巡城紀錄</h3>'+money(data.coins)+'</div>'+stages.map((id,i)=>{
+      const record=(m:'story'|'hard')=>period(m)+' '+(marks(data,m).includes(id)?'通關':unlocked(data,i,m)?time(bestTimes(data,m)[i]):'未開放')
+      return '<div class="record">'+icon(i*4+3,true)+'<div><b>'+locations[i]+'</b><small>'+record('story')+'　・　'+record('hard')+'</small><small>'+(data.pages.includes(id)?'插頁　'+bosses[i]:'尚未取得首領插頁')+'</small></div></div>'
+    }).join('')+
+      (extras?'<small>取材足跡　'+data.stamps.length+' / 7　・　無盡最長　'+time(data.marathon)+'</small>':'')+
       '<div class="bonds">'+ids.map(growthRecord).join('')+'</div>'+
       actions(button('recipes','合成表')+(data.cleared.length?button('pond','赤崁樓・'+(data.print?'無碑拓片':'照水')):'') )+'</div>'
     sheet('book',log.render(records))
@@ -387,9 +420,10 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     const scene=stage===2?'<img class="ill" src="'+anping+'" alt="安平古堡與鯨背">':stage===1?
       portView():
       '<img class="ill" src="'+asset('hall')+'" alt="百貨的升降機">'
-    sheet('intro','<div class="arrival"><div class="cg">'+scene+(stage!==2?'<span class="actor">'+img(heroes[data.hero])+'</span>':'')+'</div>'+
-      '<div class="opening"><div>'+title((mode==='hard'?'困難　':'')+'第 0'+(stage+1)+' 關　／　'+locations[stage],chapters[stage])+'</div>'+
-      actions(button('route','返回')+primary('start','開始巡夜'))+'</div></div>')
+    sheet('intro','<div class="arrival '+(mode==='hard'?'moonlit':'')+'"><div class="cg">'+scene+(stage!==2?'<span class="actor">'+img(heroes[data.hero])+'</span>':'')+'</div>'+
+      '<div class="opening"><div>'+title(period(mode)+'　／　'+locations[stage]+'　・　15 分鐘',chapters[stage])+
+      '<small>'+hints[stage]+'</small>'+(mode==='hard'?'<small>'+nightNote+'</small>':'')+'</div>'+
+      actions(button('route','返回')+primary('start','開始'+period(mode)))+'</div></div>')
     void load().catch(()=>{})
   }
   let merchantButton:HTMLElement,lastSize=0,lastX=NaN,lastY=NaN
@@ -408,22 +442,26 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   function updateHud(){
     positionMerchant()
     const r=run!,boss=r.boss
-    const note=r.messageTime>0?r.message:r.touring?(r.district===0?'':at(r))+(r.surge?'　傷害 ＋'+r.surge+'%':''):r.delivery>0?'送件　'+Math.ceil(r.delivery)+' 秒':r.high?'漲潮':''
+    const alert=warning(r),wet=slowed(r)
+    const note=alert||(wet?'≈ 涉水減速・走上岸或橋':r.messageTime>0?r.message:r.touring?(r.district===0?'':at(r))+(r.surge?'　傷害 ＋'+r.surge+'%':''):r.delivery>0?'送件　'+Math.ceil(r.delivery)+' 秒':r.high?'漲潮':'')
     const hud=[r.level,r.xp,leveling(),Math.floor(r.t),r.rumor,note,boss?.hp,r.wincing].join()
     if(oldHud===hud)return
     oldHud=hud
     const progress=leveling()?100:Math.min(100,100*r.xp/r.need)
     $('#xp').style.width=progress+'%'
     $('.xp-track').setAttribute('aria-valuenow',String(Math.floor(progress)))
+    $('#play').classList.toggle('courtyard',r.touring&&r.district===0)
     $('#clock').textContent=time(r.t)+(mode==='story'?'':' / '+time(r.duration))
     const radio=$('#broadcast')
     radio.hidden=!r.broadcastIn
-    radio.textContent='深夜廣播 '+time(r.broadcastIn)
+    radio.textContent=radioName()+' '+time(r.broadcastIn)
+    $('#call').dataset.cue=alert?'danger':wet?'water':''
     $('#call').textContent=note
     $('#leader').hidden=!boss
     if(boss)$('#leader').textContent=bosses[stage]+'　'+Math.ceil(100*boss.hp/boss.max)+'%'
     $('#arena').classList.toggle('hurt',r.wincing)
   }
+  const radioName=()=>mode==='story'?'午間廣播':'深夜廣播'
   async function start(){
     const startButton=$<HTMLButtonElement>('[data-cmd=start],[data-cmd=retry]')
     startButton.disabled=true;startButton.textContent='展開紙景…'
@@ -434,6 +472,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     scoreScene('patrol',page==='result')
     if(mode==='story'||mode==='hard'){register(stages[stage]);if(stage===2)register('story2')}
     run=new Patrol(stage,data.hero,crypto.getRandomValues(new Uint32Array(1))[0],data.print,affinity[heroes[data.hero] as Doll],data.practice,data.favor,mode,site)
+    if(mode==='supply'&&site===4&&data.journal.ticket==='taken')run.ticket={x:540,y:537}
     if(data.favor>=0){
       run.say(favors[data.favor].slice(0,2).join('　'))
       data.favor=-1;save()
@@ -508,10 +547,12 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       r.say(text,seconds)
       return true
     }
-    if(r.hurtAt>=0&&once('life','腳下紅條是生命，離開怪群再撿種子。'))return
+    if(r.hurtAt>=0&&once('life','紅牌寫著受傷原因和扣血量。先離開怪群。'))return
     if(r.t<5&&once('walk',touch?'按住空地滑動，放開就停。':'點空地或按方向鍵移動。',2.5))return
     if(r.level===1&&r.drops.some(d=>d.item===-1)&&once('seed','靠近愛心種子，集滿上方經驗條。',3.5))return
-    if(r.t>=broadcastAt-10&&r.t<broadcastAt-4&&once('radio','深夜廣播快到了，聽一則街談。'))return
+    if(r.hits.length&&once('hit','金字是你打出的傷害，白紙屑代表命中。'))return
+    if(r.level>=3&&once('pair','按暫停看合成表，先找武器對應的信物。'))return
+    if(r.t>=broadcastAt-10&&r.t<broadcastAt-4&&once('radio',radioName()+'快到了，聽一則街談。'))return
     if(r.t>30&&r.coins+data.coins>=prices.reroll)
       once('shop','點土地公買重抽，或存 '+prices.revive+' 枚買復活。',4)
   }
@@ -525,6 +566,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     const x=vx+down('D','Right')-down('A','Left'),y=vy+down('S','Down')-down('W','Up')
     while(lag>=1/fps&&!r.decision&&!r.end){
       r.step(x,y);lag-=1/fps
+      if(r.recovered&&data.journal.ticket==='taken')progress('ticket')
       if(coaching)coach(r)
       if(r.collectedSeeds.length&&data.journal.mazu==='taken')progress('seeds')
       for(const e of new Set(r.events))if(e!=='level')sfx(e)
@@ -532,6 +574,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     if(r.encounters!==remembered){
       for(let k=0;k<4;k++)if(r.encounters&(1<<k))register('spirit'+(4*stage+k))
       if(r.encounters&16){register('spirit'+(12+stage));if(stage===0)progress('watch')}
+      for(let i=0;i<5;i++)if(r.encounters&(32<<i))register('fort'+i)
       remembered=r.encounters
     }
     if(leveling()){
@@ -562,11 +605,11 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   const touch=matchMedia('(pointer:coarse)').matches
   const tips=[
     ['canvas','移動',touch?'在場上按住滑動，放開就停。紙偶會自動攻擊，撐過 {minutes} 分鐘就過關。':'點地面走到指定位置，也可以用方向鍵或 WASD。紙偶會自動攻擊，撐過 {minutes} 分鐘就過關。'],
-    ['canvas','生命','敵人身上炸出金色紙屑是你打中牠。頭上的紅紙寫著誰打了你和扣血量。青色「擋」代表護盾擋下。'],
+    ['canvas','生命','斜紋和箭頭先預告，攻擊碰到你才扣血。紅紙屑和紅牌顯示傷害來源，綠牌「擋下」不扣血。'],
     ['.xp-track','經驗','靠近<span class="seed-sample"></span>拾取倒地鈴種子。經驗條滿時升級，從三張牌選一張。'],
     ['.time','時間','存活滿 {minutes} 分鐘就能通關。'],
-    ['#broadcast','深夜廣播','開局 '+time(broadcastAt)+' 後播出一次。選一則街談，同時獲得綠色的庇佑和紅色的咒詛。略過可多重抽一次，拾取範圍會暫時縮小。'],
-    ['#tray .weapon','武器','最多三種，自動攻擊。藍色火焰是鬼火，從腳邊迸出的白綠晶簇是鹽花。'],
+    ['#broadcast','廣播','開局 '+time(broadcastAt)+' 後播出一次。選一則街談，同時獲得綠色的庇佑和紅色的咒詛。略過可多重抽一次，拾取範圍會暫時縮小。'],
+    ['#tray .weapon','武器','最多三種，自動攻擊。金光是你的攻擊，腳邊冒出的晶簇是鹽花。命中迸出白紙屑，✦ 是暴擊。'],
     ['#tray .passive','信物','信物提供加成，最多三件。照卡片下方配對，武器達六級後，07:00 起開供盒進化。'],
     ['.earthGod','土地公','重抽一次 '+prices.reroll+' 枚，復活 '+prices.revive+' 枚。復活回半血，每局限買一次。'],
     ['.pause','暫停','查看驅散數量、香油錢與合成表，也能重看教學。']
@@ -575,7 +618,8 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   function guide(index:number){
     if(index>=tips.length){finishGuide();return}
     guideStep=index
-    const [,name,description]=tips[index]
+    const [target,label,description]=tips[index]
+    const name=target==='#broadcast'?radioName():label
     const quick=index===0&&!data.taught
     overlay('guide','<div class="spot"></div><section class="tip" role="status"><div class="line"><b>'+name+'</b><small>'+(quick?'初次夜巡':(index+1)+' / '+tips.length)+'</small></div><p>'+(mode==='supply'&&name==='信物'?'信物最多三件。五分鐘副本裡的供盒可用來升級，武器進化要在長局裡完成。':description.replace('{minutes}',String(run!.duration/60)))+'</p>'+
       '<div class="actions">'+button('skip','跳過','bare')+(index?button('prevTip','上一步','bare'):'')+
@@ -620,7 +664,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       const rank=!evolve&&!rumor&&!supply(id)?(level?'Lv.'+level+' → '+(level+1):'新獲得'):''
       return button('take'+i,choiceFace(head,rank,drawing,name,desc,hint),'card '+category+(rumor?' story':''))
     }).join('')
-    overlay('cards','<div class="draft">'+title(at(r)+'　／　'+time(r.t)+'　・　Lv.'+r.level,rumor?'深夜廣播':evolve?'供盒進化':normal?'選擇一項能力':'打開供盒')+
+    overlay('cards','<div class="draft">'+title(at(r)+'　／　'+time(r.t)+'　・　Lv.'+r.level,rumor?radioName():evolve?'供盒進化':normal?'選擇一項能力':'打開供盒')+
       (rumor?'<p class="radioSubtitle">選擇庇佑與咒詛</p>':'')+
       (lesson?'<p class="lesson">'+lesson+'</p>':'')+
       '<div class="hand">'+choices+'</div>'+actions((normal?button('recipes','合成表'):'')+(normal?button('reroll','重抽　× '+d.rerolls,'',d.rerolls===0||d.choices.every(supply)):r.decision==='box'&&!r.savedBox&&r.duration>420&&r.t<780?button('hold','留待進化')+'<small>滿六級並持有配對信物，07:00 後自動開盒</small>':''))+'</div>')
@@ -649,6 +693,11 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
   }
   function pause(){
     const r=run!
+    const hit=r.contactNotice,attack=r.lastAttack
+    const recent=[
+      hit?time(hit.at)+'　'+hit.source+(hit.loss?' 扣血 '+Number(hit.loss.toFixed(1)):' 已擋下'):'',
+      attack?time(attack.at)+'　'+names[attack.weapon]+(attack.crit?' 暴擊 ':' 命中 ')+Math.round(attack.amount):''
+    ].filter(Boolean).join('　／　')
     const gear=[0,6].map(start=>'<div class="'+(start?'passive':'weapon')+'"><b>'+(start?'信物':'武器')+'</b>'+
       (r.deck.owned(start).map(i=>'<div>'+icon(i)+r.deck.label(i)+'<small>'+(r.deck.evolved.has(i)?'已進化':'Lv.'+r.levels[i])+'</small></div>').join('')||'<small>尚未取得</small>')+'</div>').join('')
     overlay('pause','<section class="paper rest"><div class="line"><h3>暫停</h3><b>'+at(r)+'　'+time(r.t)+'</b></div>'+
@@ -659,19 +708,19 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       (r.favor>=0?'<small>出巡庇佑　'+favors[r.favor].slice(0,2).join('　')+'</small>':'')+
       growthRecord(heroes[r.hero] as Doll)+mealNote(r.meal)+'<div class="kit">'+gear+'</div>'+
       (r.savedBox?'<small>已保留供盒</small>':'')+
-      (r.rumor>=0?'<small>深夜廣播　'+rumors[r.rumor]+broadcastText(r.rumor)+'</small>':'')+
+      (r.rumor>=0?'<small>'+radioName()+'　'+rumors[r.rumor]+broadcastText(r.rumor)+'</small>':'')+
+      (recent?'<small>最近紀錄　'+recent+'</small>':'')+
+      '<small class="key"><b>！斜紋要閃</b>　箭頭指向衝撞方向　≈ 涉水減速<br>金字＋白紙屑是命中　✦ 暴擊　碎成紙片是擊退<br>紅牌顯示扣血原因　綠牌是格擋或回復</small>'+
       '<small>'+briefing(r)+'</small>'+
       actions(button('recipes','合成表')+button('guide','教學')+button('sound',data.sound?'靜音':'開啟聲音')+button('leave','收隊')+primary('resume','繼續'))+'</section>')
   }
   function result(){
     const r=run!,won=r.end==='win',id=stages[stage]
+    let first=false
     if(!stored){
-      first=won&&mode==='story'&&!data.cleared.includes(id)
-      if(first)data.cleared.push(id)
-      if(!r.touring){
+      if(mode==='story'||mode==='hard'){
+        first=finishChapter(data,stage,mode,r.t,won)
         if(won&&r.bossDown&&!data.pages.includes(id))data.pages.push(id)
-        if(won&&mode==='hard'&&!data.hard.includes(id))data.hard.push(id)
-        data.best[stage]=Math.max(data.best[stage],Math.floor(r.t))
       }else if(mode==='supply'&&won){
         data.fibers+=3
         if(!data.stamps.includes(site))data.stamps.push(site)
@@ -682,13 +731,38 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       data.coins+=r.coins;save();stored=true
       sfx(won?'clear':'dead')
     }
-    overlay('result','<div class="paper ticket">'+title(at(r)+'　／　'+heroNames[data.hero],won?'天亮了':r.end==='lost'?'夜巡中斷':'提早收隊')+
+    const complete=first&&stampCount(data)===stampTotal
+    const heading=won?(complete?'日夜全通':mode==='story'?'日巡完成':'天亮了'):r.end==='lost'?period(mode)+'中斷':'提早收隊'
+    const next=won&&mode==='supply'?'紙穗 ＋3　・　可在修習折抵 30 枚':
+      first&&mode==='story'?journal[stage]+locations[stage]+'夜巡開放。找魯班公買'+discountName(id)+'省 6 枚。':
+      complete?'府城三站的日巡、夜巡都完成了。回街上看看紙偶吧！':
+      won?'通關獎金已計入香油錢。':'香油錢已記在夜巡冊。'
+    overlay('result','<div class="paper ticket">'+title(at(r)+'　／　'+heroNames[data.hero],heading)+
       '<b class="seal">'+(won?'通關':'收隊')+'</b><div class="line"><span>停留時間</span>'+time(r.t)+'</div><div class="line"><span>驅散紙妖</span>'+r.kills+' 隻</div><div class="line"><span class="money">'+icon(13)+'香油錢</span>＋'+r.coins+' 枚</div>'+
-      '<div class="loadout">'+equipment()+'</div><p>'+(won&&mode==='supply'?'紙穗 ＋3　・　可在修習折抵 30 枚':first?journal[stage]:won?'街口的燈熄了。':'香油錢已記在夜巡冊。')+'</p>'+
+      '<div class="loadout">'+equipment()+'</div><p>'+next+'</p>'+
+      (r.end==='lost'?'<p>最後受擊・'+(r.contactNotice?.source??'紙妖')+'。吃飯可永久提升這隻紙偶的能力。'+
+        (mode==='hard'&&!r.revived?'也能在戰鬥中找土地公花 '+prices.revive+' 枚買一次復活。':'')+'</p>':'')+
       (won&&!r.touring&&r.bossDown?'<strong>首領插頁　'+bosses[stage]+'</strong>':'')+
-      actions(button('retry','再來一次')+primary('back','回到大街 →'))+'</div>')
+      '<div class="line milestones"><span>日夜通關　'+stampCount(data)+' / '+stampTotal+'</span>'+visitButtons()+'</div>'+
+      actions(button('retry','再挑戰')+button('back','回大街')+primary('routes','選關 →'))+'</div>')
+  }
+  function stopInTown(market:boolean){
+    const id=market?'zaojun':'luban'
+    close()
+    home(market,heroes[data.hero])
+    look(residents.find(r=>r.id===id)!.x,false)
+    if(market&&data.orders.length){showOrder();return}
+    if(market){quickMeal=true;visit(id)}
+    else{
+      register(id)
+      aisle=lines.findIndex(line=>line.items===toyKinds)
+      wood=toyKinds[0];displayStep=0
+      dialog.showModal()
+      workshop()
+    }
   }
   function close(){
+    quickMeal=false
     if(page==='settings')audition()
     freeze();scoreScene('street',page==='result');dialog.close();dialog.innerHTML='';run=undefined;draw=undefined;trigger.focus()
     if(ordered){ordered=false;showOrder()}
@@ -720,9 +794,20 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     if(!cmd)return
     const n=Number(cmd.match(/\d+$/)?.[0]??-1)
     if(cmd!=='tryWood')displayStep=0
-    if(cmd==='tryWood'&&page==='vendor'&&speaker==='luban'&&wood>=16&&waresArt[wood-8]){
-      displayStep=(displayStep+1)%waresArt[wood-8].length
+    if(cmd==='tryWood'&&page==='vendor'&&speaker==='luban'&&canPreview()){
+      displayStep=(displayStep+1)%(waresArt[wood-8]?.length??2)
       $('.samplePlinth img').setAttribute('src',furnishingArt(wood,displayStep))
+    }
+    else if(page==='vendor'&&cmd==='placeToy'&&playful(wood)&&data.stock[wood]>yard.used()[wood]){
+      close()
+      yard.placeToy(wood)
+    }
+    else if((page==='route'||page==='result')&&(cmd==='foodStop'||cmd==='toyStop'))stopInTown(cmd==='foodStop')
+    else if(page==='result'&&cmd==='routes'){
+      run=undefined;draw=undefined
+      scoreScene('street',true)
+      if(mode==='story'&&data.cleared.length===stages.length&&data.hard.length<stages.length)mode='hard'
+      route()
     }
     else if(page==='book'&&cmd.startsWith('leaf'))leaf(n)
     else if(page==='book'&&cmd.startsWith('sample'))selectEntry(Number(cmd.slice(6)))
@@ -748,7 +833,7 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     else if(cmd==='order'&&orderMeal(data,dish,Date.now(),yard.tables())){
       save()
       ordered=true
-      if(data.orders.length===yard.tables().length||data.coins<3)close()
+      if(quickMeal||data.orders.length===yard.tables().length||data.coins<3)close()
       else{showOrder();menu()}
     }
     else if(cmd==='trade'&&page==='run'&&!run!.decision)trader()
@@ -795,11 +880,15 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
       audition(track)
     }
     else if(cmd==='sound'){data.sound=!data.sound;save();voice(data.sound);if(page==='pause')pause();else settings()}
-    else if(cmd.startsWith('hero')){data.hero=n;save();mode='story';route()}
-    else if(page==='route'&&cmd.startsWith('mode')&&modes[n]){mode=modes[n];route()}
+    else if(page==='roles'&&cmd.startsWith('hero')&&heroes[n]){
+      data.hero=n;save()
+      mode=data.cleared.length===stages.length&&data.hard.length<stages.length?'hard':'story'
+      route()
+    }
+    else if(page==='route'&&cmd.startsWith('mode')&&modes[n]&&(extras||n===0||n===2)){mode=modes[n];route()}
     else if(page==='route'&&mode==='supply'&&cmd.startsWith('tour')&&tours[n]){stage=2;site=n;intro()}
     else if(page==='route'&&mode==='marathon'&&cmd==='longRun'&&data.cleared.length){stage=2;site=0;intro()}
-    else if(cmd.startsWith('intro')&&(mode==='hard'?data.cleared.includes(stages[n]):open(n))){stage=n;intro()}
+    else if(page==='route'&&cmd.startsWith('intro')&&(mode==='story'||mode==='hard')&&unlocked(data,n,mode)){stage=n;intro()}
     else if(cmd==='start'||cmd==='retry'){unlockAudio();void start()}
     else if(cmd==='pause')pause()
     else if(cmd==='resume')resume()
@@ -850,7 +939,15 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     data.orders.splice(index,1)
     walk.refresh()
     save()
-    return raised?dolls[id]+' ♥ ＋1\n'+traits[trait][0]+bonus(trait,1):traits[trait][0]+'已滿'
+    return raised?dolls[id]+' 羈絆 ＋1\n永久'+traits[trait][0]+bonus(trait,1):traits[trait][0]+'已滿'
+  }
+  function playWith(id:Doll,kind:number){
+    if(!playful(kind)||!yard.used()[kind])return ''
+    if(!firstPlay(data.played,id,catalogue[kind][0]))return dolls[id]+'又玩了一次！'
+    register('wood'+kind)
+    save()
+    const hearts=bond(id)
+    return dolls[id]+' 羈絆 ＋1'+(hearts===3?'\n可以聽私房話了':hearts===8?'\n學會歡跳招手了':'')
   }
   function visit(id:Resident){
     if(dialog.open)return
@@ -879,5 +976,5 @@ export function mount(trigger:HTMLButtonElement,selected:()=>string|null,home:(m
     if(aquatic(i))progress('water')
     if(groundCover(i)&&scene==='market')progress('pave')
   }
-  return {save,walk,visit,eat,resize,bond,encounter,kitchen:data,recordStreet,recordPiece}
+  return {save,walk,visit,eat,playWith,resize,bond,encounter,kitchen:data,recordStreet,recordPiece}
 }

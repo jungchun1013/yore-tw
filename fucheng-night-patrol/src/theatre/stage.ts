@@ -1,4 +1,5 @@
-import {companions} from './companions'
+import {companions,say} from './companions'
+import {playful} from './workshop'
 let outings:ReturnType<typeof companions>|undefined
 import {mapScroll} from './mapScroll'
 import {decodeSheet} from './paper'
@@ -9,7 +10,7 @@ import {life,hello,touchPlant} from './life'
 let act:ReturnType<typeof life>|undefined
 import { diningRoom, nearTable, seatSelector } from './dining'
 import {preparePath} from './path'
-import { furnishings, strip } from './furnishings'
+import { furnishings, strip, type FurnitureAction } from './furnishings'
 import { colourSky, base, art, headroom, sidewalkDepth, landscape, loadScenery, paintStreet, livingStreet, paintQuay, scatter } from './scenery';
 import { isCook, streets, standingHeight, templeDepth, origin, centre, districts, dolls, ids, initial, widths, gates, residents, type Resident, type District, type Doll, type Positions } from './maps';
 
@@ -118,12 +119,17 @@ const seats=new Map<Doll,{el:HTMLElement,part:number}>()
 // The layout tracks the feet, never a future destination. Re-targeting, panning
 // and picking up a moving doll all start from the last frame actually drawn.
 const journeys=new Map<Doll,number>()
+let playing:{id:Doll,timer?:number}|undefined
 type Reservation={el?:HTMLElement,part:number,food?:HTMLImageElement}
 const reservations=new Map<Doll,Reservation>()
 function taken(id:Doll,el:HTMLElement,part:number){
   return [...seats,...reservations].some(([other,s])=>other!==id&&s.el===el&&s.part===part)
 }
 function stopWalk(id:Doll){
+  if(playing?.id===id){
+    window.clearTimeout(playing.timer)
+    playing=undefined
+  }
   reservations.delete(id)
   const frame=journeys.get(id)
   if(frame===undefined)return
@@ -280,6 +286,7 @@ function place(id:Doll) {
   node.style.zIndex=String(Math.round(depth*100));
 }
 function select(id:Doll|null){
+  if(playing&&playing.id!==id)stopWalk(playing.id)
   selected=id;
   if(id==='huye')patrol?.recordStreet(['huye'])
   if(playable&&id)get<HTMLImageElement>('#showCast img').src=art(id)
@@ -306,7 +313,7 @@ function pan(x:number,sliding=false) {
     sign.hidden=signX<0||signX>stage.clientWidth
     if(!sign.hidden){
       sign.style.left=signX+'px'
-      sign.style.top=(market?curb-36*scale+sign.offsetHeight/2:pathEnd-Math.max(8,Math.round(12*scale)))+'px'
+      sign.style.top=(market?curb-templeDepth*scale-6:pathEnd-Math.max(8,Math.round(12*scale)))+'px'
     }
   }
   recordStreet()
@@ -487,6 +494,33 @@ function streetPoint(id:Doll,x:number,y:number):[number,number]{
   clearControls(id,point)
   return point
 }
+function playAt(id:Doll,toy:FurnitureAction){
+  const pos=layouts[scene][id]
+  if(!pos)return
+  const {el,kind,activate}=toy
+  const b=el.getBoundingClientRect(),x=Number(el.dataset.x)
+  const gap=b.width/2+48*scale
+  const center=(x-left)*scale
+  let face=pos[0]<x?1:-1
+  if(center-gap<65*scale)face=-1
+  else if(center+gap>stage.clientWidth-65*scale)face=1
+  const present=()=>el.isConnected&&selected===id&&!app.dataset.tools&&
+    !document.hidden&&!document.querySelector('#night[open]')&&Number(el.dataset.x)===x
+  approach(id,...streetPoint(id,center-face*gap,b.bottom),()=>{
+    if(!present()){playing=undefined;return}
+    activate()
+    const duration=1250
+    act?.(id,'play',duration,face)
+    // A new walk, a change of doll, editing or leaving the street cancels this turn.
+    playing!.timer=window.setTimeout(()=>{
+      playing=undefined
+      if(!present())return
+      const note=patrol?.playWith(id,kind)
+      if(note)say(nodes.get(id)!,note)
+    },duration)
+  })
+  playing={id}
+}
 function moveTo(id:Doll,x:number,y:number){
   seats.delete(id)
   const point=streetPoint(id,x,y)
@@ -573,6 +607,7 @@ function finish(e?:PointerEvent){
   const g=drag;
   if(!g || (e && e.pointerId!==g.pointer)) return;
   drag=null;
+  const touched=e&&(!g.id||g.wasSelected)&&!g.moving&&!app.dataset.tools?yard?.actionAt(e.clientX,e.clientY):undefined
   rack.classList.remove('returning'); stage.classList.remove('panning');
   if(!e || e.type==='pointercancel'){
     if(g.id){
@@ -582,6 +617,9 @@ function finish(e?:PointerEvent){
     yard?.press(g.yardTap)
     return
   }else if(!g.id&&!g.moving&&selected&&!app.dataset.tools&&sit(selected,e.clientX,e.clientY)){
+    return
+  }else if(touched&&selected&&playful(touched.kind)){
+    playAt(selected,touched)
     return
   }else if(g.visitor&&!g.moving){
     converse(g.visitor)
@@ -612,7 +650,8 @@ function finish(e?:PointerEvent){
       moveTo(g.id,e.clientX+g.offsetX,e.clientY+(g.fromRack ? 48*scale : g.offsetY))
       greetNeighbour(g.id)
     }
-  }else if(!g.moving&&playable&&!app.dataset.tools&&(yard?.interact(e.clientX,e.clientY)||touchPlant(stage,e.clientX,e.clientY))){
+  }else if(!g.moving&&playable&&!app.dataset.tools&&(touched||touchPlant(stage,e.clientX,e.clientY))){
+    touched?.activate()
     if(selected&&!seats.has(selected)&&!journeys.has(selected))act?.(selected,'greet')
   }else if(!g.moving && selected && e.clientY>=curb-40 && e.clientY<curb+road) {
     const walker=selected
@@ -735,6 +774,7 @@ async function start(){
       node.style.aspectRatio=image.naturalWidth+' / '+image.naturalHeight;
     }
     if (previousFox) await (await import('./fox')).mountFoxEyes(app);
+    const chapter=playable?await import('../patrol/main'):null
     show();
     const destination=residents.find(r=>r.id===params.get('entry'))
     if(playable&&destination?.scene===scene)pan(destination.id==='yue-lao'?gates.market:destination.x)
@@ -744,7 +784,7 @@ async function start(){
       if(next!==size){size=next;resize()}
     }).observe(stage);
     if(playable){
-      const {mount}=await import('../patrol/main')
+      const {mount}=chapter!
       patrol=mount(get('#patrol'),()=>selected, (market,hero)=>{
         if((scene==='market')!==market)changeStreet()
         if(hero)choose(hero)

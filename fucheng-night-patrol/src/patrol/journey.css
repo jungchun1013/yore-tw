@@ -1,0 +1,68 @@
+#night .paper.itinerary{padding-bottom:clamp(40px,5.7vh,50px)}
+#night .itinerary .milestones{padding-inline:2%}
+#night .itinerary .itineraryHead{border-top:1px solid var(--rule);padding-top:15px}
+#night .itinerary .routeNote{color:var(--marine);letter-spacing:.06em}
+#night .itinerary .journeyTabs button{min-height:42px}
+#night .itinerary .journeyTabs button[data-cmd=mode2].primary{--front:#354966;--back:#9b7546}
+#night .itinerary .routes .stamped small:last-child{color:#406449}
+#night .itinerary .routes .stamped small:last-child::before{content:"✓ ";font-family:system-ui}
+#night .moonlit .view:not(.route2),#night .moonlit .view.route1 .port{background:var(--fiber),linear-gradient(#19294a,#6177a0 74%,#415778 75%)}
+#night .moonlit .view:not(.route2)::before{background:var(--fiber),#ffe7aa}
+#night .moonlit .view.route1 .port::before,#night .moonlit .view.route0::after{background:#334761}
+#night .moonlit .view img,#night .moonlit .cg :is(.ill,.port){filter:brightness(.73) saturate(1.08)}
+#night .moonlit .view.route2 img{filter:brightness(.96) saturate(1.08)}
+#night .moonlit .cg::after,#night .moonlit .view.route2::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(#142849aa,#32447540);mix-blend-mode:multiply
+}
+#night .moonlit .cg .actor{z-index:1}
+#night .milestones{font-size:15px;color:var(--tea);gap:4px}
+#night .detours{display:flex;gap:12px}
+#night .line .detours button.bare{min-height:42px;padding:4px;color:var(--red);white-space:nowrap}
+#night .line .detours button.bare:hover{text-decoration:underline;text-underline-offset:4px}
+#night .arrival .actions{flex-shrink:0}
+#night .paper.ticket{gap:12px;padding-block:36px}
+#night .ticket h3{font-size:clamp(24px,3vw,34px)}
+#night .ticket .eyebrow{padding-right:56px;font-size:13px;letter-spacing:.07em}
+#night .ticket .seal{font-size:17px;top:40px}
+#night .ticket .actions{gap:8px}
+#night .ticket .actions button{padding:11px 16px}
+#night .toyHint{display:flex;align-items:center;justify-content:space-between;margin-inline:4%;gap:8px;padding-top:10px;border-top:1px dashed var(--rule)}
+#night .toyHint .primary{flex:none;white-space:nowrap}
+#night .toyHint small,#night .mealRank{color:var(--marine)}
+@media(max-width:740px){
+  #night .itinerary .itineraryHead{flex-wrap:wrap;justify-content:center;gap:10px 22px}
+  #night .itinerary .routeNote{text-align:center;letter-spacing:0;font-size:13px}
+  #night .itinerary .routes button{gap:10px}
+  #night .itinerary .routes small{font-size:12px}
+  #night .milestones{font-size:13px;flex-wrap:wrap}
+  #night .detours{gap:4px}
+  #night .paper.ticket{width:min(98%,480px);padding-inline:7%;font-size:15px}
+  #night .ticket .actions button{padding:10px 12px;font-size:14px}
+  #night .ticket .loadout{gap:5px}
+  #night .ticket .slot{width:32px;height:32px}
+  #night .ticket .seal{right:23px;font-size:15px;top:50px}
+  #night .toyHint small{font-size:12px}
+  #night .toyHint .primary{font-size:14px;padding:10px 14px}
+}
+@media(max-height:490px) and (orientation:landscape){
+  #night .arrival .cg{aspect-ratio:auto;height:55dvh}
+  #night .arrival .cg .ill{object-fit:cover}
+  #night .arrival .opening{padding-block:12px}
+  #night .paper.itinerary{padding-block:20px;gap:4px}
+  #night .itinerary .chosen img{height:34px}
+  #night .itinerary .itineraryHead{padding-top:4px;justify-content:space-between}
+  #night .itinerary .milestones,#night .itinerary>.line:first-child{padding-inline:4%}
+  #night .itinerary .routes{margin:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #night .itinerary .routes button{display:block;text-align:center;padding-bottom:8px}
+  #night .itinerary .routes .view{height:clamp(54px,19dvh,84px);margin:0 0 5px}
+  #night .itinerary .routes b{font-size:18px}
+  #night .itinerary .routes small{font-size:13px}
+}
+@media(max-height:355px) and (orientation:landscape){
+  #night .paper.itinerary{gap:1px}
+  #night .itinerary .chosen img{display:none}
+  #night .itinerary .itineraryHead{padding-top:1px}
+  #night .itinerary .routes .view{height:48px}
+  #night .itinerary .routes b{font-size:16px}
+}

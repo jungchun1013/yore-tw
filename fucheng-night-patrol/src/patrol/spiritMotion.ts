@@ -1,14 +1,34 @@
+import {fortPrint} from './fort'
+import {nightInk} from './moonlight'
 import {pieces} from './festivalArt'
 import {spiritParts,animateParts} from './spiritParts'
 import type {Patrol} from './run'
 import {shortMotion} from '../theatre/puppet'
 type C=CanvasRenderingContext2D
-type Spirit=Pick<Patrol['enemies'][number],'id'|'x'|'y'|'gait'|'flash'|'kind'|'age'|'cool'>
+type Spirit=Pick<Patrol['enemies'][number],'id'|'x'|'y'|'gait'|'flash'|'kind'|'age'|'cool'|'fort'>&{angle?:number}
 const cache=new Map<number,ReturnType<typeof spiritParts>>()
-export function drawSpirit(c:C,atlas:HTMLImageElement,stage:number,m:Spirit,size:number,vanish=0,preview=false){
+const darkPieces=new Map<number,HTMLCanvasElement[]>()
+function nightPieces(stage:number){
+  if(!darkPieces.has(stage))darkPieces.set(stage,pieces[stage].map(layer=>{
+    const copy=layer.cloneNode() as HTMLCanvasElement
+    copy.getContext('2d')!.drawImage(layer,0,0)
+    nightInk(copy)
+    return copy
+  }))
+  return darkPieces.get(stage)!
+}
+export function drawSpirit(c:C,atlas:HTMLImageElement,stage:number,m:Spirit,size:number,vanish=0,preview=false,night=false){
   const id=m.kind===4?12+stage:stage*4+m.kind
-  let parts=cache.get(id)
-  if(m.kind!==4&&!parts){parts=spiritParts(atlas,id);cache.set(id,parts)}
+  const key=night?-id-1:id
+  let parts=cache.get(key)
+  if(m.fort===undefined&&m.kind!==4&&!parts){
+    parts=spiritParts(atlas,id)
+    if(night){
+      nightInk(parts.body)
+      for(const joint of parts.joints)nightInk(joint.face)
+    }
+    cache.set(key,parts)
+  }
   const still=!preview&&shortMotion.matches
   const t=still?0:m.age+m.id*1.83,breath=Math.sin(t*3.4)
   const waiting=(m.kind===1||id===14)&&m.cool>4
@@ -24,8 +44,9 @@ export function drawSpirit(c:C,atlas:HTMLImageElement,stage:number,m:Spirit,size
   c.scale((1+.017*breath+crushed+recoil*.13)*(1-vanish*.66),(1-.026*breath-crushed-recoil*.14)*(1-vanish*.72))
   c.translate(-65,-102)
   c.globalAlpha=(m.flash>0?.68:1)*(1-vanish)
-  if(m.kind===4){
-    const [body,trim]=pieces[stage]
+  if(m.fort!==undefined)fortPrint(c,m.fort,t,cycle,m.angle??0,waiting)
+  else if(m.kind===4){
+    const [body,trim]=night?nightPieces(stage):pieces[stage]
     c.drawImage(body,0,8,130,114)
     const pivot=stage===0?49*114/84:51
     c.translate(65,8+pivot)

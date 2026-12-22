@@ -178,3 +178,13 @@
 #night .longRoute{text-align:center;line-height:1.7}
 #night .longRoute img{width:100%;height:clamp(82px,18vh,170px);object-fit:cover;margin-bottom:14px}
 #night .longRoute p{max-width:26em;margin:15px auto}
+
+/* Keep the pavilion silhouette visible beyond the experience strip. */
+@media(min-width:760px) and (min-aspect-ratio: 3/2){
+  #night .courtyard .time,#night .courtyard #broadcast{position:relative;left:26vw}
+  #night .courtyard #call{left:76%}
+}
+#night #call[data-cue="danger"]{background:#962f23;color:#fff6dc;font-weight:800}
+#night #call[data-cue="water"]{background:#385664;color:#fff6dc}
+#night .rest .key{line-height:1.65;letter-spacing:0}
+#night .rest .key b{color:#9c3020}

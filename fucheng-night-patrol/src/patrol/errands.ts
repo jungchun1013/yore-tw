@@ -1,7 +1,7 @@
 import {paper} from '../theatre/paper'
 import {residents,type Resident} from '../theatre/maps'
 
-type Extra='nine'|'park'
+type Extra='nine'|'park'|'ticket'
 type Trigger=Extra|'seat'|'garden'|'water'|'pave'|'watch'|'supper'|'dessert'|'rice'|'fortune'|'seeds'
 type Job={extra?:Extra,reward?:'turtlePrint'|'parkPrint',who:Resident,when:Trigger,name:string,request:string,goal:string,thanks:string,art:string}
 const cut=(d:string,fill:string)=>'<path fill="'+fill+'" d="'+d+'"/>'
@@ -19,6 +19,7 @@ export const errands:Job[]=[
   {who:'baker',when:'dessert',name:'梅花餅模',request:'我把甜味藏在最後一口。幫我嚐嚐看，藏得好不好？',goal:'吃完椪餅或杏仁豆腐',thanks:'竟然被你找到了。下回我把它藏進花瓣裡。',art:paper(cut('M21 6H75V58H56V81H40V58H21Z',oak)+cut('M21 6H71V54H21Z','#d69356')+Array.from({length:5},(_,i)=>'<g transform="rotate('+i*72+' 46 30)">'+seal(46,19,9,'#884532')+'</g>').join('')+seal(46,30,6,gold))},
   {who:'ricecook',when:'rice',name:'稻穗結',request:'鍋底的飯碗仔說，今天米粒特別香。你也嚐一碗？',goal:'吃完米糕或滷肉飯',thanks:'香氣來自田裡。我把最後一束稻穗紮給你。',art:paper(cut('M45 8H50V78H45Z',jade)+[14,26,38].map(y=>'<g transform="translate(48 '+y+')">'+cut('M-1 12Q-19 13 -19 -5Q-6 -5 -1 12',gold)+cut('M1 12Q19 13 19 -5Q6 -5 1 12','#d08a39')+'</g>').join('')+cut('M48 60L24 52V71L48 64L72 71V52Z',red)+seal(48,62,6,'#cd6445'))},
   {who:'yue-lao',when:'fortune',name:'月牙紅線',request:'有一支籤自己溜回了筒裡。你抽抽看，說不定它在等你。',goal:'找月老抽一次籤，需一枚香油錢',thanks:'籤上的字先別急著懂。這一段紅線，留著綁好夢。',art:paper(cut('M62 4C-6 14 19 101 83 62C36 73 25 23 62 4',gold)+'<path d="M8 68C18 53 32 58 46 62C84 73 69 29 51 58Q46 74 73 79" fill="none" stroke="'+red+'" stroke-width="5"/>'+seal(49,61,6,red))},
+  {who:'boatman',extra:'ticket',when:'ticket',name:'潮水的回程票',request:'那半張船票漂到林默娘公園了。潮水退時，替我把它帶回來吧。',goal:'林默娘公園取材 20 秒後，靠近沙洲上的回程票',thanks:'兩張票合起來，背面竟是我娘寫的「早點回來」。這回換我搭船了。',art:paper(cut('M8 16H86V66H8V47L18 40L8 33Z',jade)+cut('M24 23H78V59H24Z',ivory)+cut('M28 46H71L60 55H39ZM48 26V42H33ZM53 29L66 42H53Z',red))},
   {who:'luban',extra:'nine',reward:'turtlePrint',when:'nine',name:'九碑拓印',request:'石龜也有換班的時候。替我記下牠們亮起來的順序吧。',goal:'接下後通關赤崁樓五分鐘副本',thanks:'這座贔屭小碑留在你家門前，替你顧厝。',art:paper(cut('M17 6H79V78H17Z',ivory)+cut('M23 11H73V72H23Z',jade)+Array.from({length:9},(_,i)=>seal(33+i%3*15,22+Math.floor(i/3)*18,5,gold)).join(''))},
   {who:'fruit-seller',extra:'park',reward:'parkPrint',when:'park',name:'秋葉書信',request:'風一吹，巴克禮的樹就寫信給我。能替我帶一封回來嗎？',goal:'接下後通關巴克禮公園五分鐘副本',thanks:'這棵落羽松讓你帶回去。明年換你收信。',art:paper(cut('M6 23H90V74H6Z',gold)+cut('M6 23H90L48 59Z',ivory)+cut('M50 51Q24 33 65 4Q72 41 50 51',red))}
 ]

@@ -5,7 +5,8 @@ import type {District} from './maps'
 import {tableColumns,tileDepth,smallTableX,widths,gates,origin,tilePitch} from './maps'
 import {placementLines} from './placementLines'
 import {servingWidth} from './dollMotion'
-import {benchKind,stoolKind,tableKind,catalogue,lines,trialStock,groundCover,aquatic,furnishingArt} from './workshop'
+import {benchKind,stoolKind,tableKind,catalogue,lines,starterStock,groundCover,aquatic,furnishingArt,playful,playHint} from './workshop'
+import {shortMotion} from './puppet'
 import {art} from './scenery'
 const streetArt=(key:string)=>import.meta.env.BASE_URL+'art/patrol/street/'+key+(key.startsWith('ico')?'.webp':'.png')
 const kinds=catalogue.map(p=>p[0])
@@ -48,6 +49,7 @@ export function strip(){
 
 type View={scene:District,left:number,curb:number,roadStart:number,roadEnd:number,scale:number}
 type Piece={kind:number,x:number,d:number,flip:boolean,table?:number}
+export type FurnitureAction={kind:number,el:HTMLButtonElement,activate:()=>void}
 export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
   const $=(s:string)=>app.querySelector<HTMLButtonElement>(s)!
   const actions=app.querySelector<HTMLElement>('#pieceActions')!
@@ -99,7 +101,7 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
   }
   let nextTable=Math.max(3,...saved.market.map(o=>o.table??-1))+1
   const used=()=>kinds.map((_,i)=>[...saved.landmarks,...saved.market].filter(o=>o.kind===i).length)
-  let owned=used().map((n,i)=>Math.max(catalogue[i][2]?trialStock:0,n))
+  let owned=used().map((n,i)=>Math.max(starterStock(i),n))
   let category='全部'
   const tabs=app.querySelectorAll<HTMLButtonElement>('#trayTabs button')
   function inventory(stock:number[]){
@@ -116,7 +118,7 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
       el.dataset.count=String(count)
       el.hidden=!owned[i]||(!market&&aquatic(i))||(category!=='全部'&&categoryOf(i)!==category)
       el.disabled=count<1
-      el.title=names[i]+'　'+count+' 件'
+      el.title=names[i]+'　'+count+' 件'+(playful(i)?'　'+playHint(i):'')
     })
   }
   let held=-1,selected:Piece|undefined,last:District|undefined
@@ -470,6 +472,15 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     const i=Number(el.dataset.place)
     unselect();selected=undefined;held=i===held?-1:i;moving=held!==-1;render()
   })
+  function placeToy(i:number){
+    if(!playful(i)||owned[i]<=used()[i])return
+    // Enter via the normal editor so that seats and moving dolls are released.
+    if(app.dataset.tools!=='yard')$('#arrange').click()
+    category=categoryOf(i)
+    selected=undefined;held=i;moving=true
+    render()
+    $('[data-place="'+i+'"]').scrollIntoView({block:'nearest',inline:'center'})
+  }
   $('#flip').onclick=()=>{if(selected){selected.flip=!selected.flip;moving=false;save()}}
   $('#remove').onclick=()=>{
     const list=saved[view().scene]
@@ -537,27 +548,45 @@ export function furnishings(app:HTMLElement,view:()=>View,unselect:()=>void){
     flash=window.setTimeout(()=>clearPreview(),480)
     return true
   }
-  function interact(x:number,y:number){
-    for(const el of Array.from(layer.querySelectorAll('button')).reverse()){
+  function activate(el:HTMLButtonElement,kind:number){
+    const name=kinds[kind],img=el.querySelector('img')!
+    if(name==='top'){
+      if(el.dataset.step==='1')return
+      el.dataset.step='1'
+      if(!shortMotion.matches){
+        img.src=furnishingArt(kind,1)
+        img.animate([0,-10,7,-4,2,-2,3,-6,8,-9,0].map(deg=>({
+          rotate:deg+'deg',transformOrigin:'50% 98%'
+        })),{duration:1450,easing:'ease-out'})
+      }
+      window.setTimeout(()=>{img.src=furnishingArt(kind);el.dataset.step='0'},1450)
+      return
+    }
+    let step=((Number(el.dataset.step)||0)+1)%waresArt[kind-8].length
+    if(name==='gramophone')step=Number(previewRecord())
+    if(name==='lift')chime(step)
+    if(name==='lion')chime(0)
+    el.dataset.step=String(step)
+    img.src=furnishingArt(kind,step)
+    el.classList.toggle('glow',['octagon','moonboat','terrazzo','skiff'].includes(name)&&step===1)
+    if(!shortMotion.matches)img.animate(
+      name==='lion'?[{rotate:'0deg'},{rotate:'-9deg'},{rotate:'6deg'},{rotate:'-3deg'},{rotate:'0deg'}]:
+      [{transform:'none'},{transform:'translateY(-3px) rotate(-2deg)'},{transform:'none'}],{duration:name==='lion'?520:360})
+  }
+  // Keep the actual target while the doll approaches, even if the camera pans.
+  function actionAt(x:number,y:number):FurnitureAction|undefined{
+    let target:HTMLButtonElement|undefined
+    for(const el of layer.querySelectorAll('button')){
       const kind=Number(el.dataset.kind)
-      if(kind<9||!waresArt[kind-8])continue
+      if(kind<9||(!waresArt[kind-8]&&!playful(kind)))continue
       const b=el.getBoundingClientRect()
       if(x<b.left||x>b.right||y<b.top||y>b.bottom)continue
-      const frames=waresArt[kind-8],name=kinds[kind]
-      let step=((Number(el.dataset.step)||0)+1)%frames.length
-      if(name==='gramophone')step=Number(previewRecord())
-      if(name==='lift')chime(step)
-      if(name==='lion')chime(0)
-      el.dataset.step=String(step)
-      el.querySelector('img')!.src=furnishingArt(kind,step)
-      el.classList.toggle('glow',['octagon','moonboat','terrazzo','skiff'].includes(name)&&step===1)
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.querySelector('img')!.animate(
-        name==='lion'?[{rotate:'0deg'},{rotate:'-9deg'},{rotate:'6deg'},{rotate:'-3deg'},{rotate:'0deg'}]:
-        [{transform:'none'},{transform:'translateY(-3px) rotate(-2deg)'},{transform:'none'}],{duration:name==='lion'?520:360})
-      return true
+      if(!target||Number(el.style.zIndex)>=Number(target.style.zIndex))target=el
     }
-    return false
+    if(!target)return
+    const el=target,kind=Number(el.dataset.kind)
+    return {el,kind,activate:()=>activate(el,kind)}
   }
   let placed:((i:number,scene:District)=>void)|undefined
-  return {tables,onLayout:(f:()=>void)=>{layoutChanged=f},render,pan,press,interact,close,inventory,used,onPlace:(f:(i:number,scene:District)=>void)=>{placed=f}}
+  return {tables,onLayout:(f:()=>void)=>{layoutChanged=f},render,pan,press,actionAt,placeToy,close,inventory,used,onPlace:(f:(i:number,scene:District)=>void)=>{placed=f}}
 }

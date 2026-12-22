@@ -2,6 +2,7 @@ import {fenceArt,fenceHeight} from './fences'
 import {wares,waresArt} from './wares'
 import {floorArt,flooring} from './flooring'
 import {paper} from './paper'
+import {topArt} from './spinningTop'
 export const catalogue=[
   ['benchSeat','長椅',24,3,62],
   ['flowerBed','花圃',8,1,36],
@@ -19,7 +20,8 @@ export const catalogue=[
   ['round-stool','圓凳',10,1,43],
   ['low-bench','長凳',20,5,43],
   ['turtlePrint','贔屭小碑',0,2,72],
-  ['parkPrint','落羽松盆景',0,2,77]
+  ['parkPrint','落羽松盆景',0,2,77],
+  ['top','彩繪木陀螺',10,1,40]
 ] as const
 const paperPieces:Record<string,string>={
   turtlePrint:paper(`<path fill="#796850" d="M29 52V15Q48 -10 67 15V52Z"/><path fill="#dbc7a1" d="M34 50V15Q48 0 62 15V50Z"/>
@@ -67,6 +69,15 @@ export const stoolKind=catalogue.findIndex(item=>item[0]==='round-stool')
 export const benchKind=catalogue.findIndex(item=>item[0]==='low-bench')
 for(const i of [tableKind,stoolKind,benchKind])paperPieces[catalogue[i][0]]='./art/tainan/edition-10/'+catalogue[i][0]+'.webp'
 const pickets=catalogue.findIndex(item=>item[0]==='pickets')
+const toys=new Map<string,string>([
+  ['top','轉一轉木陀螺'],
+  ['fan','一起吹涼風'],
+  ['lift','撥指針聽鐘聲'],
+  ['lion','敲敲劍獅門環']
+])
+export const toyKinds=Array.from(toys.keys(),key=>catalogue.findIndex(item=>item[0]===key))
+export function playful(kind:number){return toyKinds.includes(kind)}
+export function playHint(kind:number){return toys.get(catalogue[kind]?.[0])??''}
 export const lines=[
   {name:'街坊',items:[0,1,2,3,4,pickets,5,tableKind,stoolKind,benchKind]},
   {name:'巷口',items:[8,9,10,11]},
@@ -74,21 +85,34 @@ export const lines=[
   {name:'水上',items:[6,7,19,20,21]},
   {name:'藝廊',items:[16,17,18,19]},
   {name:'小物',items:[22,23,24]},
-  {name:'鋪地',items:flooring.map(([key])=>catalogue.findIndex(item=>item[0]===key))}
+  {name:'鋪地',items:flooring.map(([key])=>catalogue.findIndex(item=>item[0]===key))},
+  {name:'玩具',items:toyKinds}
 ]
-export const furnishingArt=(index:number,step=0)=>fenceArt(catalogue[index][0])??floorArt.get(catalogue[index][0])??waresArt[index-8]?.[step]??paperPieces[catalogue[index][0]]??'./art/patrol/street/'+catalogue[index][0]+'.png'
+export function furnishingArt(index:number,step=0){
+  const key=catalogue[index][0]
+  if(key==='top')return topArt[step%2]
+  return fenceArt(key)??floorArt.get(key)??waresArt[index-8]?.[step]??paperPieces[key]??'./art/patrol/street/'+key+'.png'
+}
 export const trialStock=99
-export type Wallet={coins:number,stock:number[]}
+const discounts={hayashi:'plum',ports:'terrazzo',anping:'lion'} as const
+export const discountName=(stage:keyof typeof discounts)=>catalogue.find(item=>item[0]===discounts[stage])![1]
+export function priceFor(item:string,price:number,cleared:string[]=[]){
+  return Object.entries(discounts).some(([stage,key])=>item===key&&cleared.includes(stage))?price-6:price
+}
+export const starterStock=(i:number)=>catalogue[i][2]&&!playful(i)?trialStock:0
+export type Wallet={cleared?:string[],coins:number,stock:number[]}
 export function readStock(w:Wallet,inUse:number[]){
   // Import both districts before enabling sales, including copies placed
   // in saves made while the furniture tray was unlimited.
   const prev=w.stock
-  w.stock=catalogue.map((_,i)=>Math.max(catalogue[i][2]?trialStock:0,inUse[i]||0,Number.isSafeInteger(prev?.[i])?prev[i]:0))
+  w.stock=catalogue.map((_,i)=>Math.max(starterStock(i),inUse[i]||0,Number.isSafeInteger(prev?.[i])?prev[i]:0))
 }
 export function buy(w:Wallet,i:number){
   const item=catalogue[i]
-  if(!item||!item[2]||w.coins<item[2]||!Number.isSafeInteger(w.stock[i]))return false
-  w.coins-=item[2]
+  if(!item||!item[2]||!Number.isSafeInteger(w.stock[i]))return false
+  const price=priceFor(item[0],item[2],w.cleared)
+  if(w.coins<price)return false
+  w.coins-=price
   w.stock[i]++
   return true
 }

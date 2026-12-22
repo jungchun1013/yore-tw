@@ -27,7 +27,7 @@ const bird=paper(`<path fill="#394c65" d="M53 34Q68 8 91 4L75 33 59 43 85 71 57 
 <path fill="#ac4e39" d="M19 33L35 34 28 44Z"/><path fill="#5c7385" d="M38 36L50 4 59 24 54 42Z"/>
 <circle cx="24" cy="29" r="3" fill="#fff3cd"/><path fill="#b77b39" d="M18 32L4 37 17 38Z"/>
 <path fill="#945735" d="M11 36L17 54 23 45 35 53 27 40Z"/>`)
-function say(el:HTMLElement,message:string){
+export function say(el:HTMLElement,message:string){
   const b=document.createElement('output')
   b.className='chatter';b.textContent=message
   el.querySelector('.chatter')?.remove()

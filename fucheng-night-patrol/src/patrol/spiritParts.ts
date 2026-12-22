@@ -1,3 +1,4 @@
+import {spiritSheet} from './spiritPaper'
 // Pattern coordinates follow the 4 × 3 master sheet (362 units per cell).
 // Compile once. Only the trimmed moving pieces are blitted during combat.
 type Point=[number,number]
@@ -10,10 +11,11 @@ function canvas(w=unit,h=unit){
   el.width=w;el.height=h
   return el
 }
-export function spiritParts(atlas:HTMLImageElement,id:number){
+export function spiritParts(image:HTMLImageElement,id:number){
+  const atlas=spiritSheet(image)
   const x=id%4*unit,y=Math.floor(id/4)*unit
   const body=canvas(),base=body.getContext('2d')!
-  const tile=atlas.naturalWidth/4
+  const tile=atlas.width/4
   base.drawImage(atlas,id%4*tile,Math.floor(id/4)*tile,tile,tile,0,0,unit,unit)
   base.translate(-x,-y)
   const joints:Layer[]=[]

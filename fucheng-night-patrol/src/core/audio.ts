@@ -53,7 +53,7 @@ function noise(dur: number, vol: number, cutoff: number, when = 0, out: AudioNod
   src.start(t0);
 }
 
-const GAP: Partial<Record<SfxEvent, number>> = { hit: 0.06, kill: 0.05, gem: 0.04, boom: 0.08, hurt: 0.15, coin: 0.05 };
+const GAP: Partial<Record<SfxEvent, number>> = { warning: .8, critical: .18, launch: .35, hit: 0.06, kill: 0.05, gem: 0.04, boom: 0.08, hurt: 0.15, coin: 0.05 };
 
 export function sfx(e: SfxEvent): void {
   if (!ctx || !soundOn) return;
@@ -61,6 +61,9 @@ export function sfx(e: SfxEvent): void {
   if (now - (last[e] ?? -1) < (GAP[e] ?? 0)) return;
   last[e] = now;
   switch (e) {
+    case 'warning': tone(580,.09,'triangle',.17,0,380);tone(580,.1,'triangle',.15,.14,380);break;
+    case 'launch': noise(.12,.09,640);break;
+    case 'critical': tone(990,.13,'sine',.12,0,1480);break;
     case 'hit': noise(0.04, 0.12, 2400); break;
     case 'kill': tone(320, 0.08, 'sine', 0.14, 0, 140); break;
     case 'gem':

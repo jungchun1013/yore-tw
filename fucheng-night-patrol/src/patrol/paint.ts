@@ -1,3 +1,7 @@
+import {coast,shoreArt,surf} from './coast'
+import {channel} from './rules'
+import {spiritSheet} from './spiritPaper'
+import pavilion from './haishen.webp'
 import {court,spring,caneTrain} from './garden'
 import {contact,saltReach,type Strike} from './outings'
 import {banners,grounds} from './sights'
@@ -7,6 +11,7 @@ import {bosses} from './rules'
 import {puppet,plant,shortMotion} from '../theatre/puppet'
 import {standingHeight} from '../theatre/maps'
 import {drawSpirit} from './spiritMotion'
+import {nightBoard,enemyPool,moonHero,footing} from './moonlight'
 import seedUrl from './heart-seed.svg'
 import {art} from '../theatre/scenery'
 import {paperFill,hash,type C} from '../render/kit'
@@ -25,10 +30,16 @@ const seedSheet=document.createElement('canvas')
 seedSheet.width=seedSheet.height=96
 let task:Promise<void>|undefined
 export function load(){
-  return task??=Promise.all([loadPieces(),...banners.map(async(src,i)=>{const im=new Image();im.src=src;await im.decode();images.set('site'+i,im)}),...[...sprites,...heroes,...foods,...shop,'chikan','stoneLantern','counter','banyan','seed','tudigong'].map(async k=>{
+  return task??=Promise.all([loadPieces(),...banners.map(async(src,i)=>{const im=new Image();im.src=src;await im.decode();images.set('site'+i,im)}),...[...Object.keys(shoreArt),...sprites,...heroes,...foods,...shop,'haishen','counter','banyan','seed','tudigong'].map(async k=>{
     const im=new Image()
-    im.src=k==='seed'?seedUrl:sprites.includes(k)?asset(k):art(k)
+    im.src=shoreArt[k]??(k==='haishen'?pavilion:k==='seed'?seedUrl:sprites.includes(k)?asset(k):art(k))
     await im.decode()
+    if(k==='spirits'){
+      const dialog=document.getElementById('night')
+      if(dialog)spiritSheet(im).toBlob(blob=>{
+        if(blob&&dialog.isConnected)dialog.style.setProperty('--spirits','url("'+URL.createObjectURL(blob)+'")')
+      },'image/webp',.96)
+    }
     if(k==='seed')seedSheet.getContext('2d')!.drawImage(im,0,0)
     else images.set(k,im)
   })]).then(()=>{}).catch(err=>{task=undefined;throw err})
@@ -55,42 +66,6 @@ function line(c:C,points:Point[],color:string,w:number){
   c.strokeStyle=color;c.lineWidth=w;c.stroke()
 }
 function path(c:C,d:string,color:string){c.fillStyle=color;c.fill(new Path2D(d))}
-function sea(c:C){
-  paperFill(c,0,0,W,H,'#ecd5a2')
-  paperFill(c,0,0,W,99,'#83aaa7')
-  for(const side of [-1,1]){
-    c.save()
-    c.translate(W/2,0);c.scale(side,1)
-    c.beginPath()
-    for(let y=90;y<=510;y+=2)c.lineTo(250+38*Math.sin(y*.013)-63,y)
-    for(let y=510;y>=90;y-=2)c.lineTo(250+38*Math.sin(y*.013)+63,y)
-    c.clip()
-    paperFill(c,0,0,W/2,H,'#83aaa7')
-    for(let i=0;i<25;i++){
-      const y=100+i*16
-      c.fillStyle='#f5e7c6a9';c.fillRect(190+hash(i,2)*110,y,hash(i,7)*32+4,2)
-    }
-    c.restore()
-  }
-  path(c,'M0 495 Q162 466 330 502 T703 495 Q895 469 1080 496 V610 H0Z','#f3e2b9')
-  paperFill(c,0,0,W,74,'#f9edd5')
-  ellipse(c,365,33,23,23,'#e5ac54')
-  path(c,'M0 48 L112 20 256 54 439 26 572 61 741 30 920 74 H0Z','#b5c4ae')
-  path(c,'M0 35 L132 68 262 42 392 66 522 36 726 74 H0Z','#93ac98')
-  // A low brick terrace, white lookout and a single red paper roof.
-  c.fillStyle='#b65d46';c.fillRect(690,74,390,36)
-  c.fillStyle='#f6ead2';c.fillRect(880,34,37,40);c.fillRect(871,21,55,20)
-  path(c,'M865 23 L899 2 933 23Z','#af3d2f')
-  c.fillStyle=ink
-  for(let i=0;i<5;i++)c.fillRect(875+i*10,25,8,10)
-  c.fillRect(896,53,5,11)
-  for(let y=77;y<110;y+=9){
-    c.fillStyle='#e9ad7a';c.fillRect(690,y,390,1)
-    for(let x=694+y%2*15;x<W;x+=30)c.fillRect(x,y,1,9)
-  }
-
-  c.fillStyle='#bc5541';c.fillRect(866,23,65,3)
-}
 function board(stage:number,site=-1){
   const cv=document.createElement('canvas')
   cv.width=W*2;cv.height=H*2
@@ -98,6 +73,7 @@ function board(stage:number,site=-1){
   c.scale(2,2);c.imageSmoothingQuality='high'
   paperFill(c,0,0,W,H,'#f0dfc1')
   if(site===0){court(c,images);return cv}
+  if(site===4||(stage===2&&site<0)){coast(c,images,site===4);return cv}
   if(site>0){
     paperFill(c,0,0,W,H,grounds[site])
     c.drawImage(images.get('site'+site)!,0,0,W,120)
@@ -105,7 +81,6 @@ function board(stage:number,site=-1){
     if(site===1)for(let i=0;i<4;i++){
       c.beginPath();c.ellipse(540,362,410+i*24,144+i*22,0,0,tau);c.stroke()
     }
-    if(site===4)path(c,'M0 493Q280 480 560 497T1080 496V610H0Z','#fff0c0')
     if(site===3||site===5)for(let i=0;i<90;i++){
       const x=hash(i,8)*W,y=130+hash(i,17)*470
       ellipse(c,x,y,5,2,site===3?'#7c883c66':'#c0504766')
@@ -117,7 +92,7 @@ function board(stage:number,site=-1){
     }
     return cv
   }
-  if(stage===2)sea(c)
+
   if(stage===0){
     const im=images.get('lobby')!
     // Line up the three sills and the two counters with their collision geometry.
@@ -190,7 +165,7 @@ function levelEffect(c:C,r:Patrol,t:number,reduced:boolean){
 function pathAt(c:C,x:number,y:number,d:string,color:string){
   c.save();c.translate(x,y);path(c,d,color);c.restore()
 }
-function crystals(c:C,s:Patrol['shots'][number]){
+function crystals(c:C,s:Patrol['shots'][number],night:boolean){
   const r=saltReach(s.r,s.age,s.life),t=s.age/s.life
   c.save();c.translate(s.x,s.y)
   c.globalAlpha=Math.min(1,(1-t)*4)
@@ -199,15 +174,49 @@ function crystals(c:C,s:Patrol['shots'][number]){
     c.save();c.translate(0,-r)
     const k=(i%2?.72:1)*Math.min(1,r/50)
     c.scale(k,k)
-    path(c,'M0 -17L10 -3L5 9L0 15L-9 4L-9 -5Z','#527c80')
+    if(night){
+      c.save();c.rotate(-tau*(i+1)/14)
+      footing(c,0,7,26,.6);c.restore()
+    }
+    path(c,'M0 -17L10 -3L5 9L0 15L-9 4L-9 -5Z','#a37933')
     path(c,'M0 -17L9 -4L0 10L-9 -5Z','#f6ffff')
-    path(c,'M0 -17L9 -4L0 10Z','#b3dfdd')
-    path(c,'M-9 -5L0 10L-1 13L-8 4Z','#87b6bc')
+    path(c,'M0 -17L9 -4L0 10Z','#ffe4a0')
+    path(c,'M-9 -5L0 10L-1 13L-8 4Z','#e3ae48')
     c.restore()
   }
   c.restore()
 }
-function drawStrike(c:C,a:Strike,now:number){
+function dangerPrint(c:C,a:Strike,night:boolean){
+  const r=a.radius,band=a.type==='halo'
+  const area=new Path2D()
+  area.arc(a.x,a.y,band?r+24:r,0,tau)
+  if(band){area.moveTo(a.x+r-24,a.y);area.arc(a.x,a.y,r-24,0,tau)}
+  c.save()
+  c.clip(area,'evenodd')
+  c.translate(a.x,a.y)
+  const edge=r+(band?24:0)
+  c.fillStyle='#bc351729';c.fillRect(-edge,-edge,2*edge,2*edge)
+  c.strokeStyle=night?'#ff8b7299':'#aa291f88';c.lineWidth=4;c.beginPath()
+  for(let x=-2*edge;x<2*edge;x+=15){c.moveTo(x-edge,edge);c.lineTo(x+edge,-edge)}
+  c.stroke();c.restore()
+  c.save();c.strokeStyle=night?'#ff987c':'#a73421';c.lineWidth=2;c.stroke(area)
+  // The fuse empties above the footprint without changing its collision boundary.
+  c.translate(a.x,a.y+edge+14<H?a.y+edge+10:a.y-edge-10)
+  path(c,'M-23 -4H23L21 4H-24Z','#82291e')
+  c.fillStyle=cream;c.fillRect(-20,-1.6,40*Math.min(1,a.delay/1.5),3.2)
+  c.restore()
+}
+function goldBurst(c:C,r:number){
+  c.save()
+  for(let j=0;j<16;j++){
+    c.rotate(tau/16)
+    pathAt(c,r,0,'M-11 -3L6 0L-10 4Z','#c88514')
+    pathAt(c,r,0,'M-10 -2L5 0L-10 1Z','#fff0a5')
+  }
+  c.restore()
+}
+function drawStrike(c:C,a:Strike,now:number,night:boolean){
+  if(a.delay>0&&!['lane','row','wave'].includes(a.type))dangerPrint(c,a,night)
   if(a.type==='spring'){spring(c,a,now,shortMotion.matches);return}
   const {x,y,halfW:w,halfH:h}=contact(a)
   const warn=a.delay>0,red='#b53028'
@@ -219,33 +228,20 @@ function drawStrike(c:C,a:Strike,now:number){
       c.translate(row?0:x,row?y:top)
       if(row)c.rotate(-Math.PI/2)
       c.fillStyle='#c3422716';c.fillRect(row?-h:-w,-2,2*(row?h:w),row?W:H)
-      c.fillStyle='#7d54304a'
-      for(const side of [-1,1])c.fillRect(side*(row?h:w)*.55,0,2,row?W:H-top)
+      c.fillStyle=night?'#ff987cb3':'#a437264a'
+      for(const side of [-1,1])c.fillRect(side*(row?h:w),0,2,row?W:H-top)
       for(let j=0;j<(row?W:H-top);j+=88){
         const d=j+(shortMotion.matches?0:now*52%88)
-        pathAt(c,0,d,'M-10 -7L0 -1L10 -7L10 -1L0 6L-10 -1Z',red)
+        pathAt(c,0,d,'M-10 -7L0 -1L10 -7L10 -1L0 6L-10 -1Z',night?'#ff987c':red)
       }
     }else caneTrain(c,x,y,w,h,row)
   }else if(a.type==='wave'){
-    const front=warn?(a.y?W-18:18):x
-    for(let j=top;j<497;j+=29){
-      if(warn)pathAt(c,front,j,'M-10 -7L0 0L10 -7V0L0 8L-10 0Z',red)
-      else{
-        c.fillStyle='#366e89';c.fillRect(front-w,j,2*w,Math.min(29,497-j))
-        ellipse(c,front+(a.y?-1:1)*(w-8),j+8,8,12,cream)
-        ellipse(c,front,j+9,10,7,'#76c2c0')
-      }
-    }
+    surf(c,warn?(a.y?W-18:18):x,w,a.y?-1:1,warn)
   }else if(a.type==='halo'){
-    if(warn){
-      c.setLineDash([7,7])
-      for(const edge of [w-24,w+24])ring(c,x,y,edge,red,2)
-    }else{
+    if(!warn){
       ring(c,x,y,w,red,48);ring(c,x,y,w,'#ed8c31',38);ring(c,x,y,w,cream,12)
     }
   }else if(warn){
-    ellipse(c,x,y,w,w,'#a6271c18')
-    c.setLineDash([7,6]);ring(c,x,y,w,red,2);c.setLineDash([])
     // A descending stamp stops above the ground until the strike lands.
     const k=Math.min(1,a.delay/.7)
     ellipse(c,x,y,12,6,'#74342677')
@@ -270,8 +266,8 @@ function hitPaper(c:C,r:Patrol,reduced:boolean,pixel:number){
   for(let i=r.hits.length-1;i>=0;i--){
     const hit=r.hits[i],age=r.t-hit.at
     const x=hit.x,y=hit.y-5
-    if(age<.23&&!reduced){
-      const u=age/.23
+    if(age<.23){
+      const u=reduced?.45:age/.23
       c.save()
       c.translate(x,y);c.rotate(hit.id*1.9)
       c.globalAlpha=Math.min(1,(1-u)*2)
@@ -279,8 +275,8 @@ function hitPaper(c:C,r:Patrol,reduced:boolean,pixel:number){
       for(let j=0;j<rays;j++){
         c.rotate(tau/rays)
         const k=5+u*(j%2?13:21)
-        c.beginPath();c.moveTo(k,-3);c.lineTo(k+13*(1-u*.5),0);c.lineTo(k,3)
-        c.fillStyle=j%2?'#ffdc57':'#fffcec';c.strokeStyle='#a25c17';c.lineWidth=1.8
+        c.beginPath();c.moveTo(k,-3);c.lineTo(k+9,-4);c.lineTo(k+7,3);c.lineTo(k,2)
+        c.fillStyle='#fffdf5';c.strokeStyle='#a25c17';c.lineWidth=1.8
         c.closePath();c.stroke();c.fill()
       }
       c.restore()
@@ -289,10 +285,10 @@ function hitPaper(c:C,r:Patrol,reduced:boolean,pixel:number){
     const rise=reduced?0:Math.min(1,age/.34)*18
     const side=x<r.pos.x?-1:1
     const near=Math.abs(x-r.pos.x)<40&&Math.abs(y-r.pos.y)<85
-    const tx=near?r.pos.x+side*46:x
+    const tx=near?r.pos.x+side*74:x
     const ty=y-19-rise
     c.globalAlpha=clamp((.49-age)*7,0,1)
-    const text=(hit.crit?'✦':'')+Math.round(hit.amount)
+    const text=(hit.crit?'✦ ':count===0?'命中 ':'')+Math.round(hit.amount)
     c.font='900 '+Math.max(hit.crit?23:17,13*pixel)+'px system-ui'
     c.strokeStyle='#633811';c.lineWidth=3.8
     c.strokeText(text,tx,ty)
@@ -307,12 +303,12 @@ function damageSlip(c:C,r:Patrol,x:number,y:number,h:number,w:number,height:numb
   const hit=r.contactNotice
   if(!hit)return
   const age=r.t-hit.at
-  if(age>=.84)return
+  if(age>=1.05)return
   const guard=hit.loss===0
   const key=guard?'#236957':'#ac241e',paper='#fff3cd'
-  const text=hit.source+(guard?'　擋':'  −'+Number(hit.loss.toFixed(1)))
+  const text=hit.source+(guard?'　擋下':'  −'+Number(hit.loss.toFixed(1)))
   c.save()
-  c.globalAlpha=clamp((.84-age)*6,0,1)
+  c.globalAlpha=clamp((1.05-age)*6,0,1)
   c.font='bold '+clamp(Math.round(h*.26),15,21)+'px system-ui'
   c.lineJoin='round';c.textAlign='center';c.textBaseline='middle'
   const half=c.measureText(text).width/2+13
@@ -328,6 +324,14 @@ function damageSlip(c:C,r:Patrol,x:number,y:number,h:number,w:number,height:numb
   if(age>.42)return
   c.save()
   c.globalAlpha=clamp((.42-age)*6,0,1)
+  if(!guard){
+    c.save();c.translate(x,y-h*.35)
+    for(let j=0;j<8;j++){
+      c.rotate(tau/8)
+      pathAt(c,h*.38+(reduced?14:age*(j%2?75:110)),0,'M-3 -3L8 -4L6 2L-4 4Z',key)
+    }
+    c.restore()
+  }
   c.translate(x,y-h*.35);c.rotate(hit.angle)
   c.translate(Math.max(32,h*.53)+(reduced?0:9*Math.max(0,1-age*6)),0)
   c.beginPath();c.moveTo(-8,0);c.lineTo(9,-11);c.lineTo(6,0);c.lineTo(9,11);c.closePath()
@@ -336,10 +340,11 @@ function damageSlip(c:C,r:Patrol,x:number,y:number,h:number,w:number,height:numb
 }
 
 function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorUnit:number,minX:number,maxX:number){
+  const night=r.mode==='hard'
   c.lineCap='round';c.lineJoin='round'
   if(r.stage===2&&r.tide>=24){
     for(let y=140;y<488;y+=28)for(const side of [-1,1]){
-      const x=540+side*(250+38*Math.sin(y*.013))
+      const x=540+side*(channel(y))
       line(c,[{x:x-37,y},{x:x+6,y:y-5},{x:x+44,y}],r.high?'#fff8dba0':'#33657799',3)
     }
     if(r.rubbing){
@@ -349,8 +354,7 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
   }
   // Keep the merchant under actors, pickups and hazard markers.
   const tree=images.get('banyan')!
-  if(r.stage===1)plant(c,tree,98,372,93,r.t)
-  if(!r.touring&&r.stage===2)plant(c,tree,793,79,71,r.t)
+  if(r.stage===1&&!night)plant(c,tree,98,372,93,r.t)
   const vendor=merchantHeight*actorUnit
   puppet(c,'tudigong',images.get('tudigong')!,merchant.x,merchant.y,vendor,r.t,{action:'idle',phase:0})
   sprite(c,'flight',3,merchant.x+vendor*.38,merchant.y-vendor*.84,vendor*.31)
@@ -377,23 +381,34 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
       label(c,'供盒',d.x,d.y-32)
     }else pic(c,foods[d.item],d.x,d.y+12,32)
   }
+  if(r.ticket&&r.t>=20){
+    const x=clamp(r.ticket.x,minX+110,maxX-110),y=r.ticket.y
+    if(x===r.ticket.x){
+      pathAt(c,x,y,'M-21 -12H21V-4L16 0L21 4V12H-21V4L-16 0L-21 -4Z','#8d532b')
+      pathAt(c,x,y,'M-17 -9H17L13 0L17 9H-17L-13 0Z','#ffe79f')
+    }
+    label(c,x===r.ticket.x?'回程票':x<r.ticket.x?'回程票 →':'← 回程票',x,y-20)
+  }
   if(r.levels[1]){
     const {x,y}=r.pos,rad=r.fireRadius
 
     for(let i=0;i<3;i++){
       const a=r.t*1.9+tau*i/3
+      if(night)footing(c,x+rad*.84*Math.cos(a),y+rad*.84*Math.sin(a)+15,25,.75)
       for(let j=4;j>=0;j--){
         const angle=a-j*.13
-        ellipse(c,x+rad*.84*Math.cos(angle),y+rad*.84*Math.sin(angle),8-j,9-j,'#459db977')
+        ellipse(c,x+rad*.84*Math.cos(angle),y+rad*.84*Math.sin(angle),8-j,9-j,'#edb531a8')
       }
       sprite(c,'charms',1,x+rad*.84*Math.cos(a),y+rad*.84*Math.sin(a),36)
     }
   }
   for(let i=0;i<r.birdCount;i++){
     const bird=r.bird(i)
+    if(night)footing(c,bird.x,bird.y+44,36,.63)
     c.save();c.translate(bird.x,bird.y)
     if(Math.sin(bird.angle)>0)c.scale(-1,1)
     c.rotate(Math.cos(bird.angle)*.42)
+    pathAt(c,0,0,'M-33 -6L-6 0L-39 5L-18 0Z','#e9aa21')
     sprite(c,'flight',1,0,0,55)
     c.restore()
   }
@@ -401,19 +416,23 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
     if(s.age<0||s.kind===3)continue
     c.save()
     c.translate(s.x,s.y)
+    if(night&&s.kind!==5)footing(c,0,s.kind===2?9:19,32,.66*Math.min(1,(s.life-s.age)*6))
+    if(s.kind===0||s.kind===15){
+      c.globalAlpha=clamp((s.life-s.age)*10,.25,1)
+      c.save();c.rotate(s.dir);path(c,'M-48 0L-5 -6V6Z','#ffd24cce');c.restore()
+    }
     if(s.kind===15){
       c.rotate(s.dir+Math.PI/2+Math.cos(s.age*10)*(s.sacred?-.46:.46))
       c.drawImage(charms[0],-25,-22,50,44)
     }else if(s.kind===16){
       const radius=s.r*Math.min(1,s.age/.36)
       c.globalAlpha=1-s.age/s.life
-      ring(c,0,0,radius,'#c88631',6);ring(c,0,0,radius,cream,3)
-      ring(c,0,0,radius*.65,cream,1.5)
+      goldBurst(c,radius)
       c.drawImage(charms[1],-25,-22,50,44)
     }else if(s.kind===5){
       c.globalAlpha=Math.min(1,(s.life-s.age)*3)
-      ellipse(c,0,0,s.r,s.r,'#20686032')
-      ring(c,0,0,s.r,'#2c756ae0',2)
+      ellipse(c,0,0,s.r,s.r,'#f1ba2932')
+      goldBurst(c,s.r)
       c.globalAlpha*=.58
       sprite(c,'charms',5,0,0,s.r*1.6)
     }else if(s.kind===2){
@@ -428,7 +447,7 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
           c.fillStyle=j%2?cream:'#c98a2f'
           c.fillRect(rad*.94,-2,9,4)
         }
-      }else ring(c,0,0,rad,'#905237',2)
+      }else goldBurst(c,rad)
       for(const side of [-1,1]){
         c.save()
         c.translate(-side*12*Math.sin(s.dir),side*12*Math.cos(s.dir))
@@ -443,32 +462,48 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
   }
   const atlas=images.get('spirits')!
   if(!shortMotion.matches)for(const {m,at} of r.scraps){
-    drawSpirit(c,atlas,r.stage,m,m.boss?99:m.elite?63:46,Math.min(1,(r.t-at)/.31))
+    drawSpirit(c,atlas,r.stage,m,m.boss?99:m.elite?63:46,Math.min(1,(r.t-at)/.31),false,night)
   }
   for(const m of r.enemies){
     if((m.x<minX||m.x>maxX)&&m.cool<=4)continue
     const size=m.boss?99:m.elite?63:46
 
-    if((m.kind===1||m.kind===4&&r.stage===2)&&m.cool>4)line(c,[m,{x:m.x+125*Math.cos(m.angle),y:m.y+125*Math.sin(m.angle)}],'#a2423288',4)
-    ellipse(c,m.x,m.y+size*.31,size*.35,size*.105,'#63391e30')
+    if((m.kind===1||m.kind===4&&r.stage===2)&&m.cool>4){
+      c.save();c.translate(m.x,m.y);c.rotate(m.angle)
+      for(let dx=28;dx<=125;dx+=24)pathAt(c,dx,0,'M0 -8L11 0L0 8H-6L4 0L-6 -8Z',night?'#ff987c':'#b53028')
+      c.restore()
+    }
+    if(night){
+      enemyPool(c,m.x,m.y,size)
+      footing(c,m.x,m.y+size*.31,size*.86)
+    }else ellipse(c,m.x,m.y+size*.31,size*.35,size*.105,'#63391e30')
     if(m.elite||m.boss){
-      ring(c,m.x,m.y,size*.55,'#996323',2)
+
       c.fillStyle=ink;c.fillRect(m.x-size/2,m.y-size*.69,size,6)
       c.fillStyle='#c94931';c.fillRect(m.x-size/2+1,m.y-size*.69+1,(size-2)*m.hp/m.max,4)
     }
-    if(m.emissary){
-      for(const i of [-1,0,1])pathAt(c,m.x+i*12,m.y-56+Math.abs(i)*4,'M0 -8L6 0L0 8L-6 0Z','#e58c0a')
-    }
-    drawSpirit(c,atlas,r.stage,m,size)
+    drawSpirit(c,atlas,r.stage,m,size,0,false,night)
   }
   // Resolve hostile prints above the crowd so a contact cannot hide behind a sprite.
-  for(const a of r.strikes)drawStrike(c,a,r.t)
-  for(const shot of r.shots)if(shot.kind===3)crystals(c,shot)
+  for(const f of r.fading){
+    const {x,y}=contact(f.strike),age=r.t-f.at
+    c.save();c.globalAlpha=.65*(1-age/.23);c.translate(x,y)
+    for(let j=0;j<8;j++){
+      c.rotate(tau/8)
+      pathAt(c,f.strike.radius+(reduced?0:age*38),0,'M0 0L6 -2L9 2L0 3Z','#866d54')
+    }
+    c.restore()
+  }
+  for(const a of r.strikes)drawStrike(c,a,r.t,night)
+  for(const shot of r.shots)if(shot.kind===3)crystals(c,shot,night)
   hitPaper(c,r,reduced,pixel)
   const p=r.pos
-  ellipse(c,p.x,p.y+4,22,7,'#5b381f47')
-  ring(c,p.x,p.y,15,cream,3)
-  ring(c,p.x,p.y,14,ink,1.5)
+  if(night)footing(c,p.x,p.y+4,49)
+  else ellipse(c,p.x,p.y+4,22,7,'#5b381f47')
+
+  if(r.charging){
+    for(const side of [-1,1])pathAt(c,p.x+side*32,p.y-26,'M-5 0L0 -9L5 0L0 8Z','#e0a022')
+  }
   if(r.shield){
     pathAt(c,p.x-26,p.y-46,'M0 -14L13 -9V1Q12 11 0 16Q-12 11 -13 1V-9Z','#1c6866')
     pathAt(c,p.x-26,p.y-46,'M0 -10L9 -6V0Q8 8 0 12Z','#b5dfbd')
@@ -484,7 +519,8 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
   const cast=(r.t-r.castAt)/.32
   const action=levelTime>0||glow<1?'level':cast<1?'cast':r.moving?'walk':'idle'
   const phase=action==='level'?glow:action==='cast'?cast:0
-  puppet(c,id,images.get(id)!,p.x,p.y+4,standingHeight(id)*actorUnit,r.t+levelTime*.9,{
+  const actor=night&&r.deck.evolved.size?moonHero:puppet
+  actor(c,id,images.get(id)!,p.x,p.y+4,standingHeight(id)*actorUnit,r.t+levelTime*.9,{
     action,phase,wincing:action!=='level'&&r.wincing,
     look:action==='cast'?r.castSide:r.facing,
     stride:r.moving&&action!=='level'?r.stride:0,quiet:reduced
@@ -492,7 +528,8 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
   for(const pair of r.tosses){
     for(const side of [-1,1]){
       const cup=cupPose(pair,side)
-      ellipse(c,cup.x,cup.y,10-cup.height*.055,3,'#62251a45')
+      if(night)footing(c,cup.x,cup.y,28,.76)
+      else ellipse(c,cup.x,cup.y,10-cup.height*.055,3,'#62251a45')
       c.save();c.translate(cup.x,cup.y-cup.height)
       c.rotate(cup.angle)
       c.scale(1,cup.face)
@@ -511,6 +548,10 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
   // Keep the outline at one CSS pixel as the arena scales to the viewport.
   c.strokeStyle='#fff';c.lineWidth=pixel
   c.strokeRect(barX-pixel/2,barY-pixel/2,hpBar.width+pixel,hpBar.height+pixel)
+  if(r.benefit&&r.t-r.benefit.at<.95){
+    c.save();c.globalAlpha=Math.min(1,(.95-r.t+r.benefit.at)*5)
+    label(c,r.benefit.text,p.x,p.y+35,'#476347');c.restore()
+  }
   if(levelTime>0){levelEffect(c,r,levelTime,reduced);return}
   // Keep the hero and the health bar legible when a whole pack takes a hit.
   const busy=r.effects.length>7
@@ -524,7 +565,7 @@ function field(c:C,r:Patrol,levelTime:number,reduced:boolean,pixel:number,actorU
 }
 export function renderer(canvas:HTMLCanvasElement,stage:number,streetScale:()=>number){
   const c=canvas.getContext('2d')!
-  let bg:HTMLCanvasElement,site=-2
+  let bg:HTMLCanvasElement,site=-2,night=false
   let left=0,up=0,scale=1,dense=false
   function render(r:Patrol,levelTime=0,reduced=false){
     // Keep the HUD at native resolution and avoid reallocations at the threshold.
@@ -545,7 +586,13 @@ export function renderer(canvas:HTMLCanvasElement,stage:number,streetScale:()=>n
     c.imageSmoothingQuality=dense?'low':'medium'
     c.beginPath();c.rect(0,0,W,H);c.clip()
     const next=r.touring?r.district:-1
-    if(next!==site){site=next;bg=board(stage,site)}
+    if(next!==site||night!==(r.mode==='hard')){
+      site=next;night=r.mode==='hard';bg=board(stage,site)
+      if(night){
+        if(stage===1)plant(bg.getContext('2d')!,images.get('banyan')!,98,372,93,0)
+        nightBoard(bg,stage)
+      }
+    }
     c.drawImage(bg,0,0,W,H);field(c,r,levelTime,reduced,1/scale,streetScale()/scale,left/scale-64,(left+w)/scale+64)
     c.restore()
     damageSlip(c,r,r.pos.x*scale-left,r.pos.y*scale-up,standingHeight(heroes[r.hero])*streetScale(),w,h,reduced)

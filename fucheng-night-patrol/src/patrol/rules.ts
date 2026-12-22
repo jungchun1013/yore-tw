@@ -1,3 +1,4 @@
+export const fortNames=['商契仔','望遠鏡仔','羽毛筆仔','指南針仔','古城守衛']
 export const locations = ['林百貨','五條港','安平古堡']
 export const chapters = ['打烊以後','後門通海','鯨背上的城']
 export const bosses = ['末班掌櫃','倒印的關主','覆城潮']
@@ -42,8 +43,10 @@ export const blocks = [
 export const doors=[202,540,878]
 export const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(x,b))
 export const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y)
+export const sandY=497
+export const channel=(y:number)=>250+38*Math.sin(y*.013)
 export function water(x:number,y:number){
-  return y<497 && Math.abs(Math.abs(x-540)-250-38*Math.sin(y*.013))<63
+  return y<sandY && Math.abs(Math.abs(x-540)-channel(y))<63
 }
 
 // Keep the original atlas indices (including the three supplies) stable in saves.

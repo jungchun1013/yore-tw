@@ -176,4 +176,4 @@ export interface Choice { kind: ChoiceKind; id: string; level: number }
 
 export interface ChestResult { items: Choice[]; coins: number }
 
-export type SfxEvent = 'hit' | 'kill' | 'gem' | 'coin' | 'level' | 'guard' | 'hurt' | 'boom' | 'chest' | 'boss' | 'heal' | 'evolve' | 'clear' | 'dead' | 'parade';
+export type SfxEvent = 'warning' | 'critical' | 'launch' | 'hit' | 'kill' | 'gem' | 'coin' | 'level' | 'guard' | 'hurt' | 'boom' | 'chest' | 'boss' | 'heal' | 'evolve' | 'clear' | 'dead' | 'parade';
