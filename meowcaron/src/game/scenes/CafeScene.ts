@@ -3,10 +3,11 @@ import { GameController, type GameEvent } from '../../core/controller';
 import { CATS } from '../../content/cats';
 import { PALETTE } from '../../content/palette';
 import { drawBakery } from './bakery';
-import { STATIONS } from '../../content/upgrades';
+import { FRONT, STATIONS } from '../../content/upgrades';
 import { SPECIES, pickSpecies } from '../../content/customers';
 import { FURNITURE_ITEMS, FURNITURE_BY_ID } from '../../content/furniture';
 import { HOUSE_DOOR, basketFront } from '../sprites/objects';
+import { uiIconCanvas, type UiIcon } from '../sprites/uiIcons';
 import { room } from '../shopPalette';
 import { OBJECT_DENSITY, SHOP_GRID } from '../sprites/density';
 import { JOURNAL_BY_ID, type PetReaction } from '../../content/journal';
@@ -20,7 +21,7 @@ import { t as tr, lang, nameOf, heroName } from '../../i18n';
 
 const FONT = 'Nunito, "Avenir Next", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif';
 import { CAT_BY_ID } from '../../content/cats';
-import { catCanvas, animalCanvas, macaronCanvas, shelfMacaronCanvas, starCanvas, propCanvas, beltCanvas, beltTurnCanvas, BELT_PITCH, BEND_LENGTH, bubbleCanvas, emoteCanvas, whiskCanvas, glowCanvas, furnitureCanvas, toyCanvas, packCanvas, doughCanvas, sackCanvas, ropeCanvas, seatCanvas, overrideCanvas, propRows, PROP_ANCHOR, PROP_NAMES, EMOTE_NAMES, BALL_HOOK, SACK_MOUTH } from '../sprites/pixel';
+import { catCanvas, animalCanvas, macaronCanvas, shelfMacaronCanvas, starCanvas, propCanvas, beltCanvas, beltTurnCanvas, BELT_PITCH, BEND_LENGTH, bubbleCanvas, emoteCanvas, whiskCanvas, glowCanvas, furnitureCanvas, toyCanvas, packCanvas, doughCanvas, sackCanvas, ropeCanvas, seatCanvas, overrideCanvas, propRows, PROP_ANCHOR, PROP_NAMES, EMOTE_NAMES, BALL_HOOK, SACK_MOUTH, SPRITE_W } from '../sprites/pixel';
 import { fmt } from '../../core/format';
 import { sfx } from '../../core/audio';
 
@@ -39,7 +40,7 @@ interface Roamer {
   flat: boolean;
   /** after being snapped out of slacking the cat stays on task until this time (ms) */
   alertUntil: number;
-  /** colour of the macaron being chewed (null: chewing air) */
+  /** Flavour key of the stolen macaron, shared by all three bites. */
   eating?: string | null;
   /** seconds accumulator for periodic emotes while napping */
   napAcc: number;
@@ -53,6 +54,10 @@ interface Roamer {
 interface Social { a: Roamer; b: Roamer; kind: 'cuddle' | 'fight'; started: boolean; until: number }
 interface Chat { cat: Roamer; customer: Customer; started: boolean; until: number; acc: number; bubble?: Phaser.GameObjects.Image; turn?: number }
 interface BeltMacaron { sprite: Phaser.GameObjects.Image; seg: number; t: number; color: string; flying?: boolean; wrapped?: boolean }
+interface Crumb {
+  sprite: Phaser.GameObjects.Image;
+  vx: number; vy: number; floor: number; bounced: boolean; life: number;
+}
 interface Customer {
   species: string;
   sprite: Phaser.GameObjects.Image; bubble: Phaser.GameObjects.Image;
@@ -103,8 +108,11 @@ export class CafeScene extends Phaser.Scene {
   private path: Pt[] = [];
   private roamers: Roamer[] = [];
   private beltMacarons: BeltMacaron[] = [];
+  private crumbs: Crumb[] = [];
   private spawnAcc = 0;
   private shelfLayer!: Phaser.GameObjects.Container;
+  private counterTill!: Phaser.GameObjects.Image;
+  private counterGlass!: Phaser.GameObjects.Graphics;
   private lastShelfCount = -1;
   private shelfAcc = 0;
   private boostOverlay!: Phaser.GameObjects.Rectangle;
@@ -137,6 +145,8 @@ export class CafeScene extends Phaser.Scene {
     this.buildTextures();
     this.floorShade = this.add.graphics().setDepth(1);
     this.shelfLayer = this.add.container(0, 0).setDepth(1);
+    this.counterTill = this.add.image(0, 0, 'counterTill');
+    this.counterGlass = this.add.graphics();
     for (let i = 0; i < 3; i++) this.belts.push(this.add.tileSprite(0, 0, 10, 10, 'belt').setOrigin(0, 0.5));
     this.beltTurns = [0, 90].map(angle => this.add.image(0, 0, 'beltTurn0').setAngle(angle));
     this.beltOverlay = this.add.tileSprite(0, 0, 10, 10, 'belt').setOrigin(0, 0.5); // the stretch below the packaging machine, drawn over it
@@ -211,10 +221,18 @@ export class CafeScene extends Phaser.Scene {
     add('belt', beltCanvas());
     for (let i = 0; i < BELT_PITCH; i++) add('beltTurn' + i, beltTurnCanvas(i));
     for (const name of PROP_NAMES) for (let t = 0; t <= 3; t++) add(`prop_${name}_t${t}`, propCanvas(name, t, OBJECT_DENSITY));
+    add('counterTill', propCanvas('front', 1));
     add('sack', sackCanvas()); add('rope', ropeCanvas()); add('seat', seatCanvas());
     for (const macaron of this.macaronKeys) {
       const k = macaron.slice(4);
       add(`mac_shelf_${k}`, shelfMacaronCanvas(k));
+      // Cut the chips from the actual pastry so the filling and both shell tones match.
+      const pastry = this.textures.get(`mac_shelf_${k}`);
+      pastry.add('shell', 0, 1, 2, 2, 2);
+      pastry.add('cream', 0, 0, 4, 3, 2);
+      pastry.add('shard', 0, 0, 4, 3, 3);
+      pastry.add('speck', 0, 2, 3, 1, 1);
+      pastry.firstFrame = '__BASE'; // add() otherwise defaults every belt item to the first chip
       add(`ball_${k}`, doughCanvas(k));
       for (let t = 0; t <= 3; t++) add(`gift_t${t}_${k}`, packCanvas(t, k));
     }
@@ -248,6 +266,8 @@ export class CafeScene extends Phaser.Scene {
   private cellGfx: Phaser.GameObjects.Graphics[] = [];
   private rope2!: Phaser.GameObjects.Image;
   private display = { x: 0, y: 0, w: 0, h: 0 };
+  private displayShelf = this.display;
+  private counterStage = 0;
   private pastryScale = 1;
   /** packaging tier currently shown on the display counter (lags the bought tier until a cat has re-wrapped the stock) */
   private shelfTier = 0;
@@ -303,7 +323,6 @@ export class CafeScene extends Phaser.Scene {
     const sackX = frontX0; // the belt stops at the counter's end; gifts drop off it into the sack
     const frontCounter = { x: frontX0, y: frontY, w: rightCx + depth / 2 - frontX0, h: depth };
     this.counters = [topCounter, rightCounter, frontCounter];
-    this.pastryScale = this.measurePastries();
     this.drawDisplayCounter();
 
     this.backY = topY + depth / 2;
@@ -382,6 +401,7 @@ export class CafeScene extends Phaser.Scene {
     this.boostOverlay.setSize(w, h);
     this.bakeBackground(w, h);
     this.roamers.forEach((r) => { r.sprite.destroy(); r.heart?.destroy(); });
+    this.clearCrumbs();
     this.roamers = [];
     this.pendingRoamerRebuild = true;
     this.pendingPropRefresh = true;
@@ -440,9 +460,16 @@ export class CafeScene extends Phaser.Scene {
     });
   }
 
+  private frontStage(): number {
+    const { upgrades } = this.ctrl.state;
+    return upgrades.includes(FRONT.chilled) ? 2 : upgrades.includes(FRONT.checkout) ? 1 : 0;
+  }
+
   /** The display counter is a live object (depth = its front edge) so sprites sort against it naturally. */
   private drawDisplayCounter(): void {
     const c = this.display;
+    this.counterStage = this.frontStage();
+    this.pastryScale = this.measurePastries();
     if (!this.counterGfx) this.counterGfx = this.add.graphics();
     const g = this.counterGfx;
     g.clear();
@@ -451,6 +478,27 @@ export class CafeScene extends Phaser.Scene {
     g.fillStyle(room.oat).fillRect(c.x + unit, c.y + unit, c.w-2*unit, c.h-2*unit);
     this.counterLip(g, c.x, c.y + c.h, c.w);
     g.setDepth(c.y + c.h + this.counterFront);
+
+    const till = this.counterTill.setVisible(this.counterStage > 0);
+    const glass = this.counterGlass.clear().setVisible(this.counterStage === 2);
+    if (!this.counterStage) return;
+    const shelf = this.displayShelf;
+    const reserved = c.w - shelf.w;
+    const size = Math.floor(Math.min(reserved / till.width, (c.h - 2 * unit) / till.height));
+    till.setDepth(g.depth + 1).setScale(size)
+      .setPosition(Math.round(c.x + reserved / 2), Math.round(c.y + c.h / 2));
+    if (this.counterStage !== 2) return;
+
+    // The glass sits in front of the stock. Only its narrow steel rim is opaque.
+    const p = this.pastryScale;
+    const x = shelf.x, y = Math.round(c.y + unit), w = shelf.w, h = c.h - 2 * unit;
+    glass.setDepth(g.depth + 1.25);
+    glass.fillStyle(room.sky, 0.2).fillRect(x, y, w, h);
+    glass.fillStyle(room.steelShade).fillRect(x, y, p, h).fillRect(x + w - p, y, p, h)
+      .fillRect(x, y + h - p, w, p);
+    glass.fillStyle(room.steel).fillRect(x, y, w, p);
+    glass.fillStyle(room.cream, 0.9).fillRect(x + 2*p, y + p, 4*p, p)
+      .fillRect(x + 2*p, y + 2*p, 2*p, p);
   }
 
   private measurePastries(): number {
@@ -460,20 +508,23 @@ export class CafeScene extends Phaser.Scene {
     // Reserve space for two sweets and every box at the same integer scale
     // throughout the run. One gap per item, an extra split and side margins.
     const fullWidth = 2 * (sweetWidth + 1) + giftWidth + packages.length + 3;
-    return Math.max(1, Math.min(this.propScale - 1, Math.floor(this.display.w / fullWidth)));
+    const { x, w } = this.display;
+    const reserved = this.counterStage ? Math.floor(Math.min(w * 0.24, this.propScale * 11, w - fullWidth)) : 0;
+    this.displayShelf = { ...this.display, x: Math.round(x) + reserved, w: Math.floor(w) - reserved };
+    return Math.max(1, Math.min(this.propScale - 1, Math.floor(this.displayShelf.w / fullWidth)));
   }
 
   /** Use the same slots for the display and the cat's hand-off animation. */
   private shelfSlots() {
     const count = this.lastShelfCount;
     if (count <= 0) return [];
-    const { x, y, w, h } = this.display;
+    const { x, y, w, h } = this.displayShelf;
     const scale = this.pastryScale;
     const sweetWidth = this.textures.getFrame('mac_shelf_pink').width;
     const packages = DISPLAY_PACKAGES.map(key => this.textures.getFrame(key));
     const giftCount = count >= 2 ? this.shelfTier + 1 : 0;
     const giftWidth = (n: number) => packages.slice(0, n).reduce((sum, frame) => sum + frame.width, 0);
-    const minGap = Math.max(2, scale);
+    const minGap = scale;
     const split = giftCount ? 2 * scale : 0;
     const available = Math.floor(w) - 2 * scale - split;
     const boxes = giftWidth(giftCount) * scale;
@@ -545,6 +596,17 @@ export class CafeScene extends Phaser.Scene {
       }
     });
     this.placeMovingParts();
+    if (this.frontStage() !== this.counterStage) {
+      const previousScale = this.pastryScale;
+      this.drawDisplayCounter();
+      if (previousScale !== this.pastryScale) {
+        for (const item of this.beltMacarons) {
+          if (!item.flying && item.sprite.active) item.sprite.setScale(this.pastryScale);
+        }
+      }
+      this.lastShelfCount = -1;
+      this.refreshShelf();
+    }
     const boxTier = equipmentTier(this.ctrl.state, 'box');
     if (boxTier !== this.shelfTier) {
       this.rewrapping = false;
@@ -631,7 +693,8 @@ export class CafeScene extends Phaser.Scene {
     const s = this.roamerScale(), catW = 22 * s, catH = 16 * s;
     const top = this.counters[0], right = this.counters[1];
     const x0 = catW * 0.5 + 4;
-    const x1 = right.x - catW * 0.5;
+    // Reserve the whole frame in either facing direction, plus two pixels for the chewing stretch.
+    const x1 = Math.floor(right.x - (SPRITE_W / 2 + 2) * s);
     const y0 = top.y + top.h + this.counterFront + catH * 1.05;
     const y1 = this.display.y - 6;
     return { x0, x1, y0, y1 };
@@ -752,10 +815,9 @@ export class CafeScene extends Phaser.Scene {
   /** Sneak off to the right-hand belt, where fresh macarons roll past at cat height. */
   private sendToEat(r: Roamer): void {
     const s = this.roamerScale(), catH = 16 * s, hb = this.beltH / 2;
-    const cx = this.path[2].x; // the down run
     const y0 = this.backY + hb + catH * 2.3, y1 = this.stations[3].y - catH * 0.3; // a row below the corner, above the packaging machine: still macarons, not gifts
     if (y1 <= y0) return;
-    this.setTarget(r, { x: cx - hb - 9 * s, y: Phaser.Math.FloatBetween(y0, y1) }, 'eat');
+    this.setTarget(r, { x: this.floorRect().x1, y: Phaser.Math.FloatBetween(y0, y1) }, 'eat');
     r.spot = 'belt';
   }
   private startEat(r: Roamer): void {
@@ -769,28 +831,82 @@ export class CafeScene extends Phaser.Scene {
     if (bite === 0) { // the first bite of the burst takes a macaron off the belt (if one is passing); the next two chew it
       const near = this.beltMacarons.filter((m) => m.seg === 2 && !m.wrapped && !m.flying && Math.abs(m.sprite.y - (sp.y - 6 * s)) < 12 * s);
       const m = near[0];
-      r.eating = m ? PALETTE[m.color]?.fill ?? '#F9CBD6' : null;
-      if (m) { this.beltMacarons.splice(this.beltMacarons.indexOf(m), 1); this.tweens.add({ targets: m.sprite, x: sp.x + 8 * s, y: sp.y - 8 * s, scale: 0, duration: 140, ease: 'Quad.in', onComplete: () => m.sprite.destroy() }); }
+      r.eating = m?.color ?? null;
+      if (m) {
+        this.beltMacarons.splice(this.beltMacarons.indexOf(m), 1);
+        const mouth = this.mouthAt(sp, s * 1.08, s * 0.88);
+        this.tweens.add({ targets: m.sprite, ...mouth, scale: 0, duration: 100, ease: 'Quad.in', onComplete: () => m.sprite.destroy() });
+      }
     }
-    const colour = r.eating;
-    if (!colour) return;
+    const flavour = r.eating;
+    if (!flavour) return;
     sp.setTexture(`cat_${r.gen}_open`);
-    sfx.yum(bite);
+    if (bite === 0) sfx.yum(bite, r.gen);
     this.tweens.add({ targets: sp, scaleY: s * 0.88, scaleX: s * 1.08, duration: 95, yoyo: true, ease: 'Quad.out' });
     this.time.delayedCall(100, () => {
-      if (r.mode === 'eat' && sp.active) sp.setTexture(`cat_${r.gen}_chew`);
+      if (r.mode !== 'eat' || !sp.active) return;
+      sp.setTexture(`cat_${r.gen}_chew`);
+      this.scatterCrumbs(sp, flavour, bite);
     });
     if (bite === 2) this.time.delayedCall(245, () => {
       if (r.mode === 'eat' && sp.active) sp.setTexture(`cat_${r.gen}_open`);
     });
-    const base = Phaser.Display.Color.HexStringToColor(colour).color;
-    for (let k = 0; k < 3; k++) { // crumbs: fall from the mouth and lie on the floor by the cat's paws before fading
-      const c = this.add.rectangle(sp.x + (5 + Math.random() * 4) * s, sp.y - 7 * s, s, s, k % 2 ? base : 0xf2e2c6).setDepth(sp.depth - 0.5);
-      this.tweens.add({ targets: c, x: c.x + (Math.random() - 0.3) * 10 * s, y: sp.y + Math.random() * 3 * s, duration: 220 + Math.random() * 120, ease: 'Quad.in', onComplete: () => {
-        c.setDepth(2); // on the floor, under everything that walks past
-        this.tweens.add({ targets: c, alpha: 0, delay: 18_000 + Math.random() * 8000, duration: 2000, onComplete: () => c.destroy() });
-      } });
+  }
+
+  /** CAT_CHEW centres its mouth at (9.5, 15.5) in the bottom-anchored 24 px sprite. */
+  private mouthAt(sp: Phaser.GameObjects.Image, sx = sp.scaleX, sy = sp.scaleY): Pt {
+    return { x: sp.x + (sp.flipX ? 2.5 : -2.5) * sx, y: sp.y - 8.5 * sy };
+  }
+
+  private scatterCrumbs(sp: Phaser.GameObjects.Image, flavour: string, bite: number): void {
+    const s = this.roamerScale(), mouth = this.mouthAt(sp);
+    const count = [8, 10, 16][bite], force = [0.86, 0.96, 1.14][bite];
+    const chips = ['shell', 'speck', 'cream', 'shell', 'speck', 'shard', 'shell', 'speck'];
+    const launch = [-76, -44, -16, 14];
+    // Pair high arcs past the ears with flatter sprays and short drops near the paws.
+    for (let i = 0; i < count; i++) {
+      const lane = Math.floor(i / 2) % 4;
+      const direction = i % 2 ? 1 : -1;
+      const vx = direction * (42 + Math.random() * 34) * s * force;
+      const vy = (launch[lane] + Math.random() * 12 - 6) * s * force;
+      const frame = chips[(i + bite) % chips.length];
+      const chip = this.add.image(mouth.x + direction * s, mouth.y, `mac_shelf_${flavour}`, frame)
+        .setScale(s).setDepth(sp.depth + 1).setAngle(90 * (i % 4));
+      this.crumbs.push({
+        sprite: chip, vx, vy, floor: sp.y + (1 + Math.random() * 5) * s, bounced: false,
+        life: i % 5 === 0 ? 3 + Math.random() * 2 : 0.45 + Math.random() * 0.45,
+      });
     }
+    while (this.crumbs.length > 96) this.crumbs.shift()!.sprite.destroy();
+  }
+
+  private updateCrumbs(dt: number): void {
+    const s = this.roamerScale(), gravity = 300 * s, wall = this.counters[1].x - 2 * s;
+    for (let i = this.crumbs.length - 1; i >= 0; i--) {
+      const c = this.crumbs[i], sp = c.sprite;
+      if (c.bounced && c.vy === 0) {
+        c.life -= dt;
+        if (c.life <= 0) { sp.destroy(); this.crumbs.splice(i, 1); }
+        else if (c.life < 0.4) sp.setAlpha(c.life / 0.4);
+        continue;
+      }
+      sp.x += c.vx * dt;
+      if (sp.x > wall && c.vx > 0) { sp.x = wall; c.vx *= -0.33; }
+      sp.y += (c.vy + gravity * dt / 2) * dt;
+      c.vy += gravity * dt;
+      if (sp.y < c.floor) continue;
+      sp.y = c.floor;
+      if (c.bounced) { c.vy = 0; continue; }
+      c.bounced = true;
+      c.vy *= -0.24;
+      c.vx *= 0.38;
+      sp.setDepth(2).setAngle(0); // underneath passing paws after the first impact
+    }
+  }
+
+  private clearCrumbs(): void {
+    for (const c of this.crumbs) c.sprite.destroy();
+    this.crumbs.length = 0;
   }
 
   /** One scratch (post) or one swat (hanging ball). */
@@ -898,9 +1014,11 @@ export class CafeScene extends Phaser.Scene {
     r.route = [];
     r.onArrive = undefined;
     if (next !== 'nap' && next !== 'rest' && next !== 'climb' && next !== 'play') r.spot = null;
-    r.tx = p.x; r.ty = p.y; r.mode = 'walk'; r.next = next;
+    const right = this.counters[1];
+    r.tx = p.y >= right.y && p.y < right.y + right.h ? Math.min(p.x, this.floorRect().x1) : p.x;
+    r.ty = p.y; r.mode = 'walk'; r.next = next;
     r.timer = next === 'work' ? Phaser.Math.FloatBetween(3, 7) : Phaser.Math.FloatBetween(1, 4);
-    r.sprite.setFlipX(p.x > r.sprite.x); // sprites face left by default: flip when heading right
+    r.sprite.setFlipX(r.tx > r.sprite.x); // sprites face left by default: flip when heading right
   }
 
   private rebuildRoamers(): void {
@@ -975,8 +1093,13 @@ export class CafeScene extends Phaser.Scene {
   }
 
   // The two counter seats reuse the resting pose, but the cats are on duty.
+  private counterSeatIndex(r: Roamer): number {
+    if (r.mode !== 'rest') return -1;
+    return r.spot === 'counter1' ? 0 : r.spot === 'counter2' ? 1 : -1;
+  }
+
   private onCounterDuty(r: Roamer): boolean {
-    return (r.mode === 'rest' && (r.spot === 'counter1' || r.spot === 'counter2')) ||
+    return this.counterSeatIndex(r) >= 0 ||
       (r.mode === 'work' && this.atWrapSpot(r)) ||
       (r.mode === 'social' && this.chat?.cat === r && this.chat.started);
   }
@@ -1000,7 +1123,7 @@ export class CafeScene extends Phaser.Scene {
         sp.setTexture(`cat_${r.gen}_open`);
       }
     });
-    sfx.boing(1.7);
+    sfx.catVoice('cute', r.gen);
   }
   private cheering = new WeakSet<Roamer['sprite']>();
 
@@ -1033,7 +1156,7 @@ export class CafeScene extends Phaser.Scene {
         duration: 110, yoyo: true, ease: 'Quad.out',
       });
     }
-    sfx.boing(1.4);
+    sfx.catVoice(({ sad: 'yowl', innocent: 'curious', laugh: 'bleat' } as const)[reaction], r.gen);
   }
 
   private petCat(r: Roamer): void {
@@ -1049,7 +1172,7 @@ export class CafeScene extends Phaser.Scene {
       const pool = spot ? (lang() === 'zh' ? SPOT_TEXT_ZH : SPOT_TEXT)[spot] : null;
       const text = pick(pool ?? (lang() === 'zh' ? DIARY_ZH : DIARY_TEXT)[moment]).replace(/\{a\}/g, this.catName(cats[0])).replace(/\{b\}/g, this.catName(cats[1] ?? cats[0]));
       this.ctrl.snapshot(moment, cats, text, spot ? (spot as DiaryBg) : this.pickBg(moment));
-      this.banner(tr('bannerSnap'), '#7A5AA8');
+      this.banner('camera', tr('bannerSnap'), '#7A5AA8');
       this.cameras.main.flash(120, 255, 255, 255);
       if (!slacking) return; // a chat with a customer goes on; a slacker is still snapped out of it below
     }
@@ -1099,7 +1222,7 @@ export class CafeScene extends Phaser.Scene {
     sp.setTexture(`cat_${r.gen}_happy`);
     const faceBack = (ms: number) => this.time.delayedCall(ms, () => { if (sp.active && sp.texture.key.endsWith('_happy')) sp.setTexture(`cat_${r.gen}_open`); });
     if (reaction === 'happy' || reaction === 'sparkle') {
-      sfx.achievement();
+      sfx.catVoice('cute', r.gen);
       // hops in place
       r.mode = 'react'; r.timer = 1.2;
       emote(reaction === 'sparkle' ? 'sparkle' : 'heart', 3, 30);
@@ -1112,21 +1235,21 @@ export class CafeScene extends Phaser.Scene {
       faceBack(1300);
       const bounce = (n: number) => {
         if (!sp.active || n === 0) { if (sp.active) sp.setScale(s, s); return; }
-        sfx.boing(1.3 + (3 - n) * 0.15);
         this.tweens.add({ targets: sp, scaleY: s * 0.72, scaleX: s * 1.14, duration: 110, ease: 'Quad.out', yoyo: true, onComplete: () => bounce(n - 1) });
       };
+      sfx.catVoice('bleat', r.gen);
       bounce(3);
     } else if (reaction === 'purr') {
       // squeezes eyes shut and wiggles
       r.mode = 'react'; r.timer = 1.4;
-      sfx.upgrade();
+      sfx.catVoice('purr', r.gen);
       emote('heart', 2, 16);
       faceBack(1400);
       this.tweens.add({ targets: sp, angle: 6, duration: 90, yoyo: true, repeat: 7, onComplete: () => { sp.setAngle(0); if (r.mode === 'react') r.mode = 'idle'; } });
     } else {
       // flops over, dozes off (zzz), wiggles, gets up
       r.mode = 'lie'; r.timer = 2.0;
-      sfx.buy();
+      sfx.catVoice('yowl', r.gen);
       emote('zzz', 2, 12);
       emote('heart', 1, 0);
       faceBack(1700);
@@ -1228,7 +1351,9 @@ export class CafeScene extends Phaser.Scene {
         }
       }
       const spotItem = (r.mode === 'nap' || r.mode === 'rest' || r.mode === 'climb' || r.mode === 'play') && r.spot ? this.lounge.find((it) => it.key === r.spot) : undefined;
-      const feetY = sp.originY === 1 ? sp.y : sp.y + sp.displayHeight * 0.33;
+      // The seat stays behind its occupant throughout a hop, even at the apex.
+      const seat = this.counterSeatIndex(r);
+      const feetY = seat >= 0 ? this.counterSeat(seat).y : sp.originY === 1 ? sp.y : sp.y + sp.displayHeight * 0.33;
       sp.setDepth(r.mode === 'eat' ? this.belts[1].depth + 2.5 : spotItem ? (spotItem.inside ? spotItem.img.depth - 1 : spotItem.img.depth + 1) : feetY); // a cat eating off the belt stands in front of it
       // loved cats carry a little heart while their boost lasts
       const loved = isLovedCat(this.ctrl.state, r.gen, r.slot, this.ctrl.now());
@@ -1283,7 +1408,10 @@ export class CafeScene extends Phaser.Scene {
       if (!m.active) return;
       this.animateStation(0);
       m.setAlpha(1);
-      this.tweens.add({ targets: m, scale, duration: 160, ease: 'Back.out', onComplete: () => { item.flying = false; } });
+      this.tweens.add({ targets: m, scale: this.pastryScale, duration: 160, ease: 'Back.out', onComplete: () => {
+        item.flying = false;
+        if (m.active) m.setScale(this.pastryScale);
+      } });
     };
     // macaron energy: a ball in the macaron's colour flies into the mixer from the owner (a pat) or from a working cat
     const worker = fromHero ? null : Phaser.Utils.Array.GetRandom(this.roamers.filter((r) => r.mode !== 'lie' && r.mode !== 'climb' && r.sprite.active)) as Roamer | undefined;
@@ -1311,7 +1439,8 @@ export class CafeScene extends Phaser.Scene {
     const s = this.propScale;
     const size = this.pastryScale;
     sp.setScale(size);
-    this.tweens.add({ targets: sp, scale: size * 1.1, duration: 90, yoyo: true, ease: 'Quad.out' });
+    this.tweens.add({ targets: sp, scale: size * 1.1, duration: 90, yoyo: true, ease: 'Quad.out',
+      onComplete: () => { if (sp.active) sp.setScale(this.pastryScale); } });
     if (key.startsWith('mac_')) { const f = this.add.image(sp.x, sp.y, 'star').setScale(s * 0.8).setAlpha(0.9).setDepth(sp.depth + 1); this.tweens.add({ targets: f, scale: s * 2, alpha: 0, duration: 260, onComplete: () => f.destroy() }); }
   }
 
@@ -1435,7 +1564,7 @@ export class CafeScene extends Phaser.Scene {
     // once the shop has a Meowstagram, happy customers post their own photo and tag it (fans always do)
     if ((hasInfluencer(this.ctrl.state) || this.ctrl.state.followers > 0) && (c.fan || Math.random() < 0.3)) {
       this.ctrl.customerPost(c.species, pick(lang() === 'zh' ? CUSTOMER_POSTS_ZH : CUSTOMER_POSTS).replace('{shop}', '@meowcaron.official'));
-      this.banner(tr('bannerTagged'), '#7A5AA8');
+      this.banner('camera', tr('bannerTagged'), '#7A5AA8');
     }
     c.bubble.setTexture('bubble_money').setVisible(true); // paying
     this.time.delayedCall(900, () => { if (c.bubble.active) c.bubble.setVisible(false); });
@@ -1531,7 +1660,7 @@ export class CafeScene extends Phaser.Scene {
         const yarn = this.add.image(item.img.x, item.img.y - 10 * s, 'toy_yarn').setScale(s / SHOP_GRID).setDepth(9000);
         this.tweens.add({ targets: yarn, y: yarn.y - 30, duration: 500, ease: 'Back.out' });
         this.tweens.add({ targets: yarn, alpha: 0, duration: 400, delay: 1400, onComplete: () => yarn.destroy() });
-        const t = this.add.text(item.img.x, item.img.y - 16 * s, `🧶 +${fmt(value)}`, { fontFamily: FONT, fontSize: '20px', fontStyle: '900', color: '#7A3A4A', stroke: '#FFFFFF', strokeThickness: 4 }).setOrigin(0.5).setDepth(9001);
+        const t = this.iconLabel(item.img.x, item.img.y - 16 * s, 'yarn', `+${fmt(value)}`, 20, '#7A3A4A').setDepth(9001);
         this.tweens.add({ targets: t, y: t.y - 60, alpha: 0, duration: 1300, onComplete: () => t.destroy() });
         this.writeDiary('treasure', [r.gen]);
         r.timer = Math.min(r.timer, 1.5);
@@ -1545,6 +1674,7 @@ export class CafeScene extends Phaser.Scene {
   /** New shop / wipe: drop every running effect so nothing from the old shop lingers. */
   private resetTransient(): void {
     this.rainbowUntil = 0; this.rainbowTaps = [];
+    this.clearCrumbs();
     this.hero.clearTint();
     this.social = null; this.chat = null;
     this.hourglasses.forEach((g) => g.destroy()); this.hourglasses = [];
@@ -1580,7 +1710,7 @@ export class CafeScene extends Phaser.Scene {
   /** Rainbow Cat ability: zooms across the shop (right to left) leaving a rainbow; everyone goes RGB for 8 s. */
   private nyanDash(): void {
     const burst = this.ctrl.rainbow(true); // starts the ×2 effect with a full energy bar
-    this.banner(tr('bannerNyan'), '#C9668A');
+    const banner = this.banner('rainbow', tr('bannerNyan'), '#C9668A');
     const w = this.scale.width, h = this.scale.height;
     const s = this.roamerScale() + 1;
     const y = this.wallH + h * 0.18;
@@ -1602,8 +1732,8 @@ export class CafeScene extends Phaser.Scene {
       segs.forEach((g, i) => this.tweens.add({ targets: g, alpha: 0, duration: 500, delay: (i % 6) * 40, onComplete: () => g.destroy() }));
     } });
     this.tweens.add({ targets: flyer, y: y + 14, duration: 260, yoyo: true, repeat: 6, ease: 'Sine.inOut' });
-    const t = this.add.text(w / 2, y + 60, `🌈 +${fmt(burst)}`, { fontFamily: FONT, fontSize: '24px', fontStyle: '900', color: '#7A3A4A', stroke: '#FFFFFF', strokeThickness: 5 }).setOrigin(0.5).setDepth(9351);
-    this.tweens.add({ targets: t, y: t.y - 50, alpha: 0, duration: 1500, delay: 600, onComplete: () => t.destroy() });
+    const t = this.iconLabel(w / 2, y + 60, 'rainbow', `+${fmt(burst)}`, 24, '#7A3A4A').setDepth(9351);
+    this.tweens.add({ targets: t, y: this.riseBelowBanner(t, banner, 50), alpha: 0, duration: 1500, delay: 600, onComplete: () => t.destroy() });
     this.writeDiary('rainbow', ['rainbow']);
   }
 
@@ -1714,18 +1844,51 @@ export class CafeScene extends Phaser.Scene {
     for (const [r, o] of this.readyOutlines) if (!r.sprite.active) { o.destroy(); this.readyOutlines.delete(r); }
   }
 
+  /** Keep the sprite and label together for movement, fading and disposal. */
+  private iconLabel(x: number, y: number, icon: UiIcon, text: string, size: number, color: string): Phaser.GameObjects.Container {
+    const key = `ui_${icon}`;
+    if (!this.textures.exists(key)) this.textures.addCanvas(key, uiIconCanvas(icon));
+    const sprite = this.add.image(0, 0, key).setOrigin(0, 0.5);
+    const style = (px: number) => ({ fontSize: `${px}px`, strokeThickness: Math.round(px * 0.22) });
+    const label = this.add.text(0, 0, text, { fontFamily: FONT, fontStyle: '900', color, stroke: '#FFFFFF', ...style(size) }).setOrigin(0, 0.5);
+    // Allow for Back.out overshoot. Fit long translations at the final font size
+    // so the resting icon can still be rendered at an integer pixel scale.
+    const gap = 6;
+    const available = Math.floor(this.scale.width * 0.94) - gap;
+    const fit = Math.min(1, available / (label.width + size));
+    sprite.setScale(Math.max(1, Math.round(size * fit / sprite.height)));
+    const room = available - sprite.displayWidth;
+    if (label.width > room) label.setStyle(style(Math.max(1, Math.floor(size * room / label.width))));
+    const width = sprite.displayWidth + gap + label.width;
+    const height = Math.max(sprite.displayHeight, label.height);
+    sprite.x = -width / 2;
+    label.x = sprite.x + sprite.displayWidth + gap;
+    const edge = width / 2 + 4;
+    const cx = Phaser.Math.Clamp(x, edge, this.scale.width - edge);
+    const cy = Phaser.Math.Clamp(y, height / 2, this.scale.height - height / 2);
+    return this.add.container(cx, cy, [sprite, label]).setSize(width, height);
+  }
+
   /** Big banner in the middle of the stage so it is obvious where a buff came from. */
-  private banner(text: string, color: string): void {
+  private banner(icon: UiIcon, text: string, color: string): Phaser.GameObjects.Container {
     const w = this.scale.width, h = this.scale.height;
-    const t = this.add.text(w / 2, h * 0.38, text, { fontFamily: FONT, fontSize: '30px', fontStyle: '900', color, stroke: '#FFFFFF', strokeThickness: 7 }).setOrigin(0.5).setDepth(9600).setScale(0.6).setAlpha(0);
+    const t = this.iconLabel(w / 2, h * 0.38, icon, text, 30, color).setDepth(9600).setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 220, ease: 'Back.out' });
     this.tweens.add({ targets: t, y: t.y - 40, alpha: 0, duration: 900, delay: 1300, ease: 'Quad.in', onComplete: () => t.destroy() });
+    return t;
+  }
+
+  /** Leave the headline readable as a second label rises under it on short screens. */
+  private riseBelowBanner(label: Phaser.GameObjects.Container, banner: Phaser.GameObjects.Container, distance: number): number {
+    const limit = banner.y + (banner.height + label.height) / 2 + 6;
+    label.y = Math.min(this.scale.height - label.height / 2, Math.max(label.y, limit + distance));
+    return Math.min(label.y, Math.max(limit, label.y - distance));
   }
 
   /** Cat Deity: a blessing of light for the whole shop. */
   private doBless(): void {
     const { mult } = this.ctrl.bless();
-    this.banner(tr('bannerBless', { m: mult.toFixed(2) }), '#9A6B00');
+    this.banner('sparkle', tr('bannerBless', { m: mult.toFixed(2) }), '#9A6B00');
     this.cameras.main.flash(600, 255, 236, 170);
     this.starShower();
     const s = this.roamerScale();
@@ -1743,11 +1906,11 @@ export class CafeScene extends Phaser.Scene {
   /** Time Cat: a time warp — the whole shop runs faster for a while. */
   private doTimeWarp(): void {
     const { mult, seconds } = this.ctrl.timeWarp();
-    this.banner(tr('bannerWarp', { m: mult, s: seconds }), '#3A5A8E');
+    const banner = this.banner('hourglass', tr('bannerWarp', { m: mult, s: seconds }), '#3A5A8E');
     this.cameras.main.flash(400, 196, 222, 245);
     const w = this.scale.width, h = this.scale.height;
-    const t = this.add.text(w / 2, h * 0.45, tr('warpFloat', { m: mult, s: seconds }), { fontFamily: FONT, fontSize: '26px', fontStyle: '900', color: '#3A4A6E', stroke: '#FFFFFF', strokeThickness: 6 }).setOrigin(0.5).setDepth(8600);
-    this.tweens.add({ targets: t, y: t.y - 60, alpha: 0, duration: 1600, ease: 'Quad.out', onComplete: () => t.destroy() });
+    const t = this.iconLabel(w / 2, h * 0.45, 'hourglass', tr('warpFloat', { m: mult, s: seconds }), 26, '#3A4A6E').setDepth(8600);
+    this.tweens.add({ targets: t, y: this.riseBelowBanner(t, banner, 60), alpha: 0, duration: 1600, ease: 'Quad.out', onComplete: () => t.destroy() });
     for (const r of this.roamers) if (r.gen === 'timecat') this.tweens.add({ targets: r.sprite, angle: 360, duration: 500, onComplete: () => r.sprite.setAngle(0) });
     this.writeDiary('timeskip', ['timecat'], mult);
   }
@@ -1778,7 +1941,7 @@ export class CafeScene extends Phaser.Scene {
   /** Cosmic Cat: stardust rains over the whole shop; one stardust is banked at once (no catching), plus a burst. */
   private spawnShootingStar(): void {
     if (this.shootingStar) return;
-    this.banner(tr('bannerStar'), '#6A4A9E');
+    const banner = this.banner('dust', tr('bannerStar'), '#6A4A9E');
     const w = this.scale.width, h = this.scale.height;
     const marker = this.add.image(-100, -100, 'star').setVisible(false); // marks "rain in progress" for the glow / cooldown checks
     this.shootingStar = marker;
@@ -1795,8 +1958,9 @@ export class CafeScene extends Phaser.Scene {
       const { fragments, starGained, burst } = this.ctrl.stardustRain();
       const cat = this.roamers.find((r) => r.gen === 'cosmic');
       const px = cat ? cat.sprite.x : w / 2, py = cat ? cat.sprite.y - 24 * this.roamerScale() : h * 0.4;
-      const t = this.add.text(px, py, (starGained ? '+1 ★' : `✦ ${fragments}/10`) + `  +${fmt(burst)}`, { fontFamily: FONT, fontSize: '24px', fontStyle: '900', color: '#7A5A1A', stroke: '#FFFFFF', strokeThickness: 5 }).setOrigin(0.5).setDepth(9301);
-      this.tweens.add({ targets: t, y: py - 70, alpha: 0, duration: 1200, onComplete: () => t.destroy() });
+      const amount = starGained ? '+1' : `${fragments}/10`;
+      const t = this.iconLabel(px, py, starGained ? 'star' : 'dust', `${amount}  +${fmt(burst)}`, 24, '#7A5A1A').setDepth(9301);
+      this.tweens.add({ targets: t, y: this.riseBelowBanner(t, banner, 70), alpha: 0, duration: 1200, onComplete: () => t.destroy() });
       if (cat) { cat.sprite.setTexture('cat_cosmic_happy'); this.time.delayedCall(1500, () => { if (cat.sprite.active && cat.mode !== 'react') cat.sprite.setTexture('cat_cosmic_open'); }); }
       this.writeDiary('star', ['cosmic'], fragments);
     });
@@ -1817,9 +1981,12 @@ export class CafeScene extends Phaser.Scene {
     if (kind === 'rest') { const r = free[0]; if (!r) return false; this.sendToRest(r); return true; }
     if (free.length < 2 || this.social) return false;
     const [a, b] = free;
-    const p = this.randomFloorPoint();
-    this.setTarget(a, { x: p.x - 9 * s, y: p.y }, 'social');
-    this.setTarget(b, { x: p.x + 9 * s, y: p.y }, 'social');
+    // Move the pair together. The defending cat also slides 2px and tilts up to 14°.
+    const p = this.randomFloorPoint(), floor = this.floorRect();
+    const halfGap = 9 * s, margin = halfGap + (kind === 'fight' ? 8 * s : 0);
+    const center = Phaser.Math.Clamp(p.x, floor.x0 + margin, floor.x1 - margin);
+    this.setTarget(a, { x: center - halfGap, y: p.y }, 'social');
+    this.setTarget(b, { x: center + halfGap, y: p.y }, 'social');
     this.social = { a, b, kind, started: false, until: 0 };
     return true;
   }
@@ -2022,7 +2189,7 @@ export class CafeScene extends Phaser.Scene {
     const name = (zh ? SUBJECT_ZH : SUBJECT_NAMES)[subject] ?? (CAT_BY_ID[subject] ? tr('ourCat', { name: zh ? nameOf(CAT_BY_ID[subject]) : CAT_BY_ID[subject].name.toLowerCase() }) : subject);
     const caption = Phaser.Utils.Array.GetRandom(zh ? CAPTIONS_ZH : CAPTIONS).replace('{subject}', name);
     this.ctrl.postPhoto(subject, caption);
-    this.banner(tr('bannerPost'), '#7A5AA8');
+    this.banner('camera', tr('bannerPost'), '#7A5AA8');
     this.writeDiary('post', [CAT_BY_ID[subject] ? subject : 'influencer'], caption);
     this.rushLeft = Phaser.Math.Between(2, 4); // the post brings a small crowd of fans, close together
     this.nextCustomerAt = Math.min(this.nextCustomerAt, this.sessionSec + 2);
@@ -2132,6 +2299,7 @@ export class CafeScene extends Phaser.Scene {
       if (this.smokeAcc > 0.9) { this.smokeAcc = 0; this.smoke(1); }
     } else { this.glow.setAlpha(Phaser.Math.Linear(this.glow.alpha, 0, 0.1)); this.glow2.setAlpha(Phaser.Math.Linear(this.glow2.alpha, 0, 0.1)); }
     this.updateRoamers(dt, time);
+    this.updateCrumbs(dt);
     this.updateCustomer(dt, time);
     this.updateChat(dt);
     this.updatePosts();

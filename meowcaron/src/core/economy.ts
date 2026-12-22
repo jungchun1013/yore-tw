@@ -338,6 +338,7 @@ export function upgradeVisible(s: GameState, u: UpgradeDef): boolean {
   if (s.upgrades.includes(u.id)) return false;
   const r = u.requires;
   if (!r) return true;
+  if (r.upgrade && !s.upgrades.includes(r.upgrade)) return false;
   if (r.gen && (s.gens[r.gen] ?? 0) < (r.count ?? 1)) return false;
   if (r.clicks && s.clicks < r.clicks) return false;
   if (r.earned && s.allTimeEarned < r.earned) return false;

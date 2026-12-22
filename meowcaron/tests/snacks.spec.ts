@@ -7,6 +7,10 @@ type Bakery = Phaser.Scene & {
   counterSeat(i: number): { x: number; y: number }; wrapSpot(): { x: number; y: number };
   updateBelt(dt: number): void; petCat(cat: Helper): void; roamerScale(): number;
   eatOnce(cat: Helper, bite: number): void;
+  floorRect(): { x1: number };
+  crumbs: { sprite: Phaser.GameObjects.Image; floor: number }[];
+  scatterCrumbs(sp: Phaser.GameObjects.Image, flavour: string, bite: number): void;
+  updateCrumbs(dt: number): void;
 };
 
 test.beforeEach(async ({ page }) => {
@@ -98,8 +102,47 @@ test('three bites per stolen sweet, no extra bites after a tap', async ({ page }
         scene.time.delayedCall(620, () => resolve());
       }));
       scene.eatOnce = eat;
-      return { calls, stolen: !scene.beltMacarons.includes(sweet) };
+      return { calls, stolen: !scene.beltMacarons.includes(sweet), crumbs: scene.crumbs.length > 0 };
     }, interrupt);
-    expect(bites).toEqual({calls:interrupt?[0]:[0,1,2],stolen:true});
+    expect(bites).toEqual({calls:interrupt?[0]:[0,1,2],stolen:true,crumbs:true});
   }
+});
+
+test('the last bite sends the most chips past both cheeks, then they bounce and fade', async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const scene = window.__mc!.debug!.scene() as Bakery;
+    const s = scene.roamerScale(), sp = scene.roamers[0].sprite;
+    sp.setPosition(scene.floorRect().x1, scene.scale.height * 0.55).setScale(s).setFlipX(true);
+    const mouthX = sp.x + 2.5 * s, mouthY = sp.y - 8.5 * s;
+    const bursts = [0, 1, 2].map(bite => {
+      const before = scene.crumbs.length;
+      scene.scatterCrumbs(sp, 'rose', bite);
+      return scene.crumbs.length - before;
+    });
+    const chips = scene.crumbs.map(c => c.sprite);
+    const start = chips.every(p => p.texture.key === 'mac_shelf_rose' && p.depth > sp.depth &&
+      Math.abs(p.x - mouthX) <= s && p.y === mouthY);
+    const parts = [...new Set(chips.map(p => p.frame.name))].sort();
+    let left = false, right = false, above = false, bounced = false;
+    // Simulate at a fixed step so the test also sees short bounces on slow devices.
+    for (let frame = 0; frame < 72; frame++) {
+      scene.updateCrumbs(1 / 60);
+      for (const { sprite: p, floor } of scene.crumbs) {
+        if (p.depth > sp.depth) {
+          left ||= p.x < mouthX - 8 * s;
+          right ||= p.x > mouthX + 8 * s;
+          above ||= p.y < sp.y - 16 * s;
+        } else if (p.y < floor) bounced = true;
+      }
+    }
+    const settled = scene.crumbs.length > 0 && scene.crumbs.every(c =>
+      c.sprite.depth < sp.depth && c.sprite.y === c.floor && c.floor >= sp.y);
+    for (let i = 0; i < 60; i++) scene.updateCrumbs(0.1);
+    return { bursts, start, parts, left, right, above, bounced, settled,
+      cleaned: !scene.crumbs.length && chips.every(p => !p.active) };
+  });
+  expect(result).toEqual({
+    bursts: [8, 10, 16], start: true, parts: ['cream', 'shard', 'shell', 'speck'],
+    left: true, right: true, above: true, bounced: true, settled: true, cleaned: true,
+  });
 });

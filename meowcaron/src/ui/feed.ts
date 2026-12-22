@@ -1,5 +1,6 @@
 import type { GameController } from '../core/controller';
 import { el, openModal } from './dom';
+import { icon, iconText } from './icons';
 import { renderPhoto } from './photo';
 import { fmt } from '../core/format';
 import { hasInfluencer } from '../core/economy';
@@ -47,8 +48,8 @@ export function showFeed(ctrl: GameController): void {
     return el('article', { class: 'feed-post' + (by ? ' feed-tagged' : ''), 'data-kind': e.kind }, [
       ...(by ? [el('div', { class: 'feed-author' }, [el('img', { src: by.avatar, alt: '' }), el('span', {}, [by.handle]), el('small', {}, [t('taggedYou')])])] : []),
       el('div', { class: 'feed-photo' }, [el('img', { src: renderPhoto(e), alt: '' })]),
-      el('div', { class: 'feed-meta' }, [el('span', { class: 'feed-likes' }, [`♥ ${fmt(likes)}`]), el('span', { class: 'feed-when' }, [ago(e.t, now)])]),
-      el('p', { class: 'feed-caption' }, [el('b', {}, [(by ? by.handle : 'meowcaron.official') + ' ']), e.text]),
+      el('div', { class: 'feed-meta' }, [el('span', { class: 'feed-likes' }, [icon('heart', t('likes')), ' ', fmt(likes)]), el('span', { class: 'feed-when' }, [ago(e.t, now)])]),
+      el('p', { class: 'feed-caption' }, [el('b', {}, [(by ? by.handle : 'meowcaron.official') + ' ']), ...iconText(e.text)]),
     ]);
   }) : [el('p', { class: 'feed-locked' }, [t('noPosts')])];
   body.append(

@@ -73,6 +73,23 @@ for (const p of PCT) {
   });
 }
 
+// The front counter has a separate upgrade path from the four machines on the belt.
+export const FRONT = { checkout: 'equip_front_checkout', chilled: 'equip_front_chilled' } as const;
+upgrades.push(
+  {
+    id: FRONT.checkout, name: 'Cash register', desc: 'Customer orders pay 25% more.',
+    cost: 2400, currency: 'macarons', effect: { type: 'customerMult', mult: 1.25 },
+    requires: { earned: 960 }, icon: 'prop:front:1',
+    zh: { name: '收銀台', desc: '櫃檯裝上收銀機，客人訂單收入增加 25%。' },
+  },
+  {
+    id: FRONT.chilled, name: 'Chilled display case', desc: 'Keep macarons chilled beside the register. Customer orders pay another 40% more.',
+    cost: 7800, currency: 'macarons', effect: { type: 'customerMult', mult: 1.4 },
+    requires: { earned: 3120, upgrade: FRONT.checkout }, icon: 'prop:front:2',
+    zh: { name: '冷藏展示櫃', desc: '收銀台旁加裝冷藏櫃，客人訂單收入再增加 40%。' },
+  },
+);
+
 // Kitchen equipment: four stations × three tiers. Each tier is a visible upgrade on the factory floor
 // and a global production multiplier. Costs climb one order of magnitude per step across the whole game.
 export const STATIONS = ['mixer', 'piping', 'oven', 'box'] as const;

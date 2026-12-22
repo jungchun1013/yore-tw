@@ -35,7 +35,7 @@ export interface UpgradeDef {
   currency: 'macarons' | 'stars';
   effect: UpgradeEffect;
   /** visible once this requirement is met */
-  requires?: { gen?: string; count?: number; clicks?: number; earned?: number };
+  requires?: { gen?: string; count?: number; clicks?: number; earned?: number; upgrade?: string };
   icon: string;
 }
 

@@ -3,6 +3,7 @@ import { FURNITURE_ITEMS, FURNITURE_BY_ID, FURNITURE_SLOTS, FURNITURE_BONUS } fr
 import { furniturePreview } from '../game/sprites/pixel';
 import { fmt, fmtInt } from '../core/format';
 import { el, openModal, toast } from './dom';
+import { icon as uiIcon } from './icons';
 import { FURNITURE_ZH } from '../content/zh';
 import { t, lang } from '../i18n';
 
@@ -28,9 +29,9 @@ export function showFurniture(ctrl: GameController): void {
       const onFloor = s.furnitureSlots.includes(f.id);
       const actions = el('div', { class: 'actions' });
       if (!owned) {
-        const b = el('button', { class: 'btn buy', 'data-buy-furniture': f.id }, [`🍪 ${fmtInt(f.cost)}`]) as HTMLButtonElement;
+        const b = el('button', { class: 'btn buy', 'data-buy-furniture': f.id }, [el('span', { class: 'c' }, [uiIcon('macaron', t('macarons')), ' ', fmtInt(f.cost)])]) as HTMLButtonElement;
         b.disabled = s.macarons < f.cost;
-        b.onclick = () => { if (ctrl.buyFurniture(f.id)) { toast(`${text(f.id, f).name} ✓`); render(); } };
+        b.onclick = () => { if (ctrl.buyFurniture(f.id)) { toast(text(f.id, f).name, '', 'check'); render(); } };
         actions.append(b);
       } else if (onFloor) {
         const b = el('button', { class: 'btn' }, [t('putAway')]);

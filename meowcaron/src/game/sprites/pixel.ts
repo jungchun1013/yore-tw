@@ -345,7 +345,7 @@ function px(ctx: CanvasRenderingContext2D, x: number, y: number, color: string) 
   ctx.fillRect(x, y, 1, 1);
 }
 
-function drawTemplate(ctx: CanvasRenderingContext2D, rows: string[], ox: number, oy: number, colors: Record<string, string>) {
+export function drawTemplate(ctx: CanvasRenderingContext2D, rows: string[], ox: number, oy: number, colors: Record<string, string>) {
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const ch = row[x];
@@ -859,10 +859,53 @@ export function propRows(name: string, tier = 0): number {
   const t = Math.max(0, Math.min(3, tier));
   return PROP_NAMES.includes(name) ? 24 : (PROP_TIERS[name] ?? PROP_TIERS.box)[t].length;
 }
+
+/** The till also appears at native size on the smallest counter. */
+function frontProp(chilled: boolean): HTMLCanvasElement {
+  const rows = chilled ? [
+    '.llllllllllllllllllll.',
+    'lbbbbbbbbbbbbbbbbbbbbs',
+    'sbhhhhbbbbbbbbbbbbbbbs',
+    'sbhhbbbbbbbbbbbbbbbbbs',
+    ...Array<string>(8).fill('sbbbbbbbbbbbbbbbbbbbbs'),
+    'slllllllllllllllllllls',
+    'ssssssssssssssssssssss',
+    'iiiiiiiiiiiiiiiiiiiiiw',
+    'wwwwwwwwwwwwwwsssyywwk',
+    '.kkkkkkkkkkkkkkkkkkkk.',
+  ] : [
+    '..dddddddd..',
+    '..dbtbtbbd..',
+    '..dbtbtbbd..',
+    '..dddddddd..',
+    '.iiiiiiiiiw.',
+    '.whwhwhwyrk.',
+    'iwhwhwhwyrkw',
+    'wwwwwwwwwwwk',
+    'kkkkkkkkkkkk',
+    'kwwwhhhhwwwk',
+    'kwwweeeewwwk',
+    '.eeeeeeeeee.',
+  ];
+  const c = makeCanvas(rows[0].length, rows.length);
+  const ctx = c.getContext('2d')!;
+  drawTemplate(ctx, rows, 0, 0, {
+    b: shop.sky, s: shop.steelShade, l: shop.steelLight, t: shop.teal,
+    h: shop.cream, i: shop.enamelLight, w: shop.enamelShade, y: shop.honey,
+    r: shop.berry, k: shop.enamelEdge, d: shop.coffee, e: shop.teaEdge,
+  });
+  if (chilled) {
+    ctx.drawImage(shelfMacaronCanvas('pink'), 2, 5);
+    ctx.drawImage(shelfMacaronCanvas('mint'), 12, 5);
+  }
+  return c;
+}
+
 export function propCanvas(name: string, tier = 0, density = 1): HTMLCanvasElement {
   const t = Math.max(0, Math.min(3, tier));
   const ov = overrideCanvas(`prop:${name}:${t}`);
   if (ov) return scaleObject(ov, density);
+  if (name === 'front') return scaleObject(frontProp(t === 2), density);
   if (PROP_NAMES.includes(name)) return scaleObject(objectProp(name, t), density / SHOP_GRID);
   if (density !== 1) return scaleObject(propCanvas(name, t), density);
   const rows = (PROP_TIERS[name] ?? PROP_TIERS.box)[t];
@@ -1016,42 +1059,8 @@ export function sackCanvas(density = SHOP_GRID): HTMLCanvasElement {
   return scaleObject(objectSack(), density / SHOP_GRID);
 }
 
-/** Patting upgrades: a paw pressing down (🫳), with a different flourish per upgrade. 16x16. */
-const PAW = [ // a cat's paw pads seen from below: four toe beans over the big pad
-  '.....###.###.....',
-  '....#ppp#ppp#....',
-  '.####ppp#ppp####.',
-  '#ppp#ppp#ppp#ppp#',
-  '#ppp#########ppp#',
-  '#ppp#.......#ppp#',
-  '.###.#######.###.',
-  '....#ppppppp#....',
-  '...#ppppppppp#...',
-  '...#ppppppppp#...',
-  '....#ppppppp#....',
-  '.....#ppppp#.....',
-  '......#ppp#......',
-  '.......###.......',
-];
-const PAW_FLAIR: Record<string, { at: [number, number]; rows: string[] }[]> = {
-  click1: [],                                                                                                       // soft paws: just the pads
-  click2: [{ at: [19, 1], rows: ['.P.', 'PPP', '.P.'] }, { at: [19, 11], rows: ['.P.', 'PPP', '.P.'] }],              // toe beans: pink pops
-  click3: [{ at: [2, 16], rows: ['eeeeeeeeeeeee'] }, { at: [4, 17], rows: ['e.e.e.e.e'] }],                           // double pat: two ripples
-  click4: [{ at: [18, 3], rows: ['..y', '.y.', 'y..', 'y..', 'y..', '.y.', '..y'] }, { at: [20, 1], rows: ['..y', '.y.', 'y..', 'y..', 'y..', 'y..', 'y..', '.y.', '..y'] }], // purr: sound arcs
-  click5: [{ at: [18, 4], rows: ['eee', '...', 'eeeee', '...', 'eee'] }, { at: [18, 12], rows: ['eeee'] }],            // zoomies: speed lines
-  pct1: [{ at: [18, 5], rows: ['eeee', '....', 'eeee', '....', 'eeee'] }],                                            // whisker sense: whiskers
-  pct2: [{ at: [18, 11], rows: ['.y.y.', 'yyyyy', '.y#y.', 'yyyyy', '.y.y.'] }],                                       // kitchen sync: a gear
-  pct3: [{ at: [18, 0], rows: ['.h.h.', 'hhhhh', 'hhhhh', '.hhh.', '..h..'] }, { at: [19, 12], rows: ['.w.', 'www', '.w.'] }], // nine lives: heart + sparkle
-};
 export function patCanvas(variant: string): HTMLCanvasElement {
-  const ov = overrideCanvas(`pat:${variant}`);
-  if (ov) return ov;
-  if (variant in PAW_FLAIR) return objectPat(variant);
-  const c = makeCanvas(24, 18);
-  const ctx = c.getContext('2d')!;
-  drawTemplate(ctx, PAW, 0, 1, { '#': OUTLINE, p: '#F3B6C6' });
-  for (const f of PAW_FLAIR[variant] ?? PAW_FLAIR.click1) drawTemplate(ctx, f.rows, f.at[0], f.at[1], { e: '#9C8A82', P: '#F28CA3', y: '#F4C65A', h: '#F28CA3', w: '#FFE28A', '#': OUTLINE });
-  return c;
+  return overrideCanvas(`pat:${variant}`) ?? objectPat(variant);
 }
 
 // Both straight and curved sections sample the same eight-pixel weave.
@@ -1126,12 +1135,12 @@ export function bubbleCanvas(kind: 'macaron' | 'note' | 'heart' | 'shades' | 'mo
 
 const EMOTES: Record<string, string[]> = {
   scratch: [ // three claw marks
-    'w..w..w.',
-    '.w..w..w',
-    '..w..w..',
-    '...w..w.',
-    'w...w...',
-    '.w...w..',
+    'a..a..a.',
+    '.a..a..a',
+    '..a..a..',
+    '...a..a.',
+    'a...a...',
+    '.a...a..',
   ],
   speed: [ // ))) motion lines
     '#..#..#.',
@@ -1282,12 +1291,48 @@ const EMOTES: Record<string, string[]> = {
   ],
 };
 export const EMOTE_NAMES = Object.keys(EMOTES);
-export function emoteCanvas(name: string, accent = '#F28CA3'): HTMLCanvasElement {
+export function emoteCanvas(name: string, accent = name === 'scratch' ? '#FFFFFF' : '#F28CA3'): HTMLCanvasElement {
   const ov = overrideCanvas(`emote:${name}`, { '#F28CA3': accent });
   if (ov) return ov;
   const rows = EMOTES[name] ?? EMOTES.heart;
   const c = makeCanvas(rows[0].length, rows.length);
   drawTemplate(c.getContext('2d')!, rows, 0, 0, { a: accent, A: accent + 'aa', w: '#FFFFFF', '#': '#5A4038', y: '#F2C94C', r: '#E8453C', p: '#F3B6C6', b: '#C4DEF5' });
+  return c;
+}
+
+// Each cell covers two CSS pixels in the production row and its percentage badges.
+const productionArrow = ['..a..', '.aaa.', 'aaaaa', '..a..', '..a..', '..a..'];
+const productionArt = {
+  heat: [
+    '...o...',
+    '...oo..',
+    '..ooo..',
+    'r.ooyor',
+    'rooyyor',
+    '.rywyr.',
+    '..rrr..',
+  ],
+  heart: [
+    '.pp.pp.',
+    'phppppp',
+    'pppppps',
+    'pppppps',
+    '.pppps.',
+    '..pps..',
+    '...s...',
+  ],
+  up: productionArrow,
+  down: [...productionArrow].reverse(),
+};
+export type ProductionIcon = keyof typeof productionArt;
+export function productionIconCanvas(name: ProductionIcon): HTMLCanvasElement {
+  const rows = productionArt[name];
+  const c = makeCanvas(rows[0].length, rows.length);
+  drawTemplate(c.getContext('2d')!, rows, 0, 0, {
+    o: shop.fire, r: shop.clay, y: '#FFDA68', w: shop.cream,
+    p: '#FA80AE', h: '#FFE1EF', s: '#C74D80',
+    a: name === 'up' ? '#43714A' : '#B85C3C',
+  });
   return c;
 }
 

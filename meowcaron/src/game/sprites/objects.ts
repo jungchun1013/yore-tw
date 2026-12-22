@@ -558,16 +558,38 @@ export function objectProp(name: string, tier: number): HTMLCanvasElement {
   return finish();
 }
 
+// The codex button and all patting upgrades share one flat paw print.
+export const PAW_PRINT = [
+  '..pp..pp..',
+  '..pp..pp..',
+  '..........',
+  'pp......pp',
+  'pp..pp..pp',
+  '...pppp...',
+  '..pppppp..',
+  '.pppppppp.',
+  '.pppppppp.',
+  '..pp..pp..',
+];
+export const PAW_INK = '#DB7397';
+
 export function objectPat(variant: string): HTMLCanvasElement {
-  const { rect, oval, finish } = brush(24, 24);
-  const color = variant === 'click2' ? berry : coral;
-  oval(5, 10, 14, 14, color);
-  for (const [a, b] of [[0, 6], [6, 0], [13, 0], [18, 6]]) oval(a, b, 6, 6, color);
-  if (variant === 'click3') { rect(2, 21, 3, 1, teal); rect(1, 19, 2, 1, teal); }
-  if (variant === 'click4' || variant === 'pct1') { for (let y = 9; y < 18; y += 4) { rect(0, y, 3, 1, wheat); rect(21, y, 3, 1, wheat); } }
-  if (variant === 'click5') { rect(0, 5, 7, 1, wheat); rect(0, 9, 4, 1, wheat); rect(0, 13, 3, 1, wheat); }
-  if (variant === 'pct2') { rect(16, 16, 8, 8, teal); rect(19, 17, 2, 6, cream); rect(17, 19, 6, 2, cream); }
-  if (variant === 'pct3') { rect(17, 1, 2, 2, berry); rect(21, 1, 2, 2, berry); rect(17, 3, 6, 2, berry); rect(18, 5, 4, 1, berry); rect(19, 6, 2, 1, berry); }
-  if (variant === 'click2') { rect(20, 6, 3, 1, honey); rect(21, 5, 1, 3, honey); }
+  const { rect, finish } = brush(12, 12);
+  const color = variant === 'click2' ? '#CC5586' : PAW_INK;
+  PAW_PRINT.forEach((row, y) => [...row].forEach((cell, x) => {
+    if (cell === 'p') rect(x + 1, y + 1, 1, 1, color);
+  }));
+  // Only the corner marks change with the upgrade.
+  const cross = (x: number, y: number, ink: string) => {
+    rect(x - 1, y, 3, 1, ink); rect(x, y - 1, 1, 3, ink);
+  };
+  const dash = shop.steelShade;
+  if (variant === 'click2') cross(10, 1, honey);
+  if (variant === 'click3') { rect(0, 9, 1, 2, teal); rect(1, 11, 2, 1, teal); rect(1, 10, 1, 1, teal); }
+  if (variant === 'click4') { rect(10, 1, 1, 2, teal); rect(11, 0, 1, 4, teal); }
+  if (variant === 'click5') { rect(0, 0, 3, 1, dash); rect(0, 2, 2, 1, dash); }
+  if (variant === 'pct1') { for (const x of [0, 10]) { rect(x, 6, 2, 1, dash); rect(x, 8, 2, 1, dash); } }
+  if (variant === 'pct2') cross(10, 10, teal);
+  if (variant === 'pct3') { rect(9, 0, 1, 1, shop.clay); rect(11, 0, 1, 1, shop.clay); rect(9, 1, 3, 1, shop.clay); rect(10, 2, 1, 1, shop.clay); }
   return finish();
 }

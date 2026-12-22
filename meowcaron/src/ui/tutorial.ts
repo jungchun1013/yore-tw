@@ -3,6 +3,7 @@ import { genCostN } from '../core/economy';
 import { CAT_BY_ID } from '../content/cats';
 import { t } from '../i18n';
 import { el } from './dom';
+import { icon } from './icons';
 
 /**
  * One-time hints with a spotlight following the current character or control.
@@ -76,7 +77,7 @@ export function initTutorial(ctrl: GameController): void {
     active = step; scrolled = ''; isDone = step.start?.(ctrl) ?? null;
     node = el('div', { class: 'coach', 'data-step': step.id }, [
       el('div', { class: 'coach-light', 'aria-hidden': 'true' }),
-      el('div', { class: 'coach-bubble', role: 'status' }, [el('span', {}, [label(step)]), el('button', { class: 'coach-ok', 'aria-label': t('gotIt') }, ['✓'])]),
+      el('div', { class: 'coach-bubble', role: 'status' }, [el('span', {}, [label(step)]), el('button', { class: 'coach-ok', 'aria-label': t('gotIt') }, [icon('check')])]),
     ]);
     node.querySelector<HTMLButtonElement>('.coach-ok')!.onclick = (e) => {
       e.stopPropagation();

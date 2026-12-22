@@ -439,6 +439,7 @@ test('patting heat: after Soft paws, steady tapping lifts passive production and
   expect(s.heat).toBeGreaterThan(2.9); // 50 pats × 0.06 % = 3 %
   expect(s.heat).toBeLessThan(3.1);
   await expect(page.locator('#heat-badge')).toBeVisible();
+  await expect(page.locator('#heat-badge img[data-icon="heat"]')).toBeVisible();
   await expect(page.locator('#heat-badge')).toContainText('3');
   const cpsHot = await page.evaluate(() => window.__mc!.ctrl.cps());
   await page.waitForTimeout(6500); // 3 s grace, then it cools 1 %/s
@@ -454,7 +455,7 @@ test('slacking: a napping cat lowers production and lights the ↓ indicator; ta
   const cpsBefore = await page.evaluate(() => window.__mc!.ctrl.cps());
   await page.waitForFunction(() => window.__mc!.debug!.social('nap') && !!window.__mc!.debug!.napper(), null, { timeout: 40000, polling: 500 });
   await expect(page.locator('#hud-slack')).toBeVisible();
-  await expect(page.locator('#hud-slack')).toContainText('↓');
+  await expect(page.locator('#hud-slack img[data-icon="down"]')).toBeVisible();
   const s = await state(page);
   expect(s.slack.nap).toBeGreaterThanOrEqual(1);
   const cpsSlack = await page.evaluate(() => window.__mc!.ctrl.cps());

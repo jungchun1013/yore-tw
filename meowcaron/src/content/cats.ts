@@ -29,7 +29,7 @@ export const SPECIAL_CATS: Record<string, { label: string; blurb: string; tone: 
   influencer: { label: 'Meowstagram', blurb: 'Pet it when it glows: posts a photo; followers bring customers faster. One post every 4 h.', tone: 'rose' },
   deity: { label: 'Blessing', blurb: 'Pet it when it glows: ×1.5 production for 10 min (+0.1 per extra Deity, up to ×2) + 5 min of production. Recharges hourly.', tone: 'gold' },
   timecat: { label: 'Time warp', blurb: 'Pet it when it glows: ×2 speed for 5 min. +2 h of full-speed offline baking each. Recharges every 2 h.', tone: 'sky' },
-  cosmic: { label: 'Stardust', blurb: 'Pet it when it glows: a rain of stardust — +1 stardust (10 = 1 permanent ★) and 10 min of production. +10% prestige stars each. Recharges every 3 h.', tone: 'cosmic' },
+  cosmic: { label: 'Stardust', blurb: 'Pet it when it glows: a rain of stardust — +1 stardust (10 = 1 permanent star) and 10 min of production. +10% prestige stars each. Recharges every 3 h.', tone: 'cosmic' },
   rainbow: { label: 'Nyan dash', blurb: 'Pet it when it glows: zooms across the shop with rainbows, chiptune and +2 min of production. Recharges hourly.', tone: 'rainbow' },
 };
 

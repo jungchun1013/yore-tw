@@ -1,14 +1,58 @@
-/** Tiny WebAudio synth so the game ships without audio files. */
+import yowl from '../assets/cats/01-long-yowl.wav';
+import cute from '../assets/cats/02-cute-meow.wav';
+import curious from '../assets/cats/03-curious-mrr.wav';
+import bleat from '../assets/cats/04-bleat.wav';
+import purr from '../assets/cats/05-purr.wav';
+
+const catClips = { yowl, cute, curious, bleat, purr };
+type CatVoice = keyof typeof catClips;
+
+// Keep each cat's register across reactions, even when everyone uses the same counter meow.
+const voiceSemitones: Readonly<Record<string, number>> = {
+  manager: -6, cosmic: -4, timecat: -3, deity: -2, baker: -1, influencer: 0,
+  courier: 1, apprentice: 2, patissier: 3, rainbow: 4, kitten: 6,
+};
+function voicePitch(gen: string): number {
+  return 2 ** ((voiceSemitones[gen] ?? 0) / 12);
+}
+
+/** Give the caught-in-the-act "nia?" a small dip, then open the vowel as the pitch rises. */
+function questionVoice(ctx: AudioContext, sample: AudioBufferSourceNode): BiquadFilterNode {
+  const rate = sample.playbackRate.value;
+  const start = ctx.currentTime;
+  // Follow the clip's syllable timing even for the manager's longer, lower meow.
+  const at = (seconds: number) => start + seconds / rate;
+  sample.detune.setValueAtTime(0, at(0.06));
+  sample.detune.linearRampToValueAtTime(-90, at(0.14));
+  sample.detune.linearRampToValueAtTime(320, at(0.27));
+  // Muffle the initial nasal hum, open to a bright "i", then round it off to "a".
+  const vowel = ctx.createBiquadFilter();
+  vowel.type = 'lowpass';
+  vowel.Q.value = 3;
+  vowel.frequency.value = 305 * rate;
+  vowel.frequency.setValueAtTime(305 * rate, at(0.066));
+  vowel.frequency.exponentialRampToValueAtTime(2000 * rate, at(0.132));
+  vowel.frequency.exponentialRampToValueAtTime(1110 * rate, at(0.225));
+  sample.connect(vowel);
+  return vowel;
+}
+
+/** Samples and synthesised cues share one master gain. */
 export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  enabled = true;
+  private catBuffers = new Map<CatVoice, Promise<AudioBuffer | null>>();
+  private lastCatVoice = -Infinity;
+  private soundEnabled = true;
   private adMuted = false;
+  get enabled(): boolean { return this.soundEnabled; }
+  set enabled(value: boolean) { this.soundEnabled = value; this.syncVolume(); }
   get muted(): boolean { return this.adMuted; }
-  set muted(playing: boolean) {
-    this.adMuted = playing;
-    // Silence already-scheduled notes as well as new sounds.
-    if (this.master) this.master.gain.value = playing ? 0 : 0.25;
+  set muted(playing: boolean) { this.adMuted = playing; this.syncVolume(); }
+
+  private syncVolume(): void {
+    // Silence already-scheduled notes and long purrs as soon as either switch is off.
+    if (this.master) this.master.gain.value = this.enabled && !this.muted ? 0.25 : 0;
   }
 
   private ensure(): AudioContext | null {
@@ -17,11 +61,42 @@ export class Sfx {
       if (!AC) return null;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.25;
+      this.syncVolume();
       this.master.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
     return this.ctx;
+  }
+
+  catVoice(name: CatVoice, gen: string): void {
+    const now = performance.now();
+    if (!this.enabled || this.muted || now - this.lastCatVoice < 385) return;
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    this.lastCatVoice = now;
+    let clip = this.catBuffers.get(name);
+    if (!clip) {
+      clip = fetch(catClips[name]).then(response => {
+        if (!response.ok) throw new Error(response.statusText);
+        return response.arrayBuffer();
+      }).then(bytes => ctx.decodeAudioData(bytes)).catch(() => {
+        this.catBuffers.delete(name); // Retry on the next reaction.
+        return null;
+      });
+      this.catBuffers.set(name, clip);
+    }
+    void clip.then(buffer => {
+      // Don't play a late download after the cat's expression has changed.
+      if (!buffer || !this.enabled || this.muted || !this.master || performance.now() - now > 350) return;
+      const sample = ctx.createBufferSource(), gain = ctx.createGain();
+      sample.buffer = buffer;
+      sample.playbackRate.value = voicePitch(gen);
+      gain.gain.value = 0.72;
+      const vowel = name === 'curious' ? questionVoice(ctx, sample) : null;
+      (vowel ?? sample).connect(gain).connect(this.master);
+      sample.onended = () => { sample.disconnect(); vowel?.disconnect(); gain.disconnect(); };
+      sample.start();
+    });
   }
 
   private tone(freq: number, dur: number, type: OscillatorType = 'sine', when = 0, gain = 1): void {
@@ -89,14 +164,15 @@ export class Sfx {
   }
 
   /** One voiced "yum". Slide from the narrow y to an open vowel, then hum with the mouth shut. */
-  yum(bite: number): void {
+  yum(bite: number, gen: string): void {
     if (!this.enabled || this.muted) return;
     const ctx = this.ensure();
     if (!ctx || !this.master) return;
     const t = ctx.currentTime, end = t + (bite === 2 ? 0.245 : 0.185);
-    const pitch = [710, 805, 750][bite] ?? 710;
+    const register = voicePitch(gen);
+    const pitch = ([710, 805, 750][bite] ?? 710) * register;
     const voice = ctx.createOscillator(), hum = ctx.createOscillator();
-    // Soft kitten voice. Keep the vowel harmonics without the sawtooth buzz.
+    // Shift the vowel formants with the voice, keeping the original bite timing.
     voice.setPeriodicWave(ctx.createPeriodicWave(
       new Float32Array(7), new Float32Array([0, 1, 0.42, 0.22, 0.12, 0.06, 0.025]),
     ));
@@ -109,8 +185,8 @@ export class Sfx {
       const filter = ctx.createBiquadFilter(), level = ctx.createGain();
       filter.type = 'bandpass';
       filter.Q.value = 4;
-      filter.frequency.setValueAtTime(start, t);
-      filter.frequency.linearRampToValueAtTime(vowel, t + 0.055);
+      filter.frequency.setValueAtTime(start * register, t);
+      filter.frequency.linearRampToValueAtTime(vowel * register, t + 0.055);
       level.gain.setValueAtTime(0, t);
       level.gain.linearRampToValueAtTime(gain, t + 0.024);
       level.gain.setValueAtTime(gain, t + 0.083);

@@ -1,3 +1,6 @@
+import type { UiIcon } from '../game/sprites/uiIcons';
+import { icon, iconText } from './icons';
+
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => {
   const el = document.querySelector<T>(sel);
   if (!el) throw new Error(`missing element ${sel}`);
@@ -13,10 +16,17 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<
   return e;
 }
 
-export function toast(msg: string, cls = ''): void {
+export function toast(msg: string, cls = '', motif?: UiIcon): void {
   const root = document.getElementById('toast-root');
   if (!root) return;
-  const t = el('div', { class: `toast ${cls}` }, [msg]);
+  const t = el('div', { class: `pill toast ${cls}` });
+  if (motif) {
+    const badge = icon(motif);
+    t.classList.add('has-start-icon');
+    t.style.setProperty('--pill-icon', badge.width + 'px');
+    t.append(badge);
+  }
+  t.append(el('span', {}, iconText(msg)));
   root.append(t);
   while (root.children.length > 3) root.firstElementChild?.remove();
   setTimeout(() => t.remove(), 3000);
@@ -29,6 +39,8 @@ export function initTooltip(): void {
   const show = (target: HTMLElement) => {
     current = target;
     tip.innerHTML = target.dataset.tip ?? '';
+    const cost = tip.querySelector('.tip-cost');
+    cost?.prepend(icon('macaron'), ' ');
     tip.hidden = false;
     const r = target.getBoundingClientRect();
     const tw = tip.offsetWidth, th = tip.offsetHeight;

@@ -6,7 +6,8 @@ import { ACHIEVEMENTS } from '../content/achievements';
 import { availableUpgrades, genCost, genCostN, maxAffordable, genProduction, globalMultiplier, PRESTIGE, timeToAfford, boostMultiplier, offlineRate, offlineHours, OFFLINE, nextStarAt, lovedCount, PET, heatCap, slackCount, SLACK, SLACK_KINDS } from '../core/economy';
 import { fmt, fmtInt, fmtTime } from '../core/format';
 import { $, el, toast, openModal } from './dom';
-import { catCanvas, iconDataUrl, propPreview, toyCanvas, patCanvas, emoteCanvas, macaronCanvas } from '../game/sprites/pixel';
+import { icon, iconText } from './icons';
+import { catCanvas, iconDataUrl, propPreview, toyCanvas, patCanvas, emoteCanvas, macaronCanvas, productionIconCanvas, type ProductionIcon } from '../game/sprites/pixel';
 import { hasInfluencer } from '../core/economy';
 import { RUSH } from '../core/controller';
 import { showJournal } from './journal';
@@ -51,9 +52,28 @@ export function initPanel(ctrl: GameController): void {
   const hudCpsText = $('#hud-cps-text'), hudClickText = $('#hud-click-text');
   const lovedBadge = $('#loved-badge');
   const heatBadge = $('#heat-badge');
-  const hudSub = $('.hud-sub'), hudSlack = $('#hud-slack');
+  const hudSub = $('.hud-sub'), hudSlack = $('#hud-slack'), hudBonus = $('#hud-active-bonus');
+  const productionIcons = new Map<ProductionIcon, HTMLImageElement>();
+  function productionIcon(name: ProductionIcon, alt = '') {
+    let template = productionIcons.get(name);
+    if (!template) {
+      const art = productionIconCanvas(name);
+      template = el('img', { 'data-icon': name, class: 'production-icon', src: art.toDataURL(), alt: '',
+        width: String(art.width * 2), height: String(art.height * 2) });
+      productionIcons.set(name, template);
+    }
+    const img = template.cloneNode() as HTMLImageElement;
+    img.alt = alt;
+    return img;
+  }
+  const heatIcon = productionIcon('heat'), heartIcon = productionIcon('heart');
+  hudBonus.append(heatIcon, heartIcon, productionIcon('up'));
+  const heatValue = el('span'), loveValue = el('span');
+  heatBadge.append(productionIcon('heat', t('heatName')), heatValue);
+  lovedBadge.append(productionIcon('heart', t('lovedName')), loveValue);
+  const downIcon = productionIcon('down');
   const slackIcon: Record<string, string> = { nap: emoteCanvas('zzz').toDataURL(), love: emoteCanvas('love').toDataURL(), fight: emoteCanvas('anger', '#E8453C').toDataURL(), window: emoteCanvas('dream').toDataURL(), play: emoteCanvas('scratch', '#9C8A82').toDataURL(), eat: bitten(macaronCanvas('pink')).toDataURL() };
-  let slackSig = '';
+  let slackSig = '', bonusSig = '';
   const gramBadge = $('#gram-badge'), gramCount = $('#gram-count');
   $('#star-bonus').textContent = `+${Math.round(PRESTIGE.bonusPerStar * 100)}%`;
 
@@ -65,6 +85,13 @@ export function initPanel(ctrl: GameController): void {
     for (const x of $('#buy-amount').children) x.classList.toggle('on', x === b);
     catSig = '';
   });
+
+  const toolbar = { journal: 'journal', codex: 'codex', feed: 'camera', furniture: 'chair', achievements: 'trophy', settings: 'settings' } as const;
+  for (const [id, motif] of Object.entries(toolbar)) {
+    const button = $<HTMLButtonElement>('#btn-' + id);
+    button.setAttribute('aria-label', button.title);
+    button.replaceChildren(icon(motif));
+  }
 
   // header buttons
   $('#btn-achievements').addEventListener('click', () => showAchievements(ctrl));
@@ -81,8 +108,8 @@ export function initPanel(ctrl: GameController): void {
     const body = el('div', {}, [
       el('h2', {}, [t('prestigeQ')]),
       el('p', {}, [t('prestigeBody')]),
-      el('div', { class: 'big' }, [`+${gain} ★`]),
-      el('p', { class: 'muted small' }, [t('prestigeAfter', { p: Math.round(PRESTIGE.bonusPerStar * 100), n: ctrl.state.stars + gain, m: (1 + (ctrl.state.stars + gain) * PRESTIGE.bonusPerStar).toFixed(2) })]),
+      el('div', { class: 'big' }, [`+${gain} `, icon('star', t('starUnit'), 4)]),
+      el('p', { class: 'muted small' }, iconText(t('prestigeAfter', { p: Math.round(PRESTIGE.bonusPerStar * 100), n: ctrl.state.stars + gain, m: (1 + (ctrl.state.stars + gain) * PRESTIGE.bonusPerStar).toFixed(2) }))),
     ]);
     const actions = el('div', { class: 'actions' });
     const cancel = el('button', { class: 'btn' }, [t('notYet')]);
@@ -141,22 +168,24 @@ export function initPanel(ctrl: GameController): void {
       info.title = t('openJournal');
       const prod = genProduction(s, r.def) * globalMultiplier(s) * boostMultiplier(s, now);
       const each = r.def.baseProd * (prod / Math.max(1e-9, r.def.baseProd * r.owned) || globalMultiplier(s) * boostMultiplier(s, now));
-      if (special) { const st = specialText(r.def.id); info.append(el('div', { class: 'special-tag', 'data-tip': `<b>✦ ${st.label}</b>${st.blurb}` }, [`✦ ${st.label}`])); } // the glow on the cat itself is the only cue
+      if (special) { const st = specialText(r.def.id); info.append(el('div', { class: 'special-tag', 'data-tip': `<b>${st.label}</b>${st.blurb}` }, [icon('dust', '', 1), ' ', st.label])); } // the glow on the cat itself is the only cue
       info.append(
         el('div', { class: 'name' }, [nameOf(r.def), el('span', { class: 'owned' }, [r.owned ? `×${r.owned}` : ''])]),
         el('div', { class: 'meta' }, [r.owned ? `${fmt(prod)}/${t('sec')} ${t('total')} · ${fmt(each)}/${t('sec')} ${t('each')}` : `${fmt(each)}/${t('sec')} ${t('each')}`]),
       );
       const lovedHere = lovedCount(s, now, r.def.id);
-      if (lovedHere > 0) info.append(el('div', { class: 'loved' }, [t('petted', { n: lovedHere, p: Math.round(lovedHere * PET.lovedEach * 100) })]));
+      if (lovedHere > 0) info.append(el('div', { class: 'pill has-start-icon loved' }, [
+        productionIcon('heart', t('lovedName')), el('span', {}, [t('bonusPct', { n: Math.round(lovedHere * PET.lovedEach * 100) })]),
+      ]));
       const mine = catUps.filter((u) => u.effect.type === 'genMult' && u.effect.gen === r.def.id);
       if (mine.length) {
         const strip = el('div', { class: 'row-upgrades' });
         for (const u of mine) {
           const b = el('button', { class: `upg small ${u.cost <= money ? '' : 'cant'}`, 'data-upgrade': u.id, 'aria-label': nameOf(u),
-            'data-tip': `<b>${nameOf(u)}</b>${descOf(u)}<br><span class="tip-cost">🍪 ${fmtInt(u.cost)}</span>` }, [
+            'data-tip': `<b>${nameOf(u)}</b>${descOf(u)}<br><span class="tip-cost">${fmtInt(u.cost)}</span>` }, [
             el('img', { src: upgradeIcon(u.icon), alt: '' }), el('span', { class: 'cost' }, [fmt(u.cost)]),
           ]);
-          b.onclick = (e) => { e.stopPropagation(); if (ctrl.buyUpgrade(u.id)) toast(`${nameOf(u)} ✓`); };
+          b.onclick = (e) => { e.stopPropagation(); if (ctrl.buyUpgrade(u.id)) toast(nameOf(u), '', 'check'); };
           strip.append(b);
         }
         info.append(strip);
@@ -164,7 +193,7 @@ export function initPanel(ctrl: GameController): void {
       const can = r.cost <= money;
       const btn = el('button', { class: 'btn buy', 'data-buy': r.def.id }, [
         el('span', { class: 'n' }, [`${t('hire')} ×${r.n}`]),
-        el('span', { class: 'c' }, [`🍪 ${fmtInt(r.cost)}`]),
+        el('span', { class: 'c' }, [icon('macaron', t('macarons')), ' ', fmtInt(r.cost)]),
       ]) as HTMLButtonElement;
       btn.disabled = !can;
       if (!can) { const eta = timeToAfford(s, r.cost, now); btn.title = isFinite(eta) ? t('affordableIn', { t: fmtTime(eta) }) : t('keepPatting'); }
@@ -197,10 +226,10 @@ export function initPanel(ctrl: GameController): void {
     patHint.textContent = pats.length ? '' : nextHint('pat');
     const mk = (u: typeof all[number]) => {
       const b = el('button', { class: `upg ${u.cost <= s.macarons ? '' : 'cant'}`, 'data-upgrade': u.id, 'aria-label': nameOf(u),
-        'data-tip': `<b>${nameOf(u)}</b>${descOf(u)}<br><span class="tip-cost">🍪 ${fmtInt(u.cost)}</span>` }, [
+        'data-tip': `<b>${nameOf(u)}</b>${descOf(u)}<br><span class="tip-cost">${fmtInt(u.cost)}</span>` }, [
         el('img', { src: upgradeIcon(u.icon), alt: '' }), el('span', { class: 'cost' }, [fmt(u.cost)]),
       ]);
-      b.onclick = () => { if (ctrl.buyUpgrade(u.id)) toast(`${nameOf(UPGRADE_BY_ID[u.id])} ✓`); };
+      b.onclick = () => { if (ctrl.buyUpgrade(u.id)) toast(nameOf(UPGRADE_BY_ID[u.id]), '', 'check'); };
       return b;
     };
     patEl.replaceChildren(...pats.map(mk));
@@ -218,19 +247,24 @@ export function initPanel(ctrl: GameController): void {
     starShop.replaceChildren(...STAR_UPGRADES.map((u) => {
       const bought = s.starUpgrades.includes(u.id);
       const node = el('div', { class: 'cat', 'data-star': u.id });
-      const btn = el('button', { class: 'btn buy', 'data-buy-star': u.id }, [bought ? el('span', { class: 'c' }, [t('owned')]) : el('span', { class: 'c' }, [`★ ${u.cost}`])]) as HTMLButtonElement;
+      const btn = el('button', { class: 'btn buy', 'data-buy-star': u.id }, [bought ? el('span', { class: 'c' }, [t('owned')]) : el('span', { class: 'c' }, [icon('star', t('starUnit')), ' ', String(u.cost)])]) as HTMLButtonElement;
       btn.disabled = bought || s.stars < u.cost;
-      btn.onclick = () => { if (ctrl.buyStarUpgrade(u.id)) toast(`${nameOf(u)} ✓`, 'ach'); };
+      btn.onclick = () => { if (ctrl.buyStarUpgrade(u.id)) toast(nameOf(u), 'ach', 'check'); };
       node.append(el('img', { src: upgradeIcon(u.icon), alt: '' }), el('div', {}, [el('div', { class: 'name' }, [nameOf(u)]), el('div', { class: 'meta' }, [descOf(u)])]), btn);
       return node;
     }));
   };
 
   const stage = $('#stage');
-  const refreshRewards = () => {
-    btnRush.hidden = !ctrl.rushAvailable();
+  const fitRushLabel = () => {
     const label = t(stage.clientWidth < 640 ? 'rushShort' : 'rushLong', { m: RUSH.mult });
     if (rushLabel.textContent !== label) rushLabel.textContent = label;
+  };
+  // Keep the short label in sync with the stage even between reward polls.
+  new ResizeObserver(fitRushLabel).observe(stage);
+  window.addEventListener('mc:lang', fitRushLabel);
+  const refreshRewards = () => {
+    btnRush.hidden = !ctrl.rushAvailable();
     const status = window.yoreAds?.status?.();
     preferences.hidden = !!ctrl.pendingOffline || (status !== 'ask' && status !== 'loading');
     preferences.disabled = status === 'loading';
@@ -255,6 +289,7 @@ export function initPanel(ctrl: GameController): void {
     refreshRewards();
     if (!ctrl.pendingOffline && window.yoreAds?.status?.() === 'unavailable') toast(unavailableNotice());
   });
+  let lastGain = -1, lastStars = -1, lastFragments = -1;
   const renderFast = () => {
     const s = ctrl.state;
     hudMac.textContent = fmtInt(s.macarons);
@@ -264,31 +299,56 @@ export function initPanel(ctrl: GameController): void {
     hudClickText.textContent = ''; // the pat value lives in the paw-upgrade tooltips now
     const gain = ctrl.prestigeStars();
     btnPrestige.disabled = gain < PRESTIGE.minStars;
-    prestigeGain.textContent = `(+${gain} ★)`;
+    if (gain !== lastGain) {
+      prestigeGain.replaceChildren(`(+${gain} `, icon('star', t('starUnit')), ')');
+      lastGain = gain;
+    }
     prestigeHint.textContent = gain < 1 ? t('firstStarHint', { base: fmt(nextStarAt(s)), sofar: fmt(s.allTimeEarned) }) : t('nextStarHint', { n: fmt(nextStarAt(s)) });
     btnRush.disabled = ctrl.adInFlight;
     playtime.textContent = t('footer', { t: fmtTime(s.playTimeMs / 1000) });
-    starsCount.textContent = s.starFragments > 0 ? `${s.stars} ✦${s.starFragments}` : String(s.stars);
+    if (s.stars !== lastStars || s.starFragments !== lastFragments) {
+      starsCount.textContent = String(s.stars);
+      if (s.starFragments > 0) starsCount.append(' ', icon('dust', t('dustUnit'), 1), String(s.starFragments));
+      lastStars = s.stars;
+      lastFragments = s.starFragments;
+    }
     gramBadge.hidden = !hasInfluencer(s) && s.followers === 0;
     gramCount.textContent = fmt(s.followers);
-    // slacking: the per-second line blinks with a ↓ and one icon per reason (zzz / love / fight / window)
+    gramBadge.setAttribute('aria-label', `${t('gramTip')} ${gramCount.textContent}`);
+    // Show active gains and losses separately, even when their effects cancel out.
     const slackN = slackCount(s);
-    const sig = SLACK_KINDS.map((k) => `${k}${s.slack[k]}`).join();
+    const sig = lang() + SLACK_KINDS.map((k) => s.slack[k]).join();
     if (sig !== slackSig) {
       slackSig = sig;
       hudSub.classList.toggle('slack', slackN > 0);
       hudSlack.hidden = slackN === 0;
       if (slackN > 0) {
-        hudSlack.replaceChildren(' ↓', ...SLACK_KINDS.filter((k) => s.slack[k] > 0).map((k) => el('img', { src: slackIcon[k], alt: k, class: 'slack-icon' })));
+        const icons = SLACK_KINDS.filter((k) => s.slack[k] > 0)
+          .map((k) => el('img', { src: slackIcon[k], alt: k === 'nap' ? 'zzz' : k, class: 'slack-icon' }));
+        hudSlack.replaceChildren(...icons, downIcon);
         hudSlack.title = t('slackTip', { n: Math.round(Math.min(SLACK.max, slackN * SLACK.perCat) * 100) });
+        hudSlack.setAttribute('aria-label', hudSlack.title);
+      } else {
+        hudSlack.replaceChildren();
+        hudSlack.removeAttribute('title');
+        hudSlack.removeAttribute('aria-label');
       }
     }
     const heat = Math.min(s.heat, heatCap(s));
-    heatBadge.hidden = heat < 0.5;
-    if (heat >= 0.5) heatBadge.textContent = t('heatPill', { n: heat.toFixed(heat < 10 ? 1 : 0) });
+    const heatPct = heat >= 0.5 ? heat.toFixed(heat < 10 ? 1 : 0) : '';
     const lovedAll = lovedCount(s, ctrl.now());
-    lovedBadge.hidden = lovedAll === 0;
-    if (lovedAll > 0) lovedBadge.textContent = t('petted', { n: lovedAll, p: Math.round(lovedAll * PET.lovedEach * 100) });
+    const bonus = `${lang()}:${heatPct}:${lovedAll}`;
+    if (bonus !== bonusSig) {
+      bonusSig = bonus;
+      const lovePct = Math.round(lovedAll * PET.lovedEach * 100);
+      heatIcon.hidden = heatBadge.hidden = !heatPct;
+      heartIcon.hidden = lovedBadge.hidden = !lovedAll;
+      hudBonus.hidden = !heatPct && !lovedAll;
+      if (heatPct) heatValue.textContent = t('bonusPct', { n: heatPct });
+      if (lovedAll) loveValue.textContent = t('bonusPct', { n: lovePct });
+      hudBonus.title = [heatPct && t('heatTip', { n: heatPct }), lovedAll && t('lovedTip', { n: lovePct })].filter(Boolean).join(' · ');
+      hudBonus.setAttribute('aria-label', hudBonus.title);
+    }
   };
 
   let lastSlow = 0;
@@ -301,12 +361,12 @@ export function initPanel(ctrl: GameController): void {
   requestAnimationFrame(loop);
 
   ctrl.on((e: GameEvent) => {
-    if (e.type === 'achievement') { const a = ACHIEVEMENTS.find((x) => x.id === e.id); if (a) toast(`🏆 ${nameOf(a)}`, 'ach'); }
+    if (e.type === 'achievement') { const a = ACHIEVEMENTS.find((x) => x.id === e.id); if (a) toast(nameOf(a), 'ach', 'trophy'); }
     if (e.type === 'diary' && (e.entry.kind === 'post' || e.entry.snap)) { const entry = e.entry; setTimeout(() => showPost(entry, ctrl.state.followers), e.entry.snap ? 400 : 1700); } // after the banner fades
-    if (e.type === 'rainbow') { catSig = ''; if (e.burst > 0) toast(t('nyanDash', { n: fmt(e.burst) }), 'ach'); else toast(t('rainbowFound'), 'ach'); }
-    if (e.type === 'bless') toast(t('blessToast', { m: e.mult.toFixed(2), n: fmt(e.burst) }), 'ach');
-    if (e.type === 'warp') toast(t('warpToast', { m: e.mult, s: e.seconds }), 'ach');
-    if (e.type === 'stardust') toast(e.starGained ? t('dustFull') : t('dust', { n: e.fragments }), 'ach');
+    if (e.type === 'rainbow') { catSig = ''; toast(e.burst > 0 ? t('nyanDash', { n: fmt(e.burst) }) : t('rainbowFound'), 'ach', 'rainbow'); }
+    if (e.type === 'bless') toast(t('blessToast', { m: e.mult.toFixed(2), n: fmt(e.burst) }), 'ach', 'sparkle');
+    if (e.type === 'warp') toast(t('warpToast', { m: e.mult, s: e.seconds }), 'ach', 'hourglass');
+    if (e.type === 'stardust') toast(e.starGained ? t('dustFull') : t('dust', { n: e.fragments }), 'ach', 'dust');
     if (e.type === 'bless' || e.type === 'warp' || e.type === 'stardust') { catSig = ''; upSig = ''; }
     if (e.type === 'buy' || e.type === 'upgrade' || e.type === 'prestige' || e.type === 'boost' || e.type === 'reset' || e.type === 'offline') { catSig = ''; upSig = ''; starSig = ''; }
   });
@@ -330,8 +390,8 @@ function showPost(entry: DiaryEntry, followers: number): void {
   const card = el('div', { class: 'post', role: 'status' }, [
     el('div', { class: 'post-head' }, [el('img', { src: by ? by.avatar : iconFor('influencer'), alt: '' }), el('div', { html: by ? `${by.handle}<small>${t('taggedYou')} · ${t('followersNew', { f: fmt(followers) })}</small>` : `meowcaron.official<small>${t('followersNew', { f: fmt(followers) })}</small>` })]),
     el('div', { class: 'post-photo' }, [el('img', { src: renderPhoto(entry), alt: '' })]),
-    el('div', { class: 'post-caption' }, [entry.text]),
-    el('div', { class: 'post-likes' }, [t('likesN', { n: fmt(Math.max(3, Math.round(followers * (0.3 + Math.random() * 0.4)))) })]),
+    el('div', { class: 'post-caption' }, iconText(entry.text)),
+    el('div', { class: 'post-likes' }, [icon('heart'), ' ', t('likesN', { n: fmt(Math.max(3, Math.round(followers * (0.3 + Math.random() * 0.4)))) })]),
   ]);
   const dismiss = () => { card.classList.add('leaving'); setTimeout(() => card.remove(), 300); };
   card.onclick = dismiss;
@@ -350,7 +410,7 @@ function showAchievements(ctrl: GameController): void {
   for (const a of sorted) {
     const got = s.achievements.includes(a.id);
     list.append(el('li', { class: `ach-row ${got ? 'done' : ''}` }, [
-      el('span', { class: 'ach-mark' }, [got ? '✓' : '○']),
+      el('span', { class: 'ach-mark' }, [icon(got ? 'check' : 'empty', t(got ? 'achieved' : 'notAchieved'))]),
       el('div', {}, [el('b', {}, [got ? nameOf(a) : '???']), el('div', { class: 'ach-desc' }, [descOf(a)])]),
     ]));
   }
@@ -413,7 +473,7 @@ function showAdChoices(back?: () => void): void {
   const body = el('div', {}, [
     el('h2', {}, [t('adPreferences')]),
     el('p', {}, [t('adExplanation')]),
-    el('a', { href: adPrivacyUrl(), target: '_blank', rel: 'noopener', class: 'ad-privacy' }, [t('adPrivacy') + ' ↗']),
+    el('a', { href: adPrivacyUrl(), target: '_blank', rel: 'noopener', class: 'ad-privacy' }, [t('adPrivacy'), ' ', icon('external')]),
   ]);
   const actions = el('div', { class: 'actions' });
   body.append(actions);
@@ -437,17 +497,20 @@ function showSettings(ctrl: GameController): void {
   const langRow = el('div', { class: 'row settings-row' }, [el('span', {}, [`${t('language')}: ${t('langName')}`]), el('button', { class: 'btn', id: 'btn-lang-switch' }, [t('switchLang')])]);
   const soundBtn = el('button', { class: 'btn', id: 'btn-sound-switch' }, ['']);
   const soundRow = el('div', { class: 'row settings-row' }, [el('span', {}, [t('sound')]), soundBtn]);
-  const syncSound = () => { soundBtn.textContent = ctrl.state.sound ? `🔊 ${t('on')}` : `🔇 ${t('off')}`; };
+  const syncSound = () => {
+    soundBtn.replaceChildren(icon(ctrl.state.sound ? 'speaker' : 'muted'), ' ', t(ctrl.state.sound ? 'on' : 'off'));
+    soundBtn.setAttribute('aria-pressed', String(ctrl.state.sound));
+  };
   soundBtn.onclick = () => { ctrl.toggleSound(); syncSound(); };
   syncSound();
   body.append(soundRow, langRow);
   if (window.yoreAds && ctrl.platform.name === 'adsense') {
-    const link = (href: string, label: string) => el('a', { href, target: '_blank', rel: 'noopener' }, [label + ' ↗']);
+    const link = (href: string, ...label: (Node | string)[]) => el('a', { href, target: '_blank', rel: 'noopener' }, [...label, ' ', icon('external')]);
     const links = el('div', { class: 'settings-row settings-links' }, [
       link(adPrivacyUrl(), t('adSettings')),
     ]);
     const url = window.yoreAds.supportUrl;
-    if (url?.startsWith('https://')) links.append(link(url, '☕ ' + t('support')));
+    if (url?.startsWith('https://')) links.append(link(url, icon('coffee'), ' ', t('support')));
     body.append(links, el('p', { id: 'settings-ad-status', class: 'small muted', hidden: '' }));
   }
   const actions = el('div', { class: 'actions' });
@@ -471,7 +534,7 @@ export function showOfflineModal(ctrl: GameController): void {
   const body = el('div', {}, [
     el('h2', {}, [t('welcomeBack')]),
     el('p', {}, [t(p.capped ? 'offlineBodyLong' : 'offlineBody', { t: fmtTime(p.seconds), h: offlineHours(ctrl.state), p: Math.round(offlineRate(ctrl.state) * 100), tail: Math.round(OFFLINE.tailRate * 100) })]),
-    el('div', { class: 'big', id: 'offline-amount' }, [`🍪 ${fmt(p.amount)}`]),
+    el('div', { class: 'big', id: 'offline-amount' }, [icon('macaron', t('macarons'), 4), ' ', fmt(p.amount)]),
   ]);
   const actions = el('div', { class: 'actions offline-options' });
   const claim = el('button', { class: 'btn primary', id: 'btn-offline-claim' }, [t('collect', { n: fmt(p.amount) })]);

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 async function openGame(page: Page, offline = true, canOffer = true, lang = 'zh') {
   await page.addInitScript(({ offline, canOffer, lang }) => {
@@ -97,6 +97,34 @@ for (const result of ['cancel', 'error'] as const) {
   });
 }
 
+async function expectIcons(group: Locator, icons: string[]) {
+  await expect.poll(() => group.locator('img:visible').evaluateAll(nodes => nodes.map(img => {
+    if (!(img instanceof HTMLImageElement) || !img.complete || !img.naturalWidth) return 'not loaded';
+    return img.matches('.slack-icon') ? img.alt : img.dataset.icon;
+  }))).toEqual(icons);
+}
+
+async function expectIconPill(pill: Locator, height: number, space: number, iconSize = 14) {
+  const geometry = await pill.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    const icon = node.querySelector('img, svg')!.getBoundingClientRect();
+    const label = node.querySelector('span')!.getBoundingClientRect();
+    const radius = box.height / 2;
+    return {
+      height: box.height,
+      iconSize: [icon.width, icon.height],
+      dx: icon.left + icon.width / 2 - (box.left + radius),
+      dy: icon.top + icon.height / 2 - (box.top + radius),
+      space: box.right - label.right - (1 - Math.PI / 4) * radius,
+    };
+  });
+  expect(geometry.height).toBe(height);
+  expect(geometry.iconSize).toEqual([iconSize, iconSize]);
+  expect(Math.abs(geometry.dx)).toBeLessThan(0.5);
+  expect(Math.abs(geometry.dy)).toBeLessThan(0.5);
+  expect(geometry.space).toBeCloseTo(space, 1);
+}
+
 test('heat and love line up under the production card without blocking the stage', async ({ page }) => {
   await openGame(page, false, true, 'en');
   await page.evaluate(() => {
@@ -109,8 +137,42 @@ test('heat and love line up under the production card without blocking the stage
   });
   await expect(page.locator('#heat-badge')).toBeVisible();
   await expect(page.locator('#loved-badge')).toBeVisible();
-  for (const width of [1470, 701, 390, 320]) {
-    await page.setViewportSize({ width, height: width === 701 ? 385 : 840 });
+  await expectIcons(page.locator('#heat-badge'), ['heat']);
+  await expectIcons(page.locator('#loved-badge'), ['heart']);
+  const catBonus = page.locator('[data-cat="kitten"] .loved');
+  await expectIcons(catBonus, ['heart']);
+  await expect(page.locator('#heat-badge')).toHaveText('+1.2%');
+  await expect(page.locator('#loved-badge')).toHaveText('+1%');
+  // Inspect the sprite itself to catch a red heart even when the badge is pink.
+  const pinkShare = await page.locator('#loved-badge img').evaluate((img: HTMLImageElement) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let pink = 0, opaque = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (!pixels[i + 3]) continue;
+      opaque++;
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      if (r > 170 && r > g + 20 && g > 65 && b >= g && b < r) pink++;
+    }
+    return pink / opaque;
+  });
+  expect(pinkShare).toBeGreaterThan(0.25);
+  const followers = page.locator('#gram-badge');
+  const buttonHeight = await page.evaluate(() => matchMedia('(pointer: coarse)').matches ? 44 : 40);
+  for (const [width, height, pillHeight, space] of [
+    [1470, 840, 36, 10], [1024, 500, 26, 8], [820, 840, 26, 8],
+    [701, 385, 24, 5], [390, 840, 24, 5], [320, 840, 24, 5],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expectIconPill(page.locator('#heat-badge'), pillHeight, space);
+    await expectIconPill(page.locator('#loved-badge'), pillHeight, space);
+    await expectIconPill(catBonus, 22, 6);
+    await expectIconPill(followers, buttonHeight, 10, 16);
+    await expectIconPill(page.locator('#stars-badge'), width <= 380 ? 26 : 32, width <= 380 ? 4 : 7);
     const layout = await page.evaluate(() => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       const card = rect('.hud-top'), heat = rect('#heat-badge'), love = rect('#loved-badge');
@@ -123,11 +185,86 @@ test('heat and love line up under the production card without blocking the stage
         followers: gram.right > stage.right - 20 && gram.bottom > stage.bottom - 20,
       };
     });
-    expect(layout).toEqual({ left:true, stacked:width > 900, inline:width <= 900, clear:true, followers:true });
+    const stacked = width > 900 && height > 520;
+    expect(layout).toEqual({ left:true, stacked, inline:!stacked, clear:true, followers:true });
   }
+  await expect(followers).toHaveAccessibleName('Meowstagram followers 12');
+  await followers.focus();
+  await expect(followers).toBeFocused();
+  await followers.press('Enter');
+  await expect(page.locator('#feed-close')).toBeVisible();
 });
 
 for (const lang of ['zh', 'en']) {
+  test('production shows gains and losses together without crowding rewards in ' + lang, async ({ page }) => {
+    await openGame(page, false, true, lang);
+    const boost = page.locator('#hud-active-bonus');
+    const slack = page.locator('#hud-slack');
+    await expect(boost).toBeHidden();
+    await expect(slack).toBeHidden();
+    await page.evaluate(() => {
+      const { ctrl, debug } = window.__mc!;
+      // Freeze Phaser's per-frame report so all six reasons can be laid out together.
+      (debug!.scene() as Phaser.Scene).game.pause();
+      ctrl.state.macarons = 11_147_820;
+      ctrl.state.upgrades.push('click1');
+      ctrl.state.heat = 1.6;
+      ctrl.state.heatAt = Date.now() + 60_000;
+      ctrl.setSlack({ nap: 2, love: 2, fight: 2, window: 1, play: 1, eat: 1 });
+    });
+    await expectIcons(boost, ['heat', 'up']);
+    await expectIcons(slack, ['zzz', 'love', 'fight', 'window', 'play', 'eat', 'down']);
+    await page.evaluate(() => { window.__mc!.ctrl.state.loved['kitten#0'] = Date.now() + 60_000; });
+    await expectIcons(boost, ['heat', 'heart', 'up']);
+    await expect(boost).toHaveText('');
+    await expect(slack).toHaveText('');
+    for (const [icon, badge] of [['heat', '#heat-badge'], ['heart', '#loved-badge']]) {
+      const src = await boost.locator(`img[data-icon="${icon}"]`).getAttribute('src');
+      await expect(page.locator(badge + ' img')).toHaveAttribute('src', src!);
+    }
+    await expect(boost).toHaveAccessibleName(lang === 'zh' ? '拍店長熱度 +1.6% · 摸貓加成 +1%' : 'Patting heat +1.6% · Petting cats +1%');
+    await expect(slack).toHaveAccessibleName(/36%/);
+    await expect(page.locator('#btn-rush')).toBeVisible();
+    for (const [width, height] of [[1280, 800], [811, 460], [701, 385], [421, 800], [390, 844], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      if (lang === 'en') await expect(page.locator('#btn-rush')).toHaveText(width === 1280 ? 'Watch ad · 2× production' : 'Watch ad · 2×');
+      const layout = await page.evaluate(() => {
+        const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        const card = rect('.hud-top'), button = rect('#btn-rush');
+        const inside = ['#hud-cps-text', '#hud-active-bonus', '#hud-slack'].every(selector => {
+          const r = rect(selector);
+          return r.left >= card.left && r.right <= card.right && r.bottom <= card.bottom;
+        });
+        const iconGaps = ['#hud-active-bonus', '#hud-slack'].flatMap(selector => {
+          const items = [...document.querySelectorAll(selector + ' img')].map(e => e.getBoundingClientRect()).filter(r => r.width);
+          return items.slice(1).map((r, i) => r.left - items[i].right);
+        });
+        const groups = ['#hud-cps-text', '#hud-active-bonus', '#hud-slack'].map(rect);
+        const separated = groups.slice(1).every((r, i) =>
+          r.top >= groups[i].bottom || r.left - groups[i].right >= 10);
+        return { inside, separated, iconGaps, gap: button.left - card.right, edge: rect('#stage').right - button.right, width: card.width };
+      });
+      expect(layout.inside, String(width)).toBe(true);
+      expect(layout.separated, String(width)).toBe(true);
+      expect(layout.iconGaps).toHaveLength(8);
+      expect(Math.min(...layout.iconGaps), String(width)).toBeGreaterThanOrEqual(width === 1280 ? 6 : 5);
+      expect(layout.gap, String(width)).toBeGreaterThan(0);
+      expect(layout.edge, String(width)).toBeGreaterThan(0);
+      if (width === 1280) expect(layout.width).toBeGreaterThanOrEqual(220);
+    }
+    await page.evaluate(() => {
+      const ctrl = window.__mc!.ctrl;
+      ctrl.state.heat = 0.49;
+      ctrl.setSlack({ nap: 0, love: 0, fight: 0, window: 0, play: 0, eat: 0 });
+    });
+    await expectIcons(boost, ['heart', 'up']);
+    await expect(page.locator('#heat-badge')).toBeHidden();
+    await expect(slack).toBeHidden();
+    await page.evaluate(() => { window.__mc!.ctrl.state.loved = {}; });
+    await expect(boost).toBeHidden();
+    await expect(page.locator('#loved-badge')).toBeHidden();
+  });
+
   test('rush pill keeps its icon centered and label on one line in ' + lang, async ({ page }) => {
     await openGame(page, false, true, lang);
     const rush = page.locator('#btn-rush');
