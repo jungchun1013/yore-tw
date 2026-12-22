@@ -151,3 +151,9 @@ header.top nav .lang { margin-left: 14px; }
 .note-form .btn:disabled { opacity: .6; cursor: default; }
 .note-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .note-status { font-weight: 700; }
+
+#ads { scroll-margin-top: 1em; }
+#ads .choices { display: flex; gap: 12px; flex-wrap: wrap; }
+#ads button { font: inherit; font-weight: 700; padding: 8px 18px; min-height: 44px; color: var(--ink); background: var(--card); border: 2px solid var(--green-soft); border-radius: 12px; cursor: pointer; }
+#ads button[aria-pressed="true"] { background: var(--green-soft); border-color: var(--green-ink); }
+#ads button:hover { border-color: var(--green-ink); }

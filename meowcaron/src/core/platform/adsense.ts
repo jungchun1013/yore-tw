@@ -5,6 +5,10 @@ declare global {
   interface Window {
     yoreAds?: {
       readonly supportUrl?: string;
+      readonly privacyZh?: string;
+      readonly privacyEn?: string;
+      status?(): 'ask' | 'off' | 'loading' | 'unavailable' | 'ready';
+      choose?(value: 'yes' | 'no'): boolean;
       available(): boolean;
       reward(name: RewardName, hooks: { pause(): void; resume(): void }): Promise<boolean>;
     };

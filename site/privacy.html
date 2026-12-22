@@ -2,18 +2,9 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
-  <!-- Google tag (gtm) -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T59Q3ZDN"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-  </script>
+  <script defer src="/consent.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Privacy Policy | yore art studio</title>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2972514108022599" crossorigin="anonymous"></script>
-  <!-- AdSense display ad unit id for the .ad-slot boxes; empty = no ad box -->
-  <meta name="yore-ad-slot" content="" />
   <meta name="description" lang="zh" content="yore.tw 的隱私權政策：我們收集什麼、Cookie 與廣告、你的選擇。" />
   <meta name="description" lang="en" content="Privacy policy for yore.tw and its games." />
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
@@ -28,7 +19,7 @@
     </header>
     <article class="doc">
       <h1 lang="zh">隱私權政策</h1><h1 lang="en">Privacy Policy</h1>
-      <p class="muted"><span lang="zh">最後更新：2026 年 11 月 2 日</span><span lang="en">Last updated: 2 November 2026</span></p>
+      <p class="muted"><span lang="zh">最後更新：2026 年 12 月 22 日</span><span lang="en">Last updated: 22 December 2026</span></p>
 
       <h2 lang="zh">我們是誰</h2><h2 lang="en">Who we are</h2>
       <p lang="zh">yore.tw（網域 yore-tw.com）是一個人經營的遊戲網站。本政策適用於本網站及其上的遊戲（例如 Meowcaron）。</p>
@@ -55,10 +46,26 @@
       <p lang="en">Google and other advertising partners may use browsing activity on this or other websites to display personalized ads.</p>
       <p lang="zh">使用者可以透過 <a href="https://adssettings.google.com/" rel="noopener" target="_blank">Google 廣告設定</a> 管理個人化廣告，或透過瀏覽器設定管理 Cookie。相關資料處理方式請參閱 <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Google 隱私權政策</a>。</p>
       <p lang="en">You can manage personalized advertising through <a href="https://adssettings.google.com/" rel="noopener" target="_blank">Google Ads Settings</a> or manage cookies in your browser settings. For more information, see <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Google’s Privacy Policy</a>.</p>
-      <!-- consent dialog (AdSense Privacy & messaging) is not installed yet; restore once it is
-      <p lang="zh">若你位於歐盟、英國或瑞士，首次造訪時會看到同意視窗，可以選擇是否允許個人化廣告。遊戲內的獎勵廣告永遠是選擇性的。</p>
-      <p lang="en">If you are in the EU, UK or Switzerland you will see a consent dialog on your first visit where you can choose whether to allow personalised ads. Rewarded ads inside the games are always optional.</p>
-      -->
+      <section id="ads">
+        <h2 lang="zh">廣告與 Cookie</h2><h2 lang="en">Advertising and cookies</h2>
+        <p lang="zh">喵卡龍的廣告與統計分開選擇，預設關閉。允許後，在支援的地區，Google 和廣告合作夥伴可使用 Cookie、裝置資訊與瀏覽活動顯示及衡量個人化廣告。Cloudflare 會依連線地區判斷能否載入廣告。請參閱 <a href="https://policies.google.com/technologies/partner-sites?hl=zh-TW">Google 如何使用資料</a>及<a href="https://myadcenter.google.com/">我的廣告中心</a>。</p>
+        <p lang="en">In Meowcaron, ads are off by default and separate from analytics. If you allow ads, Google and its partners can use cookies, device information and browsing activity to show and measure personalized ads where available. Cloudflare checks your connection region for availability. Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data</a> or visit <a href="https://myadcenter.google.com/">My Ad Center</a>.</p>
+        <div class="choices">
+          <button type="button" data-ad-choice="no"><span lang="zh">拒絕廣告</span><span lang="en">Decline ads</span></button>
+          <button type="button" data-ad-choice="yes"><span lang="zh">允許廣告</span><span lang="en">Allow ads</span></button>
+        </div>
+        <p id="ad-status" role="status"></p>
+        <p lang="zh">喵卡龍只在你選擇觀看時播放獎勵廣告。看完可獲得雙倍離線收益，或讓產量加倍 2 分鐘。拒絕仍可正常遊玩。此選擇儲存在瀏覽器中，隨時可以在這裡撤回。撤回後停止請求新廣告，重新整理已開啟的遊戲即可卸載廣告程式。</p>
+        <p lang="en">Meowcaron shows rewarded ads only when you choose to watch. Finish an ad to double offline earnings or production for 2 minutes. You can decline and keep playing. This browser saves your choice. Withdraw here anytime to stop new requests. Refresh your open game to unload the ad script.</p>
+        <h2 lang="zh">喵卡龍使用統計</h2><h2 lang="en">Meowcaron analytics</h2>
+        <p lang="zh">開啟後，喵卡龍、遊戲介紹和本頁會載入 Google Tag Manager，供 Google Analytics 使用 Cookie 統計瀏覽情形。</p>
+        <p lang="en">Opting in loads Google Tag Manager for Google Analytics on Meowcaron, its introduction and this page. Analytics can use cookies to measure visits.</p>
+        <div class="choices">
+          <button type="button" data-analytics="no"><span lang="zh">關閉統計</span><span lang="en">Turn off</span></button>
+          <button type="button" data-analytics="yes"><span lang="zh">開啟統計</span><span lang="en">Turn on</span></button>
+        </div>
+        <p id="analytics-status" role="status"></p>
+      </section>
 
       <h2 lang="zh">第三方平台</h2><h2 lang="en">Third-party platforms</h2>
       <p lang="zh">我們的遊戲也可能在 CrazyGames 等遊戲平台上架；在那些網站遊玩時，適用該平台的隱私權政策。</p>
@@ -78,7 +85,6 @@
       <p lang="zh">有任何關於隱私的問題，請寫信到 <a href="mailto:hello@yore-tw.com">hello@yore-tw.com</a>。本政策若有更新會在此頁公告。</p>
       <p lang="en">Questions about privacy: <a href="mailto:hello@yore-tw.com">hello@yore-tw.com</a>. Changes to this policy are posted on this page.</p>
     </article>
-    <div class="ad-slot" aria-label="ad"></div>
     <footer>
       <div>© 2026 yore.tw</div>
       <div><a href="devlog/index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span></a> · <a href="about.html"><span lang="zh">關於</span><span lang="en">About</span></a> · <a href="contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a> · <a href="privacy.html"><span lang="zh">隱私權政策</span><span lang="en">Privacy</span></a></div>

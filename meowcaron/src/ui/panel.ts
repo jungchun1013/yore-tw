@@ -41,6 +41,11 @@ export function initPanel(ctrl: GameController): void {
   const catsEl = $('#cats'), starShop = $('#star-shop');
   const btnPrestige = $<HTMLButtonElement>('#btn-prestige'), prestigeGain = $('#prestige-gain'), prestigeHint = $('#prestige-hint');
   const btnRush = $<HTMLButtonElement>('#btn-rush');
+  const preferences = el('button', { id: 'btn-ad-preferences', class: 'pill rush', hidden: '' }, [t('adPreferences')]);
+  if (ctrl.platform.name === 'adsense' && window.yoreAds?.choose) {
+    btnRush.after(preferences);
+    preferences.onclick = () => showAdChoices();
+  }
   const playtime = $('#playtime');
   const hudCpsText = $('#hud-cps-text'), hudClickText = $('#hud-click-text');
   const lovedBadge = $('#loved-badge');
@@ -224,10 +229,24 @@ export function initPanel(ctrl: GameController): void {
   const refreshRewards = () => {
     btnRush.hidden = !ctrl.rushAvailable();
     btnRush.textContent = t(stage.clientWidth < 640 ? 'rushShort' : 'rushLong', { m: RUSH.mult });
+    const status = window.yoreAds?.status?.();
+    preferences.hidden = !!ctrl.pendingOffline || (status !== 'ask' && status !== 'loading');
+    preferences.disabled = status === 'loading';
+    preferences.textContent = t(preferences.disabled ? 'adLoading' : 'adPreferences');
+    const offlinePreferences = document.getElementById('btn-offline-preferences');
+    if (offlinePreferences) offlinePreferences.hidden = status !== 'ask';
+    const hint = document.getElementById('offline-ad-status');
+    if (hint) {
+      hint.hidden = status !== 'loading' && status !== 'unavailable';
+      hint.textContent = hint.hidden ? '' : t(status === 'loading' ? 'adLoading' : 'adLoadingFailed');
+    }
     const double = document.getElementById('btn-offline-double');
     if (double && !ctrl.adInFlight) double.hidden = !ctrl.platform.rewardAvailable();
   };
-  window.addEventListener('yore-ads-ready', refreshRewards);
+  window.addEventListener('yore-ads-ready', () => {
+    refreshRewards();
+    if (!ctrl.pendingOffline && window.yoreAds?.status?.() === 'unavailable') toast(t('adLoadingFailed'));
+  });
   const renderFast = () => {
     const s = ctrl.state;
     hudMac.textContent = fmtInt(s.macarons);
@@ -341,6 +360,31 @@ function switchLang(ctrl: GameController): void {
   location.reload();
 }
 
+function adPrivacyUrl(): string {
+  return lang() === 'zh' ? window.yoreAds?.privacyZh || '/zh-TW/privacy#ads' : window.yoreAds?.privacyEn || '/privacy#ads';
+}
+
+// Consent only enables future offers. The player must still choose each reward separately.
+function showAdChoices(back?: () => void): void {
+  const body = el('div', {}, [
+    el('h2', {}, [t('adPreferences')]),
+    el('p', {}, [t('adExplanation')]),
+    el('a', { href: adPrivacyUrl(), target: '_blank', rel: 'noopener', class: 'ad-privacy' }, [t('adPrivacy') + ' ↗']),
+  ]);
+  const actions = el('div', { class: 'actions' });
+  body.append(actions);
+  const close = openModal(body, { dismissable: !back });
+  for (const choice of ['no', 'yes'] as const) {
+    const button = el('button', { class: 'btn', 'data-ad-choice': choice }, [t(choice === 'yes' ? 'adAllow' : 'adDecline')]);
+    button.onclick = () => {
+      if (!window.yoreAds?.choose?.(choice)) toast(t('adSaveFailed'));
+      close();
+      back?.();
+    };
+    actions.append(button);
+  }
+}
+
 function showSettings(ctrl: GameController): void {
   const body = el('div', {}, [
     el('h2', {}, [t('settings')]),
@@ -356,7 +400,7 @@ function showSettings(ctrl: GameController): void {
   if (window.yoreAds && ctrl.platform.name === 'adsense') {
     const link = (href: string, label: string) => el('a', { href, target: '_blank', rel: 'noopener' }, [label + ' ↗']);
     const links = el('div', { class: 'settings-row settings-links' }, [
-      link(lang() === 'zh' ? '/zh-TW/privacy#ads' : '/privacy#ads', t('adSettings')),
+      link(adPrivacyUrl(), t('adSettings')),
     ]);
     const url = window.yoreAds.supportUrl;
     if (url?.startsWith('https://')) links.append(link(url, '☕ ' + t('support')));
@@ -390,6 +434,13 @@ export function showOfflineModal(ctrl: GameController): void {
   const dbl = el('button', { class: 'btn', id: 'btn-offline-double' }, [t('collect2x', { n: fmt(2 * p.amount) })]);
   dbl.hidden = !ctrl.platform.rewardAvailable();
   actions.append(claim, dbl); body.append(actions);
+  if (ctrl.platform.name === 'adsense' && window.yoreAds?.choose) {
+    const choose = el('button', { class: 'btn', id: 'btn-offline-preferences' }, [t('adPreferences')]);
+    choose.hidden = window.yoreAds.status?.() !== 'ask';
+    choose.onclick = () => showAdChoices(() => showOfflineModal(ctrl));
+    actions.append(choose);
+    body.append(el('p', { id: 'offline-ad-status', role: 'status', hidden: '' }));
+  }
   const close = openModal(body, { dismissable: false });
   const collect = async (watchAd: boolean) => {
     if (claim.disabled || ctrl.pendingOffline !== p) return;

@@ -10,6 +10,7 @@
  * Secrets: ADMIN_TOKEN, optional TURNSTILE_SECRET. Each message is also mailed to MAIL_TO when the MAIL binding exists,
  * so the author reads them in a normal inbox; the KV copy is the backup. Without the KV binding the endpoint answers 503.
  */
+import { eligible } from './ad-regions.mjs';
 import { EmailMessage } from 'cloudflare:email';
 
 const MAX_MSG = 2000, MAX_CONTACT = 120, MAX_META = 600;
@@ -19,6 +20,9 @@ const KEEP_DAYS = 180;           // messages expire from KV after this
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/ad-eligibility') {
+      return Response.json({ eligible: eligible(request.cf) }, { headers: { 'Cache-Control': 'private, no-store' } });
+    }
     if (url.pathname === '/api/feedback') return feedback(request, env, url, ctx);
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(request);
