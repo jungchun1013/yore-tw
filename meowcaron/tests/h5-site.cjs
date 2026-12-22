@@ -42,7 +42,7 @@ async function scenario(browser, label, opts, fn) {
         headers:{'access-control-allow-origin':'*'},body:sdk});
     }
     if (u.origin === host) {
-      if (u.pathname === '/api/ad-eligibility') return route.fulfill({json:{eligible}});
+      if (u.pathname === '/api/ad-eligibility') return opts.regionError ? route.abort() : route.fulfill({json:{eligible}});
       const file = path.join(root,u.pathname,u.pathname.endsWith('/')?'index.html':'');
       if (file.startsWith(root+path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({path:file});
     }
@@ -160,10 +160,20 @@ async function main() {
       await p.waitForLoadState('networkidle');
       assert(regions().length>0);
       assert.equal(google().length,0);
+      assert.equal(await p.evaluate(()=>window.yoreAds.unavailableReason()),'region');
+      assert.match(await p.locator('#offline-ad-status').innerText(),/network region/);
       assert.equal(await p.locator('#btn-offline-double').isVisible(),false);
       await p.locator('#btn-offline-claim').click();
       await p.waitForFunction(()=>window.__mc.ctrl.state.macarons===120);
       assert.equal(await p.locator('#btn-rush').isVisible(),false);
+    });
+    await scenario(browser,'failed eligibility request is distinct from a restricted region',{choice:'yes',regionError:true},async(p,{google})=>{
+      await p.waitForFunction(()=>window.yoreAds.status()==='unavailable');
+      assert.equal(await p.evaluate(()=>window.yoreAds.unavailableReason()),'regionCheck');
+      await p.locator('#btn-settings').click();
+      await p.locator('#settings-ad-status').waitFor();
+      assert.match(await p.locator('#settings-ad-status').innerText(),/check ad availability/);
+      assert.equal(google().length,0);
     });
     await scenario(browser,'blocked SDK still offers the full free offline claim',{offline:true,blocked:true}, async(p,{google})=>{
       await p.locator('#btn-offline-preferences').click();
@@ -171,6 +181,9 @@ async function main() {
       await p.locator('[data-ad-choice="yes"]').click();
       await p.waitForFunction(()=>window.yoreAds.status()==='unavailable');
       assert.equal(google().length,1);
+      assert.equal(await p.evaluate(()=>window.yoreAds.unavailableReason()),'sdkLoad');
+      await p.locator('#offline-ad-status').waitFor();
+      assert.match(await p.locator('#offline-ad-status').innerText(),/ad script failed/);
       await p.locator('#btn-offline-claim').click();
       await p.waitForFunction(()=>window.__mc.ctrl.state.macarons===120);
       await p.locator('#btn-rush').waitFor({state:'hidden'});

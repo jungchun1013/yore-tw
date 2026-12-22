@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { el } from './dom';
 
 /**
- * One-time, action-based hints beside the relevant control, without arrows or rings.
+ * One-time hints with a spotlight following the current character or control.
  *   pat   → the owner on the stage                     (done after 3 more pats)
  *   earn  → pats left until the first kitten is affordable
  *   hire  → the first "Hire" button                    (done when a kitten is bought)
@@ -75,6 +75,7 @@ export function initTutorial(ctrl: GameController): void {
   const show = (step: Step) => {
     active = step; scrolled = ''; isDone = step.start?.(ctrl) ?? null;
     node = el('div', { class: 'coach', 'data-step': step.id }, [
+      el('div', { class: 'coach-light', 'aria-hidden': 'true' }),
       el('div', { class: 'coach-bubble', role: 'status' }, [el('span', {}, [label(step)]), el('button', { class: 'coach-ok', 'aria-label': t('gotIt') }, ['✓'])]),
     ]);
     node.querySelector<HTMLButtonElement>('.coach-ok')!.onclick = (e) => {
@@ -99,33 +100,36 @@ export function initTutorial(ctrl: GameController): void {
       const e = document.querySelector<HTMLElement>(a);
       if (!e) return null;
       if (scrolled !== a) { scrolled = a; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-      const bounds = e.getBoundingClientRect();
-      // Leave both the quantity selector and the Hire button within reach.
-      const amounts = document.getElementById('buy-amount');
-      if (amounts && step.id === 'hire') {
-        const top = Math.min(bounds.top, amounts.getBoundingClientRect().top);
-        return new DOMRect(bounds.left, top, bounds.width, bounds.bottom - top);
-      }
-      return bounds;
+      const b = e.getBoundingClientRect();
+      if (!b.width || b.bottom <= 0 || b.top >= window.innerHeight) return null;
+      return new DOMRect(b.x - 7, b.y - 7, b.width + 14, b.height + 14);
     }
     const canvas = document.querySelector('#game canvas');
     if (!canvas) return null;
     const r = canvas.getBoundingClientRect();
     if (step.anchor === owner) {
       // The owner sits at the bottom of the canvas. Keep both ears and paws clear.
-      const half = r.height - a.y;
-      return new DOMRect(r.left + a.x - half, r.top + a.y - half, half * 2, half * 2);
+      const scale = Math.max(2, Math.min(4, Math.round(Math.min(r.width, r.height) / 180))) * 1.6;
+      const half = 14 * scale + 6;
+      return new DOMRect(r.left + a.x - half, r.top + a.y + 3 * scale - half, half * 2, half * 2);
     }
-    const size = Math.min(r.width, r.height) * 0.16;
-    return new DOMRect(r.left + a.x - size / 2, r.top + a.y - size * 0.75, size, size);
+    const size = Math.max(72, Math.min(106, Math.min(r.width, r.height) * 0.16));
+    return new DOMRect(r.left + a.x - size / 2, r.top + a.y - size / 2, size, size);
   };
 
-  const hud = document.querySelectorAll('.hud-top, .hud-right');
+  const hud = document.querySelectorAll('.hud-top, .hud-bonuses .pill, .hud-right');
   const place = () => {
     if (!active || !node) return;
     const a = anchorRect(active);
     if (!a) { node.style.display = 'none'; return; }
     node.style.display = '';
+    const light = node.querySelector<HTMLElement>('.coach-light')!;
+    light.style.transform = `translate(${Math.round(a.x)}px, ${Math.round(a.y)}px)`;
+    light.style.width = `${a.width}px`;
+    light.style.height = `${a.height}px`;
+    // Only the current button gets the light. Keep the entire quantity selector clear of the hint.
+    const amounts = active.id === 'hire' ? document.getElementById('buy-amount') : null;
+    const anchorTop = amounts ? Math.min(a.top, amounts.getBoundingClientRect().top) : a.top;
     const bubble = node.querySelector<HTMLElement>('.coach-bubble')!;
     if (typeof active.text === 'function') {
       const span = bubble.querySelector('span')!, message = active.text(ctrl);
@@ -139,9 +143,9 @@ export function initTutorial(ctrl: GameController): void {
       const r = element.getBoundingClientRect();
       if (r.width && x < r.right && x + bw > r.left) top = Math.max(top, r.bottom + 8);
     }
-    const above = Math.max(top, a.top - bh - 14), below = a.bottom + 14;
+    const above = Math.max(top, anchorTop - bh - 14), below = a.bottom + 14;
     const limit = window.innerHeight - bh - 8;
-    const y = above + bh > a.top && below <= limit ? Math.max(top, below) : Math.min(limit, above);
+    const y = above + bh > anchorTop && below <= limit ? Math.max(top, below) : Math.min(limit, above);
     bubble.style.left = `${Math.round(x)}px`; bubble.style.top = `${Math.round(y)}px`;
   };
 

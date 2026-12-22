@@ -97,6 +97,36 @@ for (const result of ['cancel', 'error'] as const) {
   });
 }
 
+test('heat and love line up under the production card without blocking the stage', async ({ page }) => {
+  await openGame(page, false, true, 'en');
+  await page.evaluate(() => {
+    const s = window.__mc!.ctrl.state;
+    s.upgrades.push('click1');
+    s.heat = 1.2;
+    s.heatAt = Date.now() + 60000;
+    s.loved['kitten#0'] = Date.now() + 60000;
+    s.followers = 12;
+  });
+  await expect(page.locator('#heat-badge')).toBeVisible();
+  await expect(page.locator('#loved-badge')).toBeVisible();
+  for (const width of [1470, 701, 390, 320]) {
+    await page.setViewportSize({ width, height: width === 701 ? 385 : 840 });
+    const layout = await page.evaluate(() => {
+      const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const card = rect('.hud-top'), heat = rect('#heat-badge'), love = rect('#loved-badge');
+      const gram = rect('#gram-badge'), stage = rect('#stage');
+      return {
+        left: heat.left === card.left && heat.top > card.bottom,
+        stacked: love.left === heat.left && love.top > heat.bottom,
+        inline: love.top === heat.top && love.left > heat.right,
+        clear: [heat, love].every(r => r.right < stage.right && !document.elementFromPoint(r.left + 12, r.top + 12)?.closest('.hud-bonuses')),
+        followers: gram.right > stage.right - 20 && gram.bottom > stage.bottom - 20,
+      };
+    });
+    expect(layout).toEqual({ left:true, stacked:width > 900, inline:width <= 900, clear:true, followers:true });
+  }
+});
+
 for (const lang of ['zh', 'en']) {
   test('rush pill keeps its icon centered and label on one line in ' + lang, async ({ page }) => {
     await openGame(page, false, true, lang);

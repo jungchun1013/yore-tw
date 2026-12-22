@@ -6,7 +6,7 @@
   const testing = mode === 'test' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const enabled = ((mode === 'live' && host) || testing) && window.top === window.self;
   let active = false, ready = false, busy = false, loading = false, generation = 0;
-  let root, state = 'off', sdkFailed = false, readyTimeout;
+  let root, state = 'off', sdkFailure = '', regionFailure = '', readyTimeout;
   const choiceKey = 'yore.advertising.v1';
   function choose(value) {
     if (!enabled || !['yes', 'no'].includes(value)) return false;
@@ -117,7 +117,10 @@
   if (game) window.yoreAds = Object.freeze({
     available, supportUrl: support, privacyZh, privacyEn,
     status: () => state, choose,
-    ...(game === 'meowcaron' ? {offerReward, lastBreakStatus: () => lastBreak} : {}),
+    ...(game === 'meowcaron' ? {
+      offerReward, lastBreakStatus: () => lastBreak,
+      unavailableReason: () => state === 'unavailable' ? regionFailure || sdkFailure : '',
+    } : {}),
     reward: claimReward,
     interstitial: (name, hooks) => play('next', name, hooks)
   });
@@ -165,7 +168,7 @@
     tag.crossOrigin = 'anonymous';
     if (game) {
       readyTimeout = setTimeout(() => {
-        sdkFailed = true;
+        sdkFailure = 'sdkTimeout';
         if (active) { state = 'unavailable'; announce(); }
       }, 15000);
       tag.dataset.adFrequencyHint = '120s';
@@ -173,7 +176,7 @@
       window.adBreak = window.adConfig = config => window.adsbygoogle.push(config);
       window.adConfig({preloadAdBreaks:'on', sound:'off', onReady() {
         clearTimeout(readyTimeout);
-        sdkFailed = false;
+        sdkFailure = '';
         ready = true;
         if (active && permitted()) state = 'ready';
         announce();
@@ -181,7 +184,7 @@
     }
     tag.onerror = () => {
       clearTimeout(readyTimeout);
-      sdkFailed = true;
+      sdkFailure = 'sdkLoad';
       ready = false;
       if (active) state = 'unavailable';
       if (root) root.hidden = true;
@@ -208,16 +211,22 @@
     state = 'loading';
     announce();
     let eligible = testing;
+    let failure = 'regionCheck';
     if (!testing) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 8000);
       try {
         const response = await fetch('/api/ad-eligibility', {cache:'no-store', signal:controller.signal});
-        eligible = response.ok && (await response.json()).eligible === true;
+        if (response.ok) {
+          const result = await response.json();
+          eligible = result.eligible === true;
+          if (result.eligible === false) failure = 'region';
+        }
       } catch { eligible = false; }
       finally { clearTimeout(timeout); }
     }
     if (turn !== generation || !permitted()) return;
+    regionFailure = eligible ? '' : failure;
     active = eligible;
     if (!active) {
       state = 'unavailable';
@@ -229,7 +238,7 @@
     if (game) {
       load();
       if (ready) { state = 'ready'; announce(); }
-      else if (sdkFailed) { state = 'unavailable'; announce(); }
+      else if (sdkFailure) { state = 'unavailable'; announce(); }
     } else {
       if (root.children.length) root.hidden = false;
       else placeBanners();

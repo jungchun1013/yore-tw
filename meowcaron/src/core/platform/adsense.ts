@@ -12,6 +12,7 @@ declare global {
       available(): boolean;
       offerReward?(name: RewardName): boolean;
       lastBreakStatus?(): string;
+      unavailableReason?(): 'region' | 'regionCheck' | 'sdkLoad' | 'sdkTimeout' | '';
       reward(name: RewardName, hooks: { pause(): void; resume(): void }): Promise<boolean>;
     };
   }

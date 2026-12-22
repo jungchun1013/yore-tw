@@ -240,14 +240,20 @@ export function initPanel(ctrl: GameController): void {
     const hint = document.getElementById('offline-ad-status');
     if (hint) {
       hint.hidden = status !== 'loading' && status !== 'unavailable';
-      hint.textContent = hint.hidden ? '' : t(status === 'loading' ? 'adLoading' : 'adLoadingFailed');
+      hint.textContent = hint.hidden ? '' : status === 'loading' ? t('adLoading') : unavailableNotice();
+    }
+    const adInfo = document.getElementById('settings-ad-status');
+    if (adInfo) {
+      const message = adStatusText(ctrl, !btnRush.hidden);
+      adInfo.hidden = !message;
+      if (adInfo.textContent !== message) adInfo.textContent = message;
     }
     const double = document.getElementById('btn-offline-double');
     if (double && !ctrl.adInFlight) double.hidden = !ctrl.platform.rewardAvailable('offline_double');
   };
   window.addEventListener('yore-ads-ready', () => {
     refreshRewards();
-    if (!ctrl.pendingOffline && window.yoreAds?.status?.() === 'unavailable') toast(t('adLoadingFailed'));
+    if (!ctrl.pendingOffline && window.yoreAds?.status?.() === 'unavailable') toast(unavailableNotice());
   });
   const renderFast = () => {
     const s = ctrl.state;
@@ -366,6 +372,31 @@ function adPrivacyUrl(): string {
   return lang() === 'zh' ? window.yoreAds?.privacyZh || '/zh-TW/privacy#ads' : window.yoreAds?.privacyEn || '/privacy#ads';
 }
 
+function unavailableNotice(): string {
+  switch (window.yoreAds?.unavailableReason?.()) {
+    case 'region': return t('adRegion');
+    case 'regionCheck': return t('adRegionCheck');
+    case 'sdkLoad': return t('adSdkLoad');
+    case 'sdkTimeout': return t('adTimedOut');
+    default: return t('adLoadingFailed');
+  }
+}
+
+// Read the existing offer only. Opening Settings must never request another ad.
+function adStatusText(ctrl: GameController, offered: boolean): string {
+  switch (window.yoreAds?.status?.()) {
+    case 'loading': return t('adLoading');
+    case 'unavailable': return unavailableNotice();
+    case 'ready': {
+      const left = ctrl.state.rushReadyAt - ctrl.now();
+      if (left > 0) return t('adCooldown', { time: fmtTime(Math.ceil(left / 1000)) });
+      if (offered) return t('adOfferReady');
+      return window.yoreAds?.lastBreakStatus?.() ? rewardNotice() : t('adNotReady');
+    }
+    default: return '';
+  }
+}
+
 function rewardNotice(): string {
   switch (window.yoreAds?.lastBreakStatus?.()) {
     case 'dismissed': return t('rushSkipped');
@@ -417,7 +448,7 @@ function showSettings(ctrl: GameController): void {
     ]);
     const url = window.yoreAds.supportUrl;
     if (url?.startsWith('https://')) links.append(link(url, '☕ ' + t('support')));
-    body.append(links);
+    body.append(links, el('p', { id: 'settings-ad-status', class: 'small muted', hidden: '' }));
   }
   const actions = el('div', { class: 'actions' });
   const replay = el('button', { class: 'btn', id: 'btn-tutorial-reset' }, [t('resetTutorial')]);

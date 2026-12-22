@@ -16,6 +16,12 @@ b { font-weight: 800; }
 #game { position: absolute; inset: 0; }
 #game canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: manipulation; }
 #hud { position: absolute; inset: 0; pointer-events: none; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.hud-left { position: relative; }
+.hud-bonuses { position: absolute; top: calc(100% + 10px); left: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+@media (max-width: 900px), (max-height: 520px) {
+  .hud-bonuses { flex-direction: row; top: calc(100% + 6px); }
+  .hud-bonuses .pill { padding: 3px 8px; font-size: 12px; }
+}
 .hud-top { background: rgba(255,253,251,0.85); backdrop-filter: blur(6px); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 14px; box-shadow: var(--shadow); pointer-events: auto; }
 .hud-count { font-size: 28px; font-weight: 900; line-height: 1.1; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
 .hud-unit { font-size: 15px; font-weight: 700; color: var(--muted); }
@@ -288,11 +294,29 @@ button.pill:active { transform: translateY(1px); box-shadow: none; }
 .modal.diary { background: transparent; border: 0; box-shadow: none; padding: 0; width: min(460px, 100%); }
 @media (max-height: 720px) { .diary-page { height: min(480px, calc(100dvh - 150px)); } }
 
-/* Onboarding hints stay near the action, without arrows or target rings. */
+/* The cutout moves with the lesson. Only the dismiss button and hint intercept taps. */
 #coach-root { position: fixed; inset: 0; pointer-events: none; z-index: 9; }
-.coach { position: fixed; inset: 0; pointer-events: none; }
-.coach-bubble { position: fixed; max-width: min(340px, calc(100vw - 16px)); background: var(--ink); color: #fff; font-size: 17px; font-weight: 800; line-height: 1.45; padding: 12px 14px; border-radius: 16px; box-shadow: 0 6px 18px rgba(90,64,56,0.35); pointer-events: auto; display: flex; gap: 10px; align-items: center; }
-.coach-ok { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 18px; font-weight: 900; }
+.coach { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.coach-light {
+  position: absolute; top: 0; left: 0; border-radius: 50%;
+  box-shadow: 0 0 14px 4px #ffefaf99, 0 0 0 150vmax rgb(44 28 36 / 49%);
+}
+.coach[data-step="hire"] .coach-light { border-radius: 18px; }
+.coach-bubble {
+  position: fixed; max-width: min(340px, calc(100vw - 16px)); display: flex; align-items: center; gap: 12px;
+  background: #fff9e9; color: var(--ink); border: 2px solid #fff3be; border-radius: 16px;
+  box-shadow: 0 3px 0 #e8b87e, 0 6px 18px #39253142; padding: 10px 12px;
+  font-size: 17px; font-weight: 800; line-height: 1.45; pointer-events: auto;
+}
+.coach-bubble::before {
+  content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 3px #ffdb7c, 0 0 20px 6px #ffe492aa;
+  animation: coach-pulse 1.6s ease-in-out infinite;
+}
+@keyframes coach-pulse { 0%, 100% { opacity: 0.12; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .coach-bubble::before { animation: none; opacity: 0.55; } }
+.coach-ok { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #e7a3b4; background: var(--pink); color: var(--accent-ink); font-size: 20px; font-weight: 900; }
+@media (pointer: coarse) { .coach-ok { width: 44px; height: 44px; } }
 
 /* slacking indicator on the HUD's per-second line */
 .hud-sub.slack #hud-cps-text { animation: slack-blink 1s ease-in-out infinite; color: #B85C3C; }

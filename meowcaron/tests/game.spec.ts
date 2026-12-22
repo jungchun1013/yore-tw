@@ -364,7 +364,7 @@ test('cat tree: a resting cat climbs from the foot to the top and back down', as
 test('onboarding: pat → hire → wake the dozing kitten → pet it; nothing repeats; Settings can replay it', async ({ page }) => {
   await fresh(page);
   await expect(page.locator('.coach[data-step="pat"]')).toBeVisible();
-  await expect(page.locator('.coach-ring')).toHaveCount(0); // a bubble only, no frame
+  await expect(page.locator('.coach-light')).toBeVisible();
   await tapHero(page, 3);
   await expect(page.locator('.coach[data-step="pat"]')).toHaveCount(0);
   await tapHero(page, 15);

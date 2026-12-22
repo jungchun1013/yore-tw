@@ -16,6 +16,18 @@ test('first hire: three pats lead straight to a live countdown, then to Hire', a
   await openShop(page);
   const tap = async () => page.locator('#game canvas').click({ position: await page.evaluate(() => window.__mc!.hero!()) });
   await expect(page.locator('[data-step="pat"]')).toBeVisible();
+  const light = page.locator('.coach-light');
+  await expect(light).toBeVisible();
+  await expect(light).toHaveCSS('pointer-events', 'none');
+  expect(await light.evaluate(el => {
+    const r = el.getBoundingClientRect(), hero = window.__mc!.hero!();
+    return hero.x > r.left && hero.x < r.right && hero.y > r.top && hero.y < r.bottom;
+  })).toBe(true);
+  const pulse = () => page.locator('.coach-bubble').evaluate(el => getComputedStyle(el, '::before').animationName);
+  expect(await pulse()).toBe('coach-pulse');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await pulse()).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   if (info.project.name === 'mobile') {
     await expect(page.locator('#btn-settings')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('#upgrades:empty, #pat-upgrades:empty')).toHaveCount(2);
@@ -45,9 +57,16 @@ test('first hire: three pats lead straight to a live countdown, then to Hire', a
   await page.locator('#buy-amount [data-n="10"]').click();
   await tap();
   const hire = page.locator('[data-step="hire"]');
+  const checkLight = async (selector: string) => expect.poll(() => light.evaluate((el, target) => {
+    const a = el.getBoundingClientRect(), b = document.querySelector(target)!.getBoundingClientRect();
+    return Math.abs(a.left - b.left + 7) < 1 && Math.abs(a.top - b.top + 7) < 1 &&
+      Math.abs(a.width - b.width - 14) < 1 && Math.abs(a.height - b.height - 14) < 1;
+  }, selector)).toBe(true);
   await expect(hire).toContainText('×1');
+  await checkLight('#buy-amount [data-n="1"]');
   await page.locator('#buy-amount [data-n="1"]').click();
   await expect(hire).toContainText('小奶貓旁的「雇用」');
+  await checkLight('[data-buy="kitten"]');
   await expect.poll(() => hire.locator('.coach-bubble').evaluate(el => {
     const hint = el.getBoundingClientRect();
     return ['#buy-amount', '[data-buy="kitten"]'].every(selector => {

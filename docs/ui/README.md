@@ -7,7 +7,7 @@
 | 主題 | 適用範圍 | 要解決的問題 | 驗證 |
 | --- | --- | --- | --- |
 | [膠囊按鈕](pill-buttons.md) | 網站與遊戲的單行膠囊 | 圖示偏離圓心，文字靠圓邊太近 | [互動對照](pill-demo.html) · [喵卡龍測試](../../meowcaron/tests/rewards.spec.ts) |
-| [商品、反應與獎勵顯示](meowcaron.md) | 喵卡龍 | 輸送帶與櫃檯的比例、櫃檯值班、偷吃與打斷、加倍按鈕的出現時機 | [互動測試](../../meowcaron/tests/snacks.spec.ts) · [廣告測試](../../meowcaron/tests/h5-site.cjs) |
+| [商品、反應與獎勵顯示](meowcaron.md) | 喵卡龍 | 輸送帶與櫃檯的比例、櫃檯值班、偷吃與打斷、產量加成的位置、教學聚光燈、廣告狀態與加倍按鈕的出現時機 | [互動測試](../../meowcaron/tests/snacks.spec.ts) · [廣告測試](../../meowcaron/tests/h5-site.cjs) |
 
 下載專案後，可直接用瀏覽器打開 `docs/ui/pill-demo.html`。切換繁中、英文和日文，調整尺寸，再關閉輔助線看原尺寸效果。
 
