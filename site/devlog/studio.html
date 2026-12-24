@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Google tag (gtm) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T59Q3ZDN"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title lang="zh">一人工作室的 AI 開發流程｜《喵卡龍》</title><title lang="en">Making Meowcaron with AI in a One-Person Studio</title><meta name="description" lang="zh" content="一人工作室的 AI 開發流程｜《喵卡龍》｜Joan 的遊戲與微縮場景製作筆記"><meta name="description" lang="en" content="Making Meowcaron with AI in a One-Person Studio | Game and miniature production notes by Joan"><meta property="og:image" content="https://yore-tw.com/assets/research/prior.png"><style>.prose section h2{text-wrap:balance}.study-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.study-pair img{min-width:0}.prose section{scroll-margin-top:16px}.prose section+section{margin-top:3em}</style>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2972514108022599" crossorigin="anonymous"></script>
+  <meta name="yore-ad-slot" content="" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../style.css" />
+  <script src="../_shared.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="../"><img src="../favicon.svg" alt="" />yore.tw</a>
+      <nav><a href="../#games"><span lang="zh">遊戲</span><span lang="en">Arcade</span></a><a href="index.html"><span lang="zh">日誌</span><span lang="en">Devlog</span></a><a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a><a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a><button id="lang" class="lang-btn" type="button">EN</button></nav>
+    </header>
+    <article class="doc prose study-page"><p class="crumbs"><a href="index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span> →</a> / <a href="research.html"><span lang="zh">美術研究</span><span lang="en">Art &amp; Research</span> →</a> / Joan</p><h1 lang="zh">一人工作室的 AI 開發流程｜《喵卡龍》</h1><h1 lang="en">Making Meowcaron with AI in a One-Person Studio</h1><section lang="zh"><p>《喵卡龍》是一款經營馬卡龍店的放置遊戲。開發初期，我先請 AI 把店裡的生產、收益和升級規則做成獨立的模擬器。模擬器會依照設定的購買習慣累積收入、雇用小貓和升級設備，方便我在畫面完成前就檢查遊戲節奏。</p>
+<p>進到美術階段，我把店面改成俯視的廚房。機器沿著轉角輸送帶排列，客人從前方櫃檯取貨。請 Codex 重畫設備時，我保留了貓咪原本的輪廓和毛色，再把機器和輸送帶的深色外框減淡，讓移動中的小貓和馬卡龍更容易辨認。</p>
+<figure><div class="study-pair cols-2"><a href="../assets/research/prior.png"><img loading="lazy" src="../assets/research/prior.png" alt="店面調整前"><small>店面調整前 ↗</small></a><a href="../assets/research/shop.png"><img loading="lazy" src="../assets/research/shop.png" alt="店面調整後"><small>店面調整後 ↗</small></a></div><figcaption>同一段營業畫面的兩次美術紀錄。右圖減輕了設備外框和輸送帶紋路的對比，櫃檯上也能看見散裝馬卡龍。</figcaption></figure>
+<p>包裝台的升級把玩法和美術連在一起。每升一級，櫃檯就多一種包裝，從牛皮紙套、提把小盒一路到緞帶禮盒。已經解鎖的款式會留在櫃檯上，玩家回到店裡就能看到前幾次升級累積的成果。</p>
+<figure><div class="study-pair cols-1"><a href="../assets/research/counter.png"><img loading="lazy" src="../assets/research/counter.png" alt="包裝台各階段的櫃檯陳列"><small>包裝台各階段的櫃檯陳列 ↗</small></a></div><figcaption>中欄是桌機，右欄是手機。陳列空間不足時，先減少重複的散裝點心，讓每一種已解鎖的包裝都能留下來。</figcaption></figure>
+<p>最後我把這條陳列規則寫進自動測試。測試會在包裝台滿級時依序解鎖收銀台和展示櫃，再切換畫面寬度，確認每款禮盒和散裝馬卡龍都還在。之後請 AI 調整店面時，就能用同一組測試檢查舊功能，再用實機截圖判斷新的包裝畫得夠不夠清楚。</p></section><section lang="en"><p>Meowcaron is an idle game about running a macaron shop. Before I had a working shop on screen, I could already study the pace of the game. I had asked AI to build a standalone simulator using the rules for production, revenue and upgrades. Given a spending strategy, the simulator would accumulate earnings, hire cats and upgrade equipment.</p>
+<p>When I began working on the art, I redesigned the shop as a kitchen seen from above. Machines line a conveyor belt that turns a corner, and customers collect their orders at the front counter. I asked Codex to redraw the equipment, keeping the cats’ silhouettes and coat colors intact. I softened the dark outlines around the machines and conveyor belt so it was easier to follow the cats and macarons as they moved.</p>
+<figure><div class="study-pair cols-2"><a href="../assets/research/prior.png"><img loading="lazy" src="../assets/research/prior.png" alt="Before the redesign"><small>Before the redesign ↗</small></a><a href="../assets/research/shop.png"><img loading="lazy" src="../assets/research/shop.png" alt="After the redesign"><small>After the redesign ↗</small></a></div><figcaption>Two versions of the same rush at the shop. On the right, the machine outlines and belt markings have less contrast. Individual macarons are also visible on the counter.</figcaption></figure>
+<p>The packaging station gave me a way to show the player’s progress in the artwork. Each upgrade adds a new type of packaging to the counter, from a kraft paper sleeve to a small handled box and finally a gift box tied with ribbon. Earlier designs stay on display. When players return to the shop, they can see the results of several upgrades at once.</p>
+<figure><div class="study-pair cols-1"><a href="../assets/research/counter.png"><img loading="lazy" src="../assets/research/counter.png" alt="Counter displays by upgrade level"><small>Counter displays by upgrade level ↗</small></a></div><figcaption>The middle column shows the desktop layout and the right column shows the mobile layout. When space runs short, the game removes duplicate loose macarons first, leaving room for every type of packaging the player has unlocked.</figcaption></figure>
+<p>I turned that display rule into an automated test. With the packaging station fully upgraded, the test unlocks the cash register and then the display case. It changes the screen width and checks that every package design and the loose macarons are still visible. When I ask AI to revise the shop again, I can run the same test to catch regressions. I use screenshots from the running game to judge how easily players can tell the new designs apart.</p></section><p class="related"><a href="../games/meowcaron.html"><span lang="zh">喵卡龍</span><span lang="en">Meowcaron</span> →</a><a href="research.html"><span lang="zh">全部研究文章</span><span lang="en">All studies</span> →</a></p></article>
+    <div class="ad-slot" aria-label="ad"></div>
+    <footer>
+      <div>© 2026 yore.tw</div>
+      <div><a href="index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span></a> · <a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a> · <a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a> · <a href="../privacy.html"><span lang="zh">隱私權政策</span><span lang="en">Privacy</span></a></div>
+    </footer>
+  </div>
+</body>
+</html>

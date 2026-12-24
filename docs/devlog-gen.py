@@ -255,7 +255,7 @@ for slug, key, tzh, ten in PROJECTS:
     print('project page', slug, n, 'days')
 
 idx = HEAD % (GTM, 'Devlog | yore art studio', 'yore art studio 的開發日誌。從第一個 commit 開始，每天記下改了什麼。', 'The yore art studio devlog. What changed, day by day, from the first commit on.', 'Devlog | yore art studio', 'yore art studio 的開發日誌。從第一個 commit 開始，每天記下改了什麼。', 'The yore art studio devlog. What changed, day by day, from the first commit on.')
-idx += '    <article class="doc prose">\n      <h1 lang="zh">開發日誌</h1><h1 lang="en">Devlog</h1>\n'
+idx += '    <article class="doc prose"><p><a href="research.html"><span lang="zh">美術研究</span><span lang="en">Art &amp; Research</span> →</a></p>\n      <h1 lang="zh">開發日誌</h1><h1 lang="en">Devlog</h1>\n'
 idx += '      <p lang="zh">每天改了什麼，照 commit 紀錄寫。</p><p lang="en">What changed each day, written from the commit log.</p>\n'
 idx += '      <p class="proj-links">' + ' · '.join('<a href="%s.html">%s</a>' % (slug, html.escape(ten)) for slug, key, tzh, ten in PROJECTS) + '</p>\n'
 idx += '      <ul class="log-list">\n'

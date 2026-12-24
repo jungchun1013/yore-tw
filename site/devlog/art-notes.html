@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Google tag (gtm) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T59Q3ZDN"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title lang="zh">3D 美術技術筆記｜木作台與林間城堡</title>
+  <title lang="en">3D Art Notes | The Workbench and the Woodland Keep</title>
+  <meta name="description" lang="zh" content="從草稿到 Three.js 道具建模，從 Blender 場景灰模到日光與黃昏調色。記錄我如何拆解建模問題、請 AI 修正並整理驗收準則。">
+  <meta name="description" lang="en" content="Two production studies on modelling a Three.js workbench and building a miniature castle in Blender, from blockout and geometry fixes to lighting and colour grading.">
+  <meta property="og:image" content="https://yore-tw.com/assets/research/wood-main.png">
+  <style>.prose section h2{text-wrap:balance}.study-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.study-pair img{min-width:0}.prose section{scroll-margin-top:16px}.prose section+section{margin-top:3em}</style>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2972514108022599" crossorigin="anonymous"></script>
+  <meta name="yore-ad-slot" content="" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../style.css" />
+  <script src="../_shared.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="../"><img src="../favicon.svg" alt="" />yore.tw</a>
+      <nav><a href="../#games"><span lang="zh">遊戲</span><span lang="en">Arcade</span></a><a href="index.html"><span lang="zh">日誌</span><span lang="en">Devlog</span></a><a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a><a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a><button id="lang" class="lang-btn" type="button">EN</button></nav>
+    </header>
+    <article class="doc prose">
+      <p class="crumbs"><a href="index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span></a> / Joan</p>
+      <h1 lang="zh">3D 美術技術筆記</h1><h1 lang="en">3D Art Notes</h1>
+      <p><a href="#bench"><span lang="zh">木作台建模</span><span lang="en">Workbench modelling</span></a> · <a href="#castle"><span lang="zh">林間城堡場景製作</span><span lang="en">Building the woodland keep</span></a></p>
+      <section id="bench">
+      <h2 lang="zh">《小星球漫遊》木作台的建模與配色</h2><h2 lang="en">Planet Wanderer · Modelling and colouring the workbench</h2>
+      <p lang="zh">今日工事：在《小星球漫遊》裡製作了一張木作台。</p><p lang="en">Today’s project was a workbench for Planet Wanderer.</p>
+      <p lang="zh">我畫好草稿後，請 AI 用 Three.js 建模。第一版的立柱穿過頂板，夾具也伸出台面太多。第二版修好了接縫，卻把高背架一起簡化掉了，整張木作台看起來像一般的書桌。</p><p lang="en">I sketched the workbench and asked AI to model it in Three.js. In the first version, the posts went through the top board and the clamp extended too far beyond the worktop. The second pass fixed the joints but removed the tall rack, leaving what looked like an ordinary desk.</p>
+      <p lang="zh">第三版我把背架加回來，掛上刷子和扳手，木料改用橡木色和淺蜂蜜棕，讓藍綠色的工具更醒目。主角在這裡修理太空梭，所以我在桌上放了一張太空梭藍圖，呼應他準備出發探索宇宙的劇情。</p><p lang="en">For the third version, I restored the rack and hung a brush and a wrench from it. Oak and light honey brown helped the teal tools stand out. The traveller repairs a shuttle here, so I added its blueprint to the worktop to show what the traveller is preparing for.</p>
+      <figure><div class="study-pair"><img loading="lazy" src="../assets/research/wood-before.png" alt="Pale wood version"><img loading="lazy" src="../assets/research/wood-main.png" alt="Oak workbench with a tool rack"></div><figcaption lang="zh">左圖是整理過接縫的第二版，右圖是補回背架和工具的第三版。兩張圖使用相同的場景光照。</figcaption><figcaption lang="en">Left, the second pass with corrected joints. Right, the third pass with the tool rack restored. Scene lighting is identical.</figcaption></figure>
+      </section>
+      <section id="castle">
+      <h2 lang="zh">林間城堡的微縮場景製作</h2><h2 lang="en">Building the woodland keep in Blender</h2>
+      <p lang="zh">做林間城堡的微縮模型時，我先在 Blender 裡用圓柱和方塊搭出灰模（Blockout）。這個階段先確定各層平台的高度、建築占地和動線。頂層是城堡，中層安排營火和薰衣草田，再沿著石階和小路往下接到農舍與羊圈。</p><p lang="en">I started the miniature in Blender with a blockout of cylinders and boxes. This let me establish terrace heights, building footprints and circulation. The keep occupies the upper terrace, the campfire and lavender beds sit on the middle level, and stone stairs and paths lead down to the farmhouse and sheep pen.</p>
+      <figure><div class="study-pair"><img loading="lazy" src="../miniatures/images/keep/sketch-camera.webp" alt="Early blockout of the keep"><img loading="lazy" src="../miniatures/images/keep/plan.webp" alt="Top view of the finished terrain and paths"></div><figcaption lang="zh">左圖是初期灰模，右圖是定稿俯視圖。從俯視圖可以檢查石階出口、小路轉折和羊圈入口的相對位置。</figcaption><figcaption lang="en">Early blockout and final plan view. The plan shows how the foot of the stairs, the bends in the path and the pen entrance line up.</figcaption></figure>
+      <p lang="zh">確認空間配置後，我才請 AI 加入完整建模。第一版遠看已經很完整，放大後才發現有些窗戶埋進牆裡，薰衣草沒鋪滿花田，石階之間有縫隙，小路也沒對準羊圈入口。</p><p lang="en">Once the layout was settled, I asked AI to build the detailed scene. The first render looked complete at a distance. Up close, some windows were buried in the walls, the lavender beds had bare patches, gaps showed between steps and the path missed the entrance to the sheep pen.</p>
+      <p lang="zh">這些問題需要分開處理。窗戶和石階要檢查模型的接合處，小路則要回到俯視圖，重新確認整段動線。我把瑕疵的位置和修改方向逐一標給 AI，再把反覆出現的問題整理成建模準則，供後續製作時查閱。</p><p lang="en">I checked how the windows and steps joined the surrounding geometry, then returned to the plan view to trace the route to the pen. I marked each problem for AI, explained the correction and turned recurring issues into modelling guidelines for future scenes.</p>
+      <h3 lang="zh">固有色與場景調色</h3><h3 lang="en">Base colours and colour grading</h3>
+      <p lang="zh">我先決定物件本身的顏色，也就是固有色。城堡用紅色屋瓦，花田種紫色薰衣草，青綠色的草地上穿插金黃的樹木和稻草。先把各區的色彩拉開，整體光線轉暖時，花田、草地和農舍還是能清楚區分。</p><p lang="en">I started with the base colours of the materials. I chose red tiles for the keep, purple lavender for the flower beds and golden foliage and straw against blue-green grass. That separation kept the beds, pasture and farmhouse distinct even under warm evening light.</p>
+      <figure><div class="study-pair"><img loading="lazy" src="../miniatures/images/cool.webp" alt="Daylight render"><img loading="lazy" src="../miniatures/images/glade.webp" alt="Dusk render"></div><figcaption lang="zh">同一版模型與正交相機（Orthographic Camera）。左圖為日光版，右圖為黃昏版。</figcaption><figcaption lang="en">The same model and orthographic camera in daylight and at dusk.</figcaption></figure>
+      <p lang="zh">黃昏版裡，我在石階和羊圈旁加了火把，讓窗戶透出暖光，再把整體色調調暖，陰影裡保留一點藍紫色。日光版則加了暗角（Vignette），把畫面邊緣逐漸壓暗，讓視線集中在模型上。</p><p lang="en">For dusk, I placed torches near the steps and sheep pen, lit the windows and warmed the scene while keeping a hint of blue-violet in the shadows. In the daylight version, I used a vignette to darken the edges gradually and draw attention to the model.</p>
+      <p lang="zh">日光版比較能呈現模型本身的鮮豔配色，黃昏版的光線更柔和。我比較喜歡黃昏版，尤其是草地還曬得到夕陽，屋裡已經亮起燈的時候。</p><p lang="en">Daylight brings out the vivid colours of the model. I prefer the softer evening light, especially when the grass still catches the sun and the lights are already on inside.</p>
+      <p><a href="../miniatures/woodland-keep/index.html"><span lang="zh">林間城堡的分層模型與製作流程</span><span lang="en">Woodland keep breakdown and production process</span> →</a></p>
+      </section>
+    <p><a href="research.html"><span lang="zh">全部研究文章</span><span lang="en">All studies</span> →</a></p></article>
+    <div class="ad-slot" aria-label="ad"></div>
+    <footer>
+      <div>© 2026 yore.tw</div>
+      <div><a href="index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span></a> · <a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a> · <a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a> · <a href="../privacy.html"><span lang="zh">隱私權政策</span><span lang="en">Privacy</span></a></div>
+    </footer>
+  </div>
+</body>
+</html>

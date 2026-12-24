@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Google tag (gtm) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T59Q3ZDN"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title lang="zh">《雙礁哨》的海面反光與插畫感</title><title lang="en">Giving the Sea a Hand-Drawn Look in Twin Reef Outpost</title><meta name="description" lang="zh" content="《雙礁哨》的海面反光與插畫感｜Joan 的遊戲與微縮場景製作筆記"><meta name="description" lang="en" content="Giving the Sea a Hand-Drawn Look in Twin Reef Outpost | Game and miniature production notes by Joan"><meta property="og:image" content="https://yore-tw.com/assets/research/water.png"><style>.prose section h2{text-wrap:balance}.study-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.study-pair img{min-width:0}.prose section{scroll-margin-top:16px}.prose section+section{margin-top:3em}</style>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2972514108022599" crossorigin="anonymous"></script>
+  <meta name="yore-ad-slot" content="" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../style.css" />
+  <script src="../_shared.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="../"><img src="../favicon.svg" alt="" />yore.tw</a>
+      <nav><a href="../#games"><span lang="zh">遊戲</span><span lang="en">Arcade</span></a><a href="index.html"><span lang="zh">日誌</span><span lang="en">Devlog</span></a><a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a><a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a><button id="lang" class="lang-btn" type="button">EN</button></nav>
+    </header>
+    <article class="doc prose study-page"><p class="crumbs"><a href="index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span> →</a> / <a href="research.html"><span lang="zh">美術研究</span><span lang="en">Art &amp; Research</span> →</a> / Joan</p><h1 lang="zh">《雙礁哨》的海面反光與插畫感</h1><h1 lang="en">Giving the Sea a Hand-Drawn Look in Twin Reef Outpost</h1><section lang="zh"><p>《雙礁哨》是一座用木橋連接兩塊礁岩的海島碉堡。做完海景版後，我想保留原本的青藍色海面和白色塔樓，再試一版接近像素插畫的光影。這次沿用同一套模型和相機，把修改集中在材質、光線和最後的影像合成。</p>
+<figure><div class="study-pair cols-2"><a href="../assets/research/water.png"><img loading="lazy" src="../assets/research/water.png" alt="海景原版"><small>海景原版 ↗</small></a><a href="../assets/research/paint.png"><img loading="lazy" src="../assets/research/paint.png" alt="夢核像素版"><small>夢核像素版 ↗</small></a></div><figcaption>兩版的塔樓、礁岩和木橋位置相同。右圖的塔身陰影偏藍紫，礁岩接近海面的地方多了一層薄荷綠。</figcaption></figure>
+<p>我先從塔樓的陰影開始調色。石灰岩受光時保留暖白色，城垛和欄杆投下的陰影則偏藍紫。到了礁岩下方，海水反射的顏色也會影響岩面。我在材質裡用岩石離海面的高度控制反光，越接近水面，薄荷綠就越明顯。</p>
+<p>海面的顏色也分成兩部分處理。島嶼的倒影來自實際的 3D 場景，利用水波改變反射方向，把完整的輪廓打散。浪尖的細線和少量星芒則用程序紋理補上，讓海面有插畫裡手繪筆觸的變化。</p>
+<p>最後才把算好的畫面轉成像素色塊。減少顏色層次後，天空容易出現一圈圈的色帶。我用有序抖色（Ordered Dithering），讓相鄰的顏色以規律的小點交錯排列，遠看仍有漸層，近看則保留像素顆粒。旗幟上的圖案和人物的眼睛，是決定像素能放多大的依據。</p></section><section lang="en"><p>Twin Reef Outpost is a small fort built across two rocky islets joined by a wooden bridge. For a second version of the seascape, I wanted to keep the turquoise water and white towers and see how closely I could bring the lighting to the look of a pixel illustration. I kept the models and camera fixed and worked on the materials, lighting and final composite.</p>
+<figure><div class="study-pair cols-2"><a href="../assets/research/water.png"><img loading="lazy" src="../assets/research/water.png" alt="Original seascape"><small>Original seascape ↗</small></a><a href="../assets/research/paint.png"><img loading="lazy" src="../assets/research/paint.png" alt="Dreamcore pixel art"><small>Dreamcore pixel art ↗</small></a></div><figcaption>The towers, rocks and bridge occupy the same positions in both images. On the right, the shadows on the towers have turned blue-violet, and a band of mint green appears along the waterline.</figcaption></figure>
+<p>I began with the shadows on the towers. The sunlit limestone stayed a warm white, while the battlements and railings cast blue-violet shadows. Lower down, light bouncing off the water tinted the rock. I used the height of each point on the rock above sea level to control the strength of that tint. The closer to the water, the stronger the mint green.</p>
+<p>I built up the surface of the sea in two layers. The first came from the 3D scene itself. Ripples changed the direction of the reflections, breaking up the silhouettes of the islands. For the second layer, I used procedural textures to draw fine lines along the wave crests and add a few star-shaped glints. Together they gave the water the varied marks of a hand-drawn illustration.</p>
+<p>I converted the finished render into blocks of color. With fewer shades available, the sky broke into visible bands. Ordered dithering softened those boundaries by interleaving dots of adjacent colors in a regular pattern. From a distance the sky still looks like a gradient. Up close, the individual pixels are visible. Two small details set the upper limit on pixel size. I still had to be able to make out the designs on the flags and the characters’ eyes.</p></section><p class="related"><a href="../miniatures/index.html#works"><span lang="zh">微縮造景作品集</span><span lang="en">Miniature gallery</span> →</a><a href="research.html"><span lang="zh">全部研究文章</span><span lang="en">All studies</span> →</a></p></article>
+    <div class="ad-slot" aria-label="ad"></div>
+    <footer>
+      <div>© 2026 yore.tw</div>
+      <div><a href="index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span></a> · <a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a> · <a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a> · <a href="../privacy.html"><span lang="zh">隱私權政策</span><span lang="en">Privacy</span></a></div>
+    </footer>
+  </div>
+</body>
+</html>

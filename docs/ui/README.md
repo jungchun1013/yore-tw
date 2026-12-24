@@ -6,6 +6,7 @@
 
 | 主題 | 適用範圍 | 要解決的問題 | 驗證 |
 | --- | --- | --- | --- |
+| [美術研究](art-notes.md) | 首頁及開發日誌 | 中英文摘要、對照圖和導覽 | [研究總覽](../../site/devlog/research.html) |
 | [轉生預覽、鐵匠與離線戰果](souls-in-abyss.md#轉生預覽鐵匠與離線戰果) | 奈落魂迴 | 轉生按鈕的尺寸與灰紫色票、年齡門檻、來世能力、強化風險、滿包提示、中英文結算卡與自選廣告 | [轉生與回歸](../../souls-in-abyss/tests/return.spec.ts) · [強化](../../souls-in-abyss/tests/smith-rules.spec.ts) · [掉落](../../souls-in-abyss/tests/loot-recap.spec.ts) · [離線加成](../../souls-in-abyss/tests/ads.spec.ts) |
 | [第一世與離線存檔](souls-in-abyss.md#第一世與離線存檔) | 奈落魂迴 | 探索筆記的新手指引、大事記的世次、備份預覽和寫入失敗 | [第一世流程](../../souls-in-abyss/tests/self-contained.spec.ts) · [單檔斷網](../../souls-in-abyss/tests/offline.spec.ts) |
 | [膠囊按鈕](pill-buttons.md) | 網站與遊戲的單行膠囊 | 圖示偏離圓心，文字靠圓邊太近。[喵卡龍的按鈕與標籤尺寸](meowcaron.md#膠囊尺寸) | [互動對照](pill-demo.html) · [喵卡龍測試](../../meowcaron/tests/rewards.spec.ts) |

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Google tag (gtm) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T59Q3ZDN"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title lang="zh">我如何替 AI 製作的遊戲模型建立美術驗收流程</title><title lang="en">How I Review AI-Generated Models for Planet Wanderer</title><meta name="description" lang="zh" content="我如何替 AI 製作的遊戲模型建立美術驗收流程｜Joan 的遊戲與微縮場景製作筆記"><meta name="description" lang="en" content="How I Review AI-Generated Models for Planet Wanderer | Game and miniature production notes by Joan"><meta property="og:image" content="https://yore-tw.com/assets/research/book.png"><style>.prose section h2{text-wrap:balance}.study-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.study-pair img{min-width:0}.prose section{scroll-margin-top:16px}.prose section+section{margin-top:3em}</style>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2972514108022599" crossorigin="anonymous"></script>
+  <meta name="yore-ad-slot" content="" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../style.css" />
+  <script src="../_shared.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="../"><img src="../favicon.svg" alt="" />yore.tw</a>
+      <nav><a href="../#games"><span lang="zh">遊戲</span><span lang="en">Arcade</span></a><a href="index.html"><span lang="zh">日誌</span><span lang="en">Devlog</span></a><a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a><a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a><button id="lang" class="lang-btn" type="button">EN</button></nav>
+    </header>
+    <article class="doc prose study-page"><p class="crumbs"><a href="index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span> →</a> / <a href="research.html"><span lang="zh">美術研究</span><span lang="en">Art &amp; Research</span> →</a> / Joan</p><h1 lang="zh">我如何替 AI 製作的遊戲模型建立美術驗收流程</h1><h1 lang="en">How I Review AI-Generated Models for Planet Wanderer</h1><section lang="zh"><p>《小星球漫遊》裡的引星台由一本翻開的書、星盤和石座組成。我希望玩家先注意到書頁上的圖案，走近後才看見石座的紋理。請 AI 修改材質時，我把書頁和石座分開取樣，確認書頁比石座亮，再檢查星盤的刻線會不會搶走書頁的焦點。</p>
+<figure><div class="study-pair cols-2"><a href="../assets/research/book.png"><img loading="lazy" src="../assets/research/book.png" alt="白晝的引星台"><small>白晝的引星台 ↗</small></a><a href="../assets/research/night.png"><img loading="lazy" src="../assets/research/night.png" alt="銀藍月光下的引星台"><small>銀藍月光下的引星台 ↗</small></a></div><figcaption>白天書頁和石座都偏亮。月光下整座引星台轉冷，書頁仍比下方的石材明亮。</figcaption></figure>
+<p>我用 Playwright 讓瀏覽器自動開啟遊戲，固定相機位置、動畫時間和描邊設定，再拍下五種光線下的畫面。每次都讓書本停在相同的姿勢，取樣的位置才不會從書頁跑到後面的天空。</p>
+<figure><div class="study-pair cols-1"><a href="../assets/research/series.png"><img loading="lazy" src="../assets/research/series.png" alt="引星台的五時段驗收圖"><small>引星台的五時段驗收圖 ↗</small></a></div><figcaption>從白晝到無月深夜，五次取樣的書頁都比石座亮。無月時兩者的亮度差最小。</figcaption></figure>
+<p>程式會分區比較書頁、石座和星盤，也會檢查材質有沒有套用預期的水彩筆觸。遇到亮度異常，我會先核對取樣區，再看材質和燈光。書頁如果只是因為誤開了自發光才顯得明亮，即使亮度關係正確，夜景還是會不自然。</p>
+<p>不同模型需要各自的驗收條件。引星台的重點是書頁，木屋則只要在月光下分得出屋瓦和木牆，兩者的明暗順序可以改變。最後我還會把圖縮小確認第一眼的焦點，再放大檢查接縫和穿模。</p></section><section lang="en"><p>The Star Altar in Planet Wanderer consists of an open book, a star chart and a stone base. I wanted players to notice the illustrations on the pages first and discover the texture of the stone as they drew closer. When I asked AI to revise the materials, I sampled the pages and the stone separately to check that the pages were brighter. I then looked at the engraved lines on the chart to see whether they drew attention away from the book.</p>
+<figure><div class="study-pair cols-2"><a href="../assets/research/book.png"><img loading="lazy" src="../assets/research/book.png" alt="Star Altar in daylight"><small>Star Altar in daylight ↗</small></a><a href="../assets/research/night.png"><img loading="lazy" src="../assets/research/night.png" alt="Star Altar in silver-blue moonlight"><small>Star Altar in silver-blue moonlight ↗</small></a></div><figcaption>In daylight, both the pages and the stone are bright. Moonlight cools the entire altar, and the pages remain brighter than the stone beneath them.</figcaption></figure>
+<p>I used Playwright to open the game in a browser, fix the camera position, animation time and outline settings, and capture the scene under five lighting conditions. Freezing the animation mattered. If the book moved between shots, a sample meant to measure the brightness of a page could end up measuring the sky behind it.</p>
+<figure><div class="study-pair cols-1"><a href="../assets/research/series.png"><img loading="lazy" src="../assets/research/series.png" alt="The altar under five lighting conditions"><small>The altar under five lighting conditions ↗</small></a></div><figcaption>The pages were brighter than the base in all five samples. The difference was smallest on the moonless night.</figcaption></figure>
+<p>The test compares separate regions of the book, base and star chart. It also checks that the materials use the intended watercolor brushwork. If a brightness reading looks unusual, I check the sample location first, then the materials and lighting. A page with an emissive material switched on by mistake could pass the brightness test and still look unnatural at night.</p>
+<p>Each model needs its own criteria. On the altar, the pages should draw the eye. On the cabin, the roof tiles and timber walls need to remain distinct in moonlight, and either can be brighter. I finish by looking at thumbnails to see what catches my eye first, then zoom in to check for seams and geometry poking through other surfaces.</p></section><p class="related"><a href="../games/planet-wanderer.html"><span lang="zh">小星球漫遊</span><span lang="en">Planet Wanderer</span> →</a><a href="research.html"><span lang="zh">全部研究文章</span><span lang="en">All studies</span> →</a></p></article>
+    <div class="ad-slot" aria-label="ad"></div>
+    <footer>
+      <div>© 2026 yore.tw</div>
+      <div><a href="index.html"><span lang="zh">開發日誌</span><span lang="en">Devlog</span></a> · <a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a> · <a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a> · <a href="../privacy.html"><span lang="zh">隱私權政策</span><span lang="en">Privacy</span></a></div>
+    </footer>
+  </div>
+</body>
+</html>
