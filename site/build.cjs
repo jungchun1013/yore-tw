@@ -180,15 +180,16 @@ if (!process.env.SITE_ONLY) {
     if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error(`${g}/dist is missing; run npm run build first`);
     fs.cpSync(dist, path.join(OUT, g), { recursive: true });
     // Keep standalone and portal builds free of the site SDK.
-    if (g === 'meowcaron') {
+    if (g === 'meowcaron' || g === 'souls-in-abyss') {
       const mode = process.env.YORE_AD_MODE || 'live';
       if (!['live', 'test', 'off'].includes(mode)) throw Error('Invalid YORE_AD_MODE');
       const file = path.join(OUT, g, 'index.html');
       const html = fs.readFileSync(file, 'utf8');
-      if (/googletagmanager|adsbygoogle/.test(html)) throw Error('Duplicate Google tags in Meowcaron');
-      const bridge = mode === 'off' ? '' : '<script src="/ads.js" data-game="meowcaron" data-mode="' + mode +
-        '" data-privacy-zh="/zh/privacy#ads" data-privacy-en="/en/privacy#ads"></script>';
-      fs.writeFileSync(file, html.replace('</head>', bridge + '<script defer src="/consent.js"></script></head>'));
+      if (/googletagmanager|adsbygoogle/.test(html)) throw Error('Duplicate Google tags in ' + g);
+      const privacy = g === 'souls-in-abyss' ? '/privacy?game=souls-in-abyss#ads' : '/privacy#ads';
+      const bridge = mode === 'off' ? '' : '<script src="/ads.js" data-game="' + g + '" data-mode="' + mode +
+        '" data-privacy-zh="/zh' + privacy + '" data-privacy-en="/en' + privacy + '"></script>';
+      fs.writeFileSync(file, html.replace('</head>', bridge + '<script defer src="/consent.js" data-game="' + g + '"></script></head>'));
     }
   }
 }

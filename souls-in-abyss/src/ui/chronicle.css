@@ -1,0 +1,79 @@
+/* The three sections share the side panel's paper, ink and pixel font. */
+.v-journal .journal-modes {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 10px;
+  border-bottom: 2px solid var(--line);
+}
+.v-journal .journal-modes button {
+  width: auto;
+  flex: 1;
+  background: transparent;
+  color: var(--dim);
+  padding: 3px 0;
+}
+.v-journal .journal-modes button[aria-pressed=true] {
+  color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+}
+.v-journal .journal-modes button:hover,
+.v-journal .journal-modes button:focus-visible { background: var(--accent-soft); }
+.v-journal .journal-modes small { margin-left: 8px; }
+.v-journal .specimen { flex-wrap: wrap; }
+.v-journal .specimen small { display: flex; align-items: center; gap: 8px; }
+.v-journal .creature-clue {
+  font-size: var(--fs-xs);
+  line-height: 20px;
+  color: var(--accent);
+  margin-top: 6px;
+}
+
+.v-journal .journal-life {
+  color: var(--accent);
+  margin: 10px 0 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.v-journal .journal-life::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.v-journal .memory {
+  display: flex;
+  align-items: center;
+  padding: 6px 2px;
+  width: 100%;
+  gap: 12px;
+  background: transparent;
+  white-space: normal;
+  text-align: left;
+  line-height: 22px;
+}
+.v-journal .memory small { white-space: normal; }
+.v-journal .memory small:first-child { width: 4em; flex-shrink: 0; }
+.v-journal .memory small:last-child { margin-left: auto; text-align: right; }
+.v-journal .memory.just-opened,
+.v-journal button.memory:hover { background: var(--accent-soft); }
+.v-journal button.memory::after {
+  content: '▶';
+  margin-left: -6px;
+  color: var(--accent);
+  font-size: var(--fs-xs);
+}
+.v-journal .journal-note { border-bottom: 1px solid var(--line); padding: 8px 0; }
+.v-journal .journal-note:last-child { border: 0; }
+.v-journal .journal-note header { color: var(--accent); }
+.v-journal .journal-note p { margin: 4px 0; line-height: 1.5; }
+.v-journal .journal-note button {
+  width: auto; min-height: 36px; padding: 0 6px; color: var(--up); background: transparent;
+}
+.v-journal .journal-note button span { font-size: var(--fs-xs); }
+.v-journal .journal-note button:is(:hover,:focus-visible) { background: var(--accent-soft); }
+@media (max-width: 380px) {
+  .v-journal .journal-modes button { font-size: var(--fs-xs); }
+  .v-journal .memory { gap: 8px; }
+}

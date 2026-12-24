@@ -5,7 +5,7 @@ import type { L } from '../game/types';
  * art: creature folder in data/creatures.ts. dyes: only these colours of that art (default: all of them).
  * prefix: the rolled colour goes in front of the name (藍花鹿 / Blue Flower Fawn), the user's 2026-11-15 naming rule.
  */
-export interface MonDef { key: string; name: L; hp: number; atk: number; def: number; spd: number; prt: number; color: string; size: number; art: string; dyes?: string[]; prefix?: boolean }
+export interface MonDef { boss?: boolean; key: string; name: L; hp: number; atk: number; def: number; spd: number; prt: number; color: string; size: number; art: string; dyes?: string[]; prefix?: boolean }
 /** dread: SAN lost per kill before WILL resistance. 0 = safe ground where SAN recovers. */
 export interface Area { key: string; name: L; flavor: L; min: number; max: number; dread: number; mons: MonDef[]; bg: string }
 
@@ -17,7 +17,7 @@ const m = (key: string, zh: string, en: string, hp: number, atk: number, def: nu
  * (the bestiary artifact of 2026-11-15 is the source of the areas and names).
  */
 const P = { prefix: true };
-const MON: MonDef[] = [
+export const MON: MonDef[] = [
   m('slime', '小芽怪', 'Sprout', 0.8, 0.8, 0.5, 1.1, 0, '#7fd1ae', 0.8, 'sprout'),
   m('hornrabbit', '花鹿', 'Flower Fawn', 0.7, 1.0, 0.6, 0.8, 0.08, '#e8dcc8', 0.7, 'flower-deer', P),
   m('walkshroom', '花羽貓頭鷹', 'Bloomfeather Owl', 1.2, 0.9, 0.8, 1.2, 0, '#d46a5a', 0.9, 'owl', P),
@@ -70,6 +70,11 @@ const MON: MonDef[] = [
 const byKey = Object.fromEntries(MON.map(d => [d.key, d]));
 const mons = (...keys: string[]): MonDef[] => keys.map(k => { const d = byKey[k]; if (!d) throw new Error('unknown monster ' + k); return d; });
 
+// Guardians belong to a place. A griffon in the Elder Nest is an ordinary encounter.
+const guardians: Record<string, string> = {
+  forest: 'direbear', labyrinth: 'livingarmor', mine: 'golem', fen: 'bogfrog',
+  ruins: 'griffon', nest: 'wyvern', abyss: 'beiming',
+};
 export const AREAS: Area[] = [
   { key: 'meadow', name: { zh: '啟程草原', en: 'Dawn Meadow' }, flavor: { zh: '草原中央有一口井，沒有人敢往下看。', en: 'There is a well in the middle of the meadow. No one looks down it.' }, min: 1, max: 6, dread: 0, bg: '#5d8a4a',
     mons: mons('slime', 'hornrabbit', 'walkshroom') },
@@ -87,6 +92,6 @@ export const AREAS: Area[] = [
     mons: mons('wyvern', 'thunderwolf', 'dragonkin', 'starfox', 'starbird', 'starwhale', 'starstag', 'lightspirit', 'griffon', 'shadowwolf', 'mooncat') },
   { key: 'abyss', name: { zh: '深淵迴廊', en: 'Abyssal Hall' }, flavor: { zh: '牆上的眼睛在數你走了幾步。這不是你第一次來。', en: 'The eyes in the walls count your steps. This is not your first visit.' }, min: 94, max: 130, dread: 1.2, bg: '#1d1a2e',
     mons: mons('beiming', 'faceless', 'starspawn', 'reachinghand', 'emptyseat', 'thegap', 'scales', 'darkspirit', 'wyvern', 'mutebell', 'tome') },
-];
+].map(a => ({ ...a, mons: a.mons.map(d => d.key === guardians[a.key] ? { ...d, boss: true } : d) }));
 
 export const areaOf = (k: string): Area => AREAS.find(a => a.key === k) || AREAS[0];

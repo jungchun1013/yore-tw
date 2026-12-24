@@ -20,10 +20,14 @@ export const ART: Record<string, string> = {
 const cache: Record<string, HTMLImageElement> = {};
 /** a page may ship its images inline (the claude.ai preview does): url -> data: URI */
 const inline = (url: string): string => ((window as any).__ART_DATA || {})[url] || url;
+export function texture(url: string): HTMLImageElement {
+  if (!cache[url]) { const im = new Image(); im.src = inline(url); cache[url] = im; }
+  return cache[url];
+}
 /** Any image by URL, loaded once; null until it has arrived. */
 export function image(url: string): HTMLImageElement | null {
-  if (!cache[url]) { const im = new Image(); im.src = inline(url); cache[url] = im; }
-  return cache[url].complete && cache[url].naturalWidth ? cache[url] : null;
+  const img = texture(url);
+  return img.complete && img.naturalWidth ? img : null;
 }
 export function sprite(key: string): HTMLImageElement | null {
   const url = ART[key];
@@ -38,16 +42,17 @@ export function preloadArt(first?: string): void {
 }
 
 /** A little of the cave light falls on the foreground. Keep the source pixel grid and alpha. */
-const lit = new WeakMap<HTMLImageElement, { tint: string; canvas: HTMLCanvasElement }>();
-export function inAreaLight(img: HTMLImageElement, shade: [number, number, number, number]): HTMLImageElement | HTMLCanvasElement {
+type Source = HTMLImageElement | HTMLCanvasElement;
+const lit = new WeakMap<Source, { tint: string; canvas: HTMLCanvasElement }>();
+export function inAreaLight(img: Source, shade: [number, number, number, number]): Source {
   const [r, g, b, a] = shade;
   if (!a) return img;
   const tint = `rgba(${r},${g},${b},${a * .23})`;
   const cached = lit.get(img);
   if (cached?.tint === tint) return cached.canvas;
   const canvas = document.createElement('canvas');
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
+  canvas.width = img.width;
+  canvas.height = img.height;
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(img, 0, 0);
   ctx.globalCompositeOperation = 'source-atop';

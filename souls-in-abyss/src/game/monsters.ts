@@ -1,16 +1,15 @@
 import { AREAS, type Area, type MonDef } from '../data/areas';
-import type { L } from './types';
+import type { L, Save } from './types';
 import { pick, irange } from '../core/rng';
 import { cpOf } from './stats';
 import { DYE_WORD, randomDye } from '../data/creatures';
-import { pick as pickOne } from '../core/rng';
 
 /** dye: which colour of the creature art this one wears, rolled at spawn. label: a title it spawned with ("friendly" ones can join you). */
 export interface Monster { def: MonDef; dye: string; name: L; label?: 'friendly'; lvl: number; hp: number; maxHp: number; atk: number; armor: number; prt: number; interval: number; xp: number; gold: number; cp: number }
 
-export function makeMonster(d: MonDef, lvl: number): Monster {
-  const hp = (14 + 9 * lvl + 0.45 * lvl * lvl + 0.006 * lvl * lvl * lvl) * d.hp;
-  const dye = d.dyes ? pickOne(d.dyes) : randomDye(d.art);
+export function makeMonster(d: MonDef, lvl: number, knownDye?: string): Monster {
+  const hp = (14 + 9 * lvl + 0.45 * lvl * lvl + 0.006 * lvl * lvl * lvl) * d.hp * (d.boss ? 1.6 : 1);
+  const dye = knownDye ?? (d.dyes ? pick(d.dyes) : randomDye(d.art));
   // a monster that carries its colour in its name: 藍花鹿 / Blue Flower Fawn
   const name: L = d.prefix ? { zh: DYE_WORD[dye].zh + d.name.zh, en: DYE_WORD[dye].en + ' ' + d.name.en } : d.name;
   const m: Monster = {
@@ -27,7 +26,13 @@ export function makeMonster(d: MonDef, lvl: number): Monster {
   return m;
 }
 
-export function spawn(a: Area): Monster { return makeMonster(pick(a.mons), irange(a.min, a.max)); }
+export function spawn(a: Area, saved?: Save['bosses'][string]): Monster {
+  const def = pick(a.mons);
+  if (!def.boss || !saved || saved.key !== def.key) return makeMonster(def, irange(a.min, a.max));
+  const m = makeMonster(def, saved.lvl, saved.dye);
+  m.hp = Math.min(saved.hp, m.maxHp);
+  return m;
+}
 
 /** Suggested CP means "you win comfortably", not "even fight". */
 const SAFE = 1.8;
@@ -45,6 +50,6 @@ export const DIFFICULTY: { max: number; name: L; color: string }[] = [
   { max: 0.8, name: { zh: '普通', en: 'NORMAL' }, color: '#3b6fd8' },
   { max: 1.2, name: { zh: '強', en: 'STRONG' }, color: '#e0791a' },
   { max: 2, name: { zh: '可怕', en: 'AWFUL' }, color: '#d43d3d' },
-  { max: Infinity, name: { zh: '頭目級', en: 'BOSS' }, color: '#8e3fd1' },
+  { max: Infinity, name: { zh: '懸殊', en: 'OVERMATCHED' }, color: '#8e3fd1' },
 ];
 export const difficulty = (monCp: number, heroCp: number) => DIFFICULTY.find(d => monCp * 0.9 / Math.max(1, heroCp) <= d.max)!;

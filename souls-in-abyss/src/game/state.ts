@@ -1,3 +1,5 @@
+import { recordEvent } from './chronicle';
+import { defaultFilters } from './recruitment';
 import { rollPetSkills } from '../data/pet-skills';
 import { OLD_PETS, petOf } from '../data/pets';
 import { randomDye } from '../data/creatures';
@@ -5,7 +7,7 @@ import { PRIMARY, type Save, type StatKey } from './types';
 import { makeItem } from './loot';
 
 export const SAVE_KEY = 'soulsinabyss.save';
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 10;
 export const YEAR_SEC = 20 * 60;     // one year of age per 20 real minutes
 export const REBIRTH_AGE = 20;
 export const LEGACY_RATE = 0.1;
@@ -19,10 +21,11 @@ export function newSave(name: string, race: string, age: number): Save {
     v: SAVE_VERSION, name, race, age, ageT: 0, lvl: 1, xp: 0,
     grown: zeroStats(), legacy: zeroStats(),
     gold: 0, ap: 5, skills: {}, equip: {}, bag: [], nextUid: 1,
-    area: 'meadow', visited: ['meadow'], pets: [], activePet: null, titles: [],
+    area: 'meadow', visited: ['meadow'], fieldbook: {}, chronicle: [], bosses: {}, palFilters: defaultFilters(), pets: [], activePet: null, titles: [],
     counters: { kills: 0, deaths: 0, rebirths: 0, bestPlus: 0, fateLines: 0, deepest: 0, playSec: 0 },
     autoSell: 1, san: SAN_MAX, pact: null, offers: null, lastSeen: Date.now(),
   };
+  recordEvent(s, 'arrival', s.area);
   s.equip.weapon = makeItem(s, 1, 0, 'weapon', 'medium');
   s.equip.body = makeItem(s, 1, 0, 'body', 'light');
   return s;
@@ -46,6 +49,14 @@ MIGRATIONS[3] = s => { // v3 -> v4: accessories become rings and necklaces in th
     if (s.equip[it.kind]) s.bag.push(it); else s.equip[it.kind] = it;
   }
 };
+MIGRATIONS[9] = s => {
+  s.bosses = {};
+  s.chronicle = [];
+  s.palFilters = defaultFilters();
+  // Start the timeline where the player is. Older saves do not date their discoveries.
+  recordEvent(s, 'arrival', s.area);
+};
+MIGRATIONS[8] = s => { s.fieldbook = {}; }; // v8 had no per-species encounters
 MIGRATIONS[7] = s => { for (const p of s.pets) p.skillIds = rollPetSkills(); };
 MIGRATIONS[6] = s => { // v6 -> v7: pals are picked up like loot, several of a kind allowed; each gets its own uid and the active one is named by it
   s.nextUid = s.nextUid || 1;
@@ -74,8 +85,11 @@ export function loadSave(): Save | null {
     return s as Save;
   } catch (e) { return null; }
 }
-export function writeSave(s: Save): void {
-  s.lastSeen = Date.now();
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* storage full or blocked */ }
+export function writeSave(s: Save, timestamp = Date.now()): boolean {
+  s.lastSeen = timestamp;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    return true;
+  } catch { return false; }
 }
 export function clearSave(): void { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }

@@ -7,7 +7,7 @@
   const enabled = ((mode === 'live' && host) || testing) && window.top === window.self;
   let active = false, ready = false, busy = false, loading = false, generation = 0;
   let root, state = 'off', sdkFailure = '', regionFailure = '', readyTimeout;
-  const choiceKey = 'yore.advertising.v1';
+  const choiceKey = game === 'souls-in-abyss' ? 'yore.abyss.advertising.v1' : 'yore.advertising.v1';
   function choose(value) {
     if (!enabled || !['yes', 'no'].includes(value)) return false;
     try { localStorage.setItem(choiceKey, value); } catch { return false; }

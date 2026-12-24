@@ -39,7 +39,7 @@ export interface Item {
 
 /** dye: the colour of the monster that joined you (data/creatures.ts). */
 /** one pal you picked up; `uid` tells apart two of the same kind */
-export interface PetState { uid: number; key: string; lvl: number; xp: number; bond: number; bondT: number; dye?: string; skillIds: string[]; disabledSkills?: string[] }
+export interface PetState { boss?: boolean; uid: number; key: string; lvl: number; xp: number; bond: number; bondT: number; dye?: string; skillIds: string[]; disabledSkills?: string[] }
 
 export interface Counters {
   kills: number; deaths: number; rebirths: number; bestPlus: number;
@@ -67,6 +67,10 @@ export interface Save {
   madRoll?: Record<string, number>;  // while mad: the Abyss's blessing (+) or curse (-) on each ability, whole percents
   peakLvl?: number;                  // highest level this life; levels lost to a collapse give no AP when regained
   visited?: string[];               // areas this soul has stood in (missing in older saves: just the current one)
+  fieldbook: Record<string, { fights: number; dyes: string[] }>; // a sighting without a dye is still veiled
+  chronicle: import('./chronicle').ChronicleEvent[];
+  palFilters: import('./recruitment').PalFilters;
+  bosses: Partial<Record<string, { key: string; hp: number; lvl: number; dye: string; friendly: boolean; losses: number }>>;
   pets: PetState[];
   activePet: number | null;      // uid of the pal travelling with you
   titles: string[];

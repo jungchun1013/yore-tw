@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host --port 5180",
     "build": "tsc --noEmit -p . && vite build",
+    "build:offline": "tsc --noEmit -p . && node scripts/build-offline.cjs",
     "preview": "vite preview --port 4180",
     "sim": "esbuild sim/simulate.ts --bundle --platform=node --target=node16 --outfile=.sim/simulate.cjs --log-level=warning && node .sim/simulate.cjs",
     "test": "playwright test",

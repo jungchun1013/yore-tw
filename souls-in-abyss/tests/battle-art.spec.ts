@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import fs from 'node:fs';
-const ART = path.resolve(__dirname, '../../docs/art-preview');
+const ART = process.env.BATTLE_SHOTS || path.resolve(__dirname, '../../docs/art-preview');
 import { avatarPixels } from '../src/ui/avatar';
 import { pixels } from '../src/ui/icons';
 import { BattleMotion, idleHop } from '../src/ui/motion';

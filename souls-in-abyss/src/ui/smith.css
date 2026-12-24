@@ -1,0 +1,28 @@
+.v-smith .smith-accessories { display: inline-block; }
+.v-smith .rules table { margin-top: 6px; border-collapse: collapse; text-align: left; }
+.v-smith .rules th { color: var(--dim); font-weight: normal; border-bottom: 1px solid var(--line); }
+.v-smith .rules :is(th, td) { padding: 1px 0; }
+.v-smith .rules :is(th, td):first-child { padding-right: 24px; }
+
+.view.v-smith .item { padding-block: 8px; }
+.view.v-smith .item .iname { display: flex; flex-wrap: wrap; row-gap: 0; top: 0; white-space: normal; }
+.view.v-smith .item .iname .item-icon { top: 0; }
+.v-smith .plusn { color: var(--accent); }
+.v-smith .smith-odds { display: flex; flex-wrap: wrap; column-gap: 12px; font-size: var(--fs-xs); line-height: 20px; }
+.v-smith .smith-drop { color: var(--accent); }
+.v-smith .smith-break { color: var(--red); }
+.view.v-smith .item .acts button { height: 40px; }
+.view.v-smith .item .acts button:disabled { opacity: 1; color: var(--dim); background: var(--line); }
+
+@media (max-width: 420px) {
+  .view.v-smith .item { padding-inline: 8px; column-gap: 8px; }
+  .view.v-smith .item .iname { column-gap: 8px; font-size: 16px; }
+  .v-smith .smith-odds { column-gap: 8px; }
+}
+
+/* Keep the icon and name together by giving them the full first line on narrow phones. */
+@media (max-width: 375px) {
+  .view.v-smith .item { display: grid; grid-template-columns: minmax(0, 1fr) 80px; row-gap: 4px; }
+  .view.v-smith .item .grow { display: contents; }
+  .view.v-smith .item .iname { grid-column: 1 / -1; }
+}

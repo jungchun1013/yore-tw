@@ -1,3 +1,6 @@
+import { recordEvent, type ChronicleEvent } from './chronicle';
+import { acceptPal, canRecruit, captureChance } from './recruitment';
+import { recordSighting } from './fieldbook';
 import { fogLevel, fogText } from './veil';
 import { petSkills, rollPetSkills, canAutoCast, skillPower } from '../data/pet-skills';
 import { PRIMARY, type Item, type L, type Save, type PetState } from './types';
@@ -19,7 +22,7 @@ import { COLLAPSE, COLLAPSE_SEC, GLITCH, HALLUCINATIONS, LOSS_MAX, LOSS_MIN, SAN
 import { SAN_MAX } from './state';
 
 /** A log line is a list of parts; styled parts carry a CSS class or a colour. */
-export type Part = string | { text: string; cls?: string; color?: string };
+export type Part = string | { text: string; cls?: string; color?: string; entry?: string; area?: string; history?: ChronicleEvent };
 export type GameEvent =
   | { t: 'log'; parts: Part[]; cls?: string }
   | { t: 'hit'; from: 'hero' | 'mon' | 'pet'; dmg: number; crit?: boolean; skill?: string; blocked?: boolean; target?: 'pet' }
@@ -29,6 +32,23 @@ export type GameEvent =
 /** Running tally shown as "Loot in current map"; resets when you move. */
 export interface MapLoot { sec: number; kills: number; deaths: number; gold: number; xp: number; items: number[] }
 
+type DropResult = { label: Part } & ({ outcome: 'pickedUp' | 'missed' } | { outcome: 'autoSold'; sold: number });
+type DropCounts = Record<DropResult['outcome'], number> & { byRarity: number[] };
+
+/** Drop counts record each outcome. Gold, EXP and bag size are net changes, including any collapse. */
+export interface OfflineRecap extends DropCounts {
+  kills: number; deaths: number; gold: number; xp: number; items: number;
+  ageFrom: number; ageTo: number; ap: number; pals: number; titles: number;
+  levelFrom: number; levelTo: number; xpLv: number;
+}
+
+function lifeXp(s: Save): number {
+  let total = s.xp;
+  for (let l = 1; l < s.lvl; l++) total += xpNeed(l);
+  return total;
+}
+
+export const COMBAT_STEP = .05;
 const KILL_PAUSE = 0.6, RESPAWN = 5, PET_INTERVAL = 2.2;
 /** Pals: a quarter of the monster's blows land on the pal; a downed pal rests this long. */
 const PET_TARGET = 0.25, PET_REST = 20;
@@ -43,7 +63,9 @@ export class Game {
   mon!: Monster;
   monColor = '#555';
   loot: MapLoot = { sec: 0, kills: 0, deaths: 0, gold: 0, xp: 0, items: RARITY.map(() => 0) };
+  private offlineDrops?: DropCounts;
   quiet = false;
+  private veiledSighting = false;
   private heroT = 0; private monT = 0; private petT = 0;
   private pause = 0; private down = 0;
   private readonly petMana = new WeakMap<PetState, number>();
@@ -98,21 +120,70 @@ export class Game {
     if (prev) this.mp = Math.min(this.d.mp, this.mp);
   }
 
+  remember(kind: ChronicleEvent['kind'], key: string): void {
+    if (!recordEvent(this.s, kind, key) || this.quiet) return;
+    const lines = {
+      arrival: {zh:'踏入陌生地界。{0}', en:'A new land underfoot. {0}'},
+      victory: {zh:'初勝，記於{0}。', en:'A first victory, inked in the {0}.'},
+      companion: {zh:'從此多了一行足跡。{0}', en:'Another set of footsteps. {0}'},
+      rebirth: {zh:'醒來時，{0}上還有前世的字跡。', en:'A past life lingers in the {0}.'},
+    };
+    this.say(lines[kind], [{text: tr({zh:'大事記',en:'History'}), history: this.s.chronicle[this.s.chronicle.length - 1]}], 'fate');
+  }
+
+  private friendly = false;
   newMonster(): void {
-    this.mon = spawn(areaOf(this.s.area));
-    // a monster that could be a pal sometimes spawns friendly, while you have room for one more; only a friendly one can join you
-    const pal = PETS.find(p => p.mon === this.mon.def.key);
-    if (pal && this.s.pets.length < PAL_SIZE && chance(FRIENDLY_CHANCE)) this.mon.label = 'friendly';
-    this.monColor = difficulty(this.mon.cp, this.d.cp).color;
-    this.monT = this.mon.interval * 0.8; this.heroT = 0;
+    const s = this.s;
+    const prior = s.bosses[s.area];
+    const m = this.mon = spawn(areaOf(s.area), prior);
+    const returning = m.def.boss && prior?.key === m.def.key;
+    this.friendly = returning ? prior!.friendly : PETS.some(p => p.mon === m.def.key) && chance(FRIENDLY_CHANCE);
+    if (m.def.boss && !returning) {
+      s.bosses[s.area] = { key: m.def.key, lvl: m.lvl, hp: m.hp, dye: m.dye, losses: 0, friendly: this.friendly };
+    }
+    this.monColor = difficulty(m.cp, this.d.cp).color;
+    this.monT = m.interval * 0.8; this.heroT = 0;
+    this.observe();
     this.emit({ t: 'spawn' });
-    this.say({ zh: '遭遇 {0}！', en: 'You meet {0}!' }, [this.monPart()]);
+    this.say(m.hp < m.maxHp
+      ? { zh: '又遇見了 {0}。舊傷還在。', en: 'You meet {0} again. The old wounds remain.' }
+      : { zh: '遭遇 {0}！', en: 'You meet {0}!' }, [this.monPart()]);
+  }
+
+  private observe(finished = false): void {
+    const { def } = this.mon;
+    const known = canRecruit(this.s, def.key);
+    this.veiledSighting = !!this.fog;
+    const { discovered, newNote } = recordSighting(this.s.fieldbook, this.mon, this.veiledSighting, finished);
+    const eligible = known || canRecruit(this.s, def.key);
+    // Discovery after a completed battle only helps on the next encounter.
+    if (!finished && eligible && this.friendly && this.s.pets.length < PAL_SIZE) this.mon.label = 'friendly';
+    if (this.quiet) return;
+    const link = { text: this.veiledSighting ? '???' : tr(def.name), entry: def.key, area: this.s.area };
+    if (discovered) this.say({ zh: '奈落手記收錄了 {0}', en: 'Recorded in the journal — {0}' }, [link]);
+    if (!known && eligible)
+      this.say({ zh: '看懂了 {0} 的示好。有些願意同行。', en: 'You can read {0} now. Some may follow you.' }, [link], 'pet');
+    else if (newNote)
+      this.say({ zh: '寫下了 {0} 的觀察紀錄', en: 'New field note — {0}' }, [link]);
   }
 
   resetLoot(): void { this.loot = { sec: 0, kills: 0, deaths: 0, gold: 0, xp: 0, items: RARITY.map(() => 0) }; }
 
   get downFor(): number { return this.down; }
+  get heroAttackIn(): number {
+    if (this.down > 0 || this.pause > 0 || this.mon.hp <= 0) return Infinity;
+    return Math.max(0, this.d.interval - this.heroT);
+  }
+  /** The renderer reads this countdown so an icebolt also delays the wind-up. */
+  get monsterAttackIn(): number {
+    if (this.down > 0 || this.pause > 0 || this.mon.hp <= 0) return Infinity;
+    return Math.max(0, this.mon.interval - this.monT);
+  }
   get petDownFor(): number { return this.petDown; }
+  get petAttackIn(): number {
+    if (!this.s.activePet || this.down > 0 || this.petDown > 0) return Infinity;
+    return Math.max(0, this.pause) + PET_INTERVAL - (this.s.activePet === this.petKey ? this.petT : 0);
+  }
   /** The pal's own pools: a share of yours, growing with its stage and bond. */
   get petMaxHp(): number { const st = this.s.pets.find(p => p.uid === this.s.activePet); return st ? this.d.hp * [0.45, 0.6, 0.8][stageOf(st.lvl)] * (1 + st.bond * 0.02) : 0; }
   get petMaxMp(): number { return this.s.activePet ? this.d.mp * 0.6 : 0; }
@@ -162,6 +233,7 @@ export class Game {
     }
     if (this.pause > 0) { this.pause -= dt; if (this.pause <= 0) this.newMonster(); return; }
 
+    if (this.veiledSighting && !this.fog) this.observe();
     this.heroT += dt;
     while (this.heroT >= this.d.interval && this.mon.hp > 0) { this.heroT -= this.d.interval; this.heroAttack(); }
     if (this.mon.hp <= 0) return;
@@ -249,6 +321,8 @@ export class Game {
 
   private damageMon(dmg: number, from: 'hero' | 'pet', crit: boolean, skill?: string): void {
     this.mon.hp -= dmg;
+    const boss = this.mon.def.boss && this.s.bosses[this.s.area];
+    if (boss && this.mon.hp > 0) boss.hp = this.mon.hp;
     this.emit({ t: 'hit', from, dmg, crit, skill });
     if (this.mon.hp <= 0) this.onKill();
   }
@@ -290,6 +364,11 @@ export class Game {
     this.say({ zh: '{0} 對你造成 {1} 傷害', en: '{0} cause {1} damage to You' }, [this.monPart(), this.damagePart(dmg, 'num big')]);
     if (this.hp <= 0) {
       this.hp = 0; this.down = RESPAWN; this.s.counters.deaths++; this.loot.deaths++;
+      const boss = this.mon.def.boss && this.s.bosses[this.s.area];
+      if (boss) boss.losses++;
+      this.observe(true);
+      if (boss && boss.hp < this.mon.maxHp)
+        this.say({zh:'頭目帶著傷，退回了暗處。',en:'The wounded boss vanishes into the dark.'}, [], 'fate');
       this.say({ zh: '你倒下了！', en: 'You die!' }, [], 'bad'); // the Abyss answers once the revive animation is over
       this.emit({ t: 'death' });
       this.deathSan();
@@ -299,7 +378,11 @@ export class Game {
 
   private onKill(): void {
     const s = this.s, m = this.mon, c = s.counters;
+    const losses = m.def.boss ? s.bosses[s.area]?.losses ?? 0 : 0;
+    if (m.def.boss) delete s.bosses[s.area];
+    const stats = this.d;
     c.kills++; this.loot.kills++;
+    this.observe(true);
     const idx = AREAS.findIndex(a => a.key === s.area);
     if (idx > c.deepest) c.deepest = idx;
     const diff = s.lvl - m.lvl;
@@ -310,16 +393,19 @@ export class Game {
     this.emit({ t: 'kill' });
     // one line per kill: EXP, gold and any drop together
     const drop = chance(DROP_CHANCE * this.d.drop) ? this.dropItem(m.lvl) : null;
+    if (drop && this.offlineDrops) this.offlineDrops[drop.outcome]++;
     const goldPart: Part = { text: '$' + Math.floor(gold), cls: 'gold' };
     if (!drop) this.say({ zh: '獲得 {0} EXP、{1}', en: 'You get {0} EXP, {1}' }, [this.n(xp, 'xp'), goldPart]);
-    else if (drop.sold === undefined) this.say({ zh: '獲得 {0} EXP、{1}、{2}', en: 'You get {0} EXP, {1}, {2}' }, [this.n(xp, 'xp'), goldPart, drop.label]);
-    else this.say({ zh: '獲得 {0} EXP、{1}、{2}（自動賣出 {3}）', en: 'You get {0} EXP, {1}, {2} (sold for {3})' }, [this.n(xp, 'xp'), goldPart, drop.label, { text: '$' + drop.sold, cls: 'gold' }]);
+    else if (drop.outcome === 'missed') this.say({ zh: '獲得 {0} EXP、{1}。掉落 {2}，但背包裝不下了。', en: 'You get {0} EXP, {1}. {2} dropped, but your bag is full.' }, [this.n(xp, 'xp'), goldPart, drop.label]);
+    else if (drop.outcome === 'autoSold') this.say({ zh: '獲得 {0} EXP、{1}、{2}（自動賣出 {3}）', en: 'You get {0} EXP, {1}, {2} (sold for {3})' }, [this.n(xp, 'xp'), goldPart, drop.label, { text: '$' + drop.sold, cls: 'gold' }]);
+    else this.say({ zh: '獲得 {0} EXP、{1}、{2}', en: 'You get {0} EXP, {1}, {2}' }, [this.n(xp, 'xp'), goldPart, drop.label]);
     this.gainXp(xp);
     this.hp = Math.min(this.d.hp, this.hp + this.d.hp * this.d.heal);
     this.mp = Math.min(this.d.mp, this.mp + this.d.mp * this.d.heal);
 
     this.petKill(m.lvl);
-    this.tryBefriend();
+    this.remember('victory', m.def.key);
+    this.tryBefriend(stats, losses);
     if (chance(FATE_CHANCE)) { c.fateLines++; this.say(pick(FATE_LINES), [], 'fate'); }
     if (c.kills % 25 === 0) this.checkTitles();
     this.pause = KILL_PAUSE;
@@ -372,8 +458,7 @@ export class Game {
     for (let i = 0; i < drop; i++) s.bag.splice(Math.floor(rnd() * s.bag.length), 1);
     // EXP: the whole life's worth, so the level falls back to wherever the rest of it reaches
     const lv0 = s.lvl;
-    let total = s.xp;
-    for (let l = 1; l < s.lvl; l++) total += xpNeed(l);
+    const total = lifeXp(s);
     const xpLost = Math.floor(total * px);
     let left = total - xpLost, lvl = 1;
     while (left >= xpNeed(lvl)) { left -= xpNeed(lvl); lvl++; }
@@ -426,15 +511,15 @@ export class Game {
   private ageTick(dt: number): void {
     const s = this.s;
     s.ageT += dt;
-    while (s.ageT >= YEAR_SEC) {
-      s.ageT -= YEAR_SEC; s.age++;
+    while (s.ageT + 1e-8 >= YEAR_SEC) {
+      s.ageT = Math.max(0, s.ageT - YEAR_SEC); s.age++;
       const g = ageGrowth(raceOf(s.race), s.age);
       for (const k of PRIMARY) s.grown[k] += g[k];
       s.ap += 5;
       this.refresh();
       this.say({ zh: '你 {0} 歲了！', en: 'You are {0} now!' }, [{ text: String(s.age), cls: 'good' }], 'good');
       this.say({ zh: '獲得 {0} 技能點！', en: 'You get {0} AP!' }, [{ text: '5', cls: 'ap' }], 'ap');
-      if (s.age === REBIRTH_AGE) this.say({ zh: '深淵在呼喚你的靈魂。（可以轉生了）', en: 'The Abyss calls your soul. (Rebirth is open)' }, [], 'fate');
+      if (s.age === REBIRTH_AGE) this.say({ zh: '已達可轉生年齡。', en: 'Rebirth is now available.' }, [], 'fate');
     }
   }
 
@@ -480,38 +565,42 @@ export class Game {
     if (chance(0.02)) this.say(pick(d.quips), [], 'pet');
   }
 
-  private tryBefriend(): void {
-    const s = this.s;
-    // only a friendly monster can join you; your first friendly one always does
-    const m = this.mon, d = PETS.find(p => p.mon === m.def.key);
-    if (m.label !== 'friendly' || !d || s.pets.length >= PAL_SIZE) return;
-    const first = s.pets.length === 0;
-    if (first || chance(d.chance * this.d.drop)) this.befriend(d.key, m.dye);
+  private tryBefriend(stats = this.d, losses = 0): void {
+    const s = this.s, m = this.mon;
+    if (m.label !== 'friendly' || !canRecruit(s, m.def.key) || s.pets.length >= PAL_SIZE || s.palFilters.mode === 'off') return;
+    const d = PETS.find(p => p.mon === m.def.key);
+    const boss = !!m.def.boss;
+    if (d && chance(captureChance(stats.cp / m.cp, stats.prim.luk, boss, losses))) this.befriend(d.key, m.dye, boss, true);
   }
 
-  befriend(key: string, dye?: string): void {
+  befriend(key: string, dye?: string, boss = false, filter = false): void {
     const s = this.s, d = petOf(key);
     if (!d || s.pets.length >= PAL_SIZE) return;
-    const p = { uid: s.nextUid++, key, skillIds: rollPetSkills(), lvl: 1, xp: 0, bond: 0, bondT: 0, dye: dye || randomDye(d.art) };
+    const p: PetState = { uid: s.nextUid, key, boss, skillIds: rollPetSkills(), lvl: 1, xp: 0, bond: 0, bondT: 0, dye: dye || randomDye(d.art) };
+    if (filter && !acceptPal(s, p, boss)) return;
+    s.nextUid++;
     s.pets.push(p);
+    this.remember('companion', d.mon);
     if (s.activePet === null) s.activePet = p.uid;
     this.refresh();
     this.say({ zh: '{0} 想跟著你走！學會了 {1}。', en: '{0} joins you with {1}!' }, [{ text: tr(d.stages[0].name), cls: 'pet' }, tr(petSkills(p)[0].name)], 'pet');
     this.checkTitles();
   }
 
-  /** Rolls a drop and stores or auto-sells it; the kill line reports it. */
-  private dropItem(lvl: number): { label: Part; sold?: number } {
+  /** Only the player's rarity filter can sell a drop, even when the bag is full. */
+  private dropItem(lvl: number): DropResult {
     const s = this.s;
     const it = makeItem(s, lvl, rollRarity(this.d.drop));
     this.loot.items[it.rarity]++;
+    if (this.offlineDrops) this.offlineDrops.byRarity[it.rarity]++;
     const label: Part = { text: `${tr(RARITY[it.rarity].name)} ${tr(nameOf(it))}`, color: RARITY[it.rarity].color };
-    if (it.rarity < s.autoSell || s.bag.length >= BAG_SIZE) {
+    if (it.rarity < s.autoSell) {
       const g = sellPrice(it); s.gold += g;
-      return { label, sold: g };
+      return { label, outcome: 'autoSold', sold: g };
     }
+    if (s.bag.length >= BAG_SIZE) return { label, outcome: 'missed' };
     s.bag.push(it);
-    return { label };
+    return { label, outcome: 'pickedUp' };
   }
 
   checkTitles(): void {
@@ -524,14 +613,25 @@ export class Game {
     if (got) this.refresh();
   }
 
-  /** Fast-forward for offline time. Runs the real combat loop in coarse steps without events. */
-  fastForward(sec: number): { kills: number; gold: number; xpLv: number; items: number } {
-    const s = this.s, k0 = s.counters.kills, g0 = s.gold, l0 = s.lvl, b0 = s.bag.length;
+  /** Identical combat clock offline so short pauses and staggered attacks keep their timing. */
+  fastForward(sec: number): OfflineRecap {
+    const s = this.s, k0 = s.counters.kills, g0 = s.gold, l0 = s.lvl, b0 = s.bag.length, x0 = lifeXp(s);
+    const ageFrom = s.age, ap0 = s.ap, deaths0 = s.counters.deaths, pals0 = s.pets.length, titles0 = s.titles.length;
+    // A collapse resets the map tally, so count drops across the whole absence here.
+    const drops: DropCounts = { pickedUp: 0, autoSold: 0, missed: 0, byRarity: RARITY.map(() => 0) };
+    this.offlineDrops = drops;
+    const wasQuiet = this.quiet;
     this.quiet = true;
-    const step = 0.25;
-    for (let t = 0; t < sec; t += step) this.tick(step);
-    this.quiet = false;
-    return { kills: s.counters.kills - k0, gold: s.gold - g0, xpLv: s.lvl - l0, items: s.bag.length - b0 };
+    try {
+      const steps = Math.floor(sec / COMBAT_STEP);
+      for (let i = 0; i < steps; i++) this.tick(COMBAT_STEP);
+    } finally { this.quiet = wasQuiet; this.offlineDrops = undefined; }
+    return {
+      kills: s.counters.kills - k0, gold: s.gold - g0, xp: lifeXp(s) - x0,
+      ageFrom, ageTo: s.age, ap: s.ap - ap0, deaths: s.counters.deaths - deaths0,
+      pals: s.pets.length - pals0, titles: s.titles.length - titles0,
+      levelFrom: l0, levelTo: s.lvl, xpLv: s.lvl - l0, items: s.bag.length - b0, ...drops,
+    };
   }
 
   itemOf(uid: number): Item | undefined {

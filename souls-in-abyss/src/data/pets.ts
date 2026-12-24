@@ -1,17 +1,15 @@
 import type { L, Mod } from '../game/types';
 
 /**
- * Pals are picked up like loot, not unlocked: some monsters spawn with the "friendly" label, and defeating a friendly one may make it join you
- * (it keeps its dye). Each one that joins is its own pal with its own level and bond, so you can keep several of a kind, up to PAL_SIZE,
- * and part with the ones you do not want. Three growth stages, a bond that rises while it travels with you, and one signature ability.
- * Stage thresholds: Lv 10 and Lv 30.
+ * A species has one signature ability. Each friendly individual that joins
+ * keeps its colour and has its own level, bond and two rolled skills.
+ * See game/recruitment for discovery, capture and automatic acceptance.
  */
 export interface PetDef {
   key: string;
   home: string;
   mon: string;                  // the monster that may join you when defeated
   art: string;                  // creature folder in data/creatures.ts
-  chance: number;               // per kill of a friendly one
   stages: { name: L; color: string }[];
   ability: L;
   mods: (stage: number, bond: number, rebirths: number) => Mod[];
@@ -20,7 +18,7 @@ export interface PetDef {
 }
 
 export const STAGE_LV = [0, 10, 30];
-/** How often a monster that could be a pal spawns with the "friendly" label (never while your pals are full). */
+/** Chance that a new individual of a recruitable species is friendly. */
 export const FRIENDLY_CHANCE = 0.05;
 /** How many pals you can keep, like the bag's size. */
 export const PAL_SIZE = 20;
@@ -35,7 +33,7 @@ const same = (name: L, color: string) => [0, 1, 2].map(() => ({ name, color }));
 
 export const PETS: PetDef[] = [
   {
-    key: 'owl', home: 'meadow', mon: 'walkshroom', art: 'owl', chance: 0.5,
+    key: 'owl', home: 'meadow', mon: 'walkshroom', art: 'owl',
     stages: same({ zh: '花羽貓頭鷹', en: 'Bloomfeather Owl' }, '#9586a4'),
     ability: { zh: '戰鬥獲得的 EXP 增加', en: 'More EXP from every fight' },
     mods: (st, b) => [{ key: 'xp', mul: 0.08 + st * 0.06 + b * 0.01 }],
@@ -43,7 +41,7 @@ export const PETS: PetDef[] = [
     quips: [{ zh: '花羽貓頭鷹轉頭看了看四周。', en: 'The owl turns its head and looks around.' }],
   },
   {
-    key: 'bloom', home: 'forest', mon: 'goblin', art: 'flower-spirit', chance: 0.35,
+    key: 'bloom', home: 'forest', mon: 'goblin', art: 'flower-spirit',
     stages: same({ zh: '花靈', en: 'Flower Spirit' }, '#82947b'),
     ability: { zh: '戰鬥中替你回復 HP', en: 'Restores your HP mid-fight' },
     mods: (st, b) => [{ key: 'petHeal', add: 0.02 + st * 0.015 + b * 0.003 }],
@@ -51,7 +49,7 @@ export const PETS: PetDef[] = [
     quips: [{ zh: '花靈身上落下幾片花瓣。', en: 'A few petals drift off the flower spirit.' }],
   },
   {
-    key: 'mimipup', home: 'labyrinth', mon: 'mimic', art: 'mimic-puppy', chance: 0.3,
+    key: 'mimipup', home: 'labyrinth', mon: 'mimic', art: 'mimic-puppy',
     stages: same({ zh: '寶箱汪', en: 'Mimic Pup' }, '#c1a775'),
     ability: { zh: '擊敗怪物獲得的金幣增加', en: 'More gold from every kill' },
     mods: (st, b) => [{ key: 'gold', mul: 0.2 + st * 0.2 + b * 0.04 }],
@@ -59,7 +57,7 @@ export const PETS: PetDef[] = [
     quips: [{ zh: '寶箱汪闔上箱蓋，又打開。', en: 'The mimic pup snaps its lid shut, then opens it again.' }],
   },
   {
-    key: 'griffy', home: 'ruins', mon: 'griffon', art: 'griffin', chance: 0.25,
+    key: 'griffy', home: 'ruins', mon: 'griffon', art: 'griffin',
     stages: same({ zh: '獅鷲', en: 'Griffon' }, '#c1a775'),
     ability: { zh: '攻擊速度與平衡提升', en: 'Faster attacks and better balance' },
     mods: (st, b) => [{ key: 'speed', mul: 0.06 + st * 0.05 + b * 0.012 }, { key: 'bal', add: 0.02 + st * 0.01 }],

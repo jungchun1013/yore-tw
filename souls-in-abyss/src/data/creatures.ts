@@ -55,9 +55,9 @@ export const CREATURE_DYES: Record<string, string[]> = {
 export const STAR_FORMS = ['star-whale', 'star-bird', 'star-deer', 'star-fox'] as const;
 export const GLOW_ART = new Set<string>([...STAR_FORMS, 'beiming']);
 // The pose in the sprite determines ground contact, including for recruited pals.
-const suspended = new Set(['flower-spirit', 'flame-spirit', 'wisp', 'faceless',
-  'jelly', 'book', 'bell', 'bat', 'gap']);
-export const canHop = (art: string): boolean => !GLOW_ART.has(art) && !suspended.has(art);
+const noHop = new Set(['flower-spirit', 'flame-spirit', 'wisp', 'faceless',
+  'jelly', 'book', 'bell', 'bat', 'gap', 'scales']);
+export const canHop = (art: string): boolean => !GLOW_ART.has(art) && !noHop.has(art);
 export const glows = (art: string, dye: string): boolean => GLOW_ART.has(art) || (art === 'flame-spirit' && dye === 'gold');
 
 /** The colour word a dye puts in front of a monster's name (user rule 2026-11-15: 藍花鹿, 綠色大蠍 …). */

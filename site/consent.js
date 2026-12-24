@@ -1,11 +1,21 @@
 // Analytics and advertising are separate opt-ins. Only the ad runtime can confirm region eligibility.
 (() => {
-  const key = 'yore.analytics';
+  // Existing preferences apply to the game they were originally collected for.
+  const scope = document.getElementById('privacy-game');
+  const abyss = (scope ? new URLSearchParams(location.search).get('game') : document.currentScript?.dataset.game) === 'souls-in-abyss';
+  const key = abyss ? 'yore.abyss.analytics' : 'yore.analytics';
   const zh = document.documentElement.lang.startsWith('zh');
   const status = document.getElementById('analytics-status');
   const buttons = document.querySelectorAll('[data-analytics]');
   let loaded = false, initialized = false, adSignal = 'denied';
-  const adKey = 'yore.advertising.v1';
+  const adKey = abyss ? 'yore.abyss.advertising.v1' : 'yore.advertising.v1';
+  if (scope) {
+    if (abyss) document.querySelectorAll('#lang a[data-lang]').forEach(link => {
+      link.search = '?game=souls-in-abyss';
+      link.hash = '#ads';
+    });
+    scope.textContent = abyss ? (zh ? '奈落魂迴' : 'Souls in Abyss') : (zh ? '喵卡龍' : 'Meowcaron');
+  }
   const adStatus = document.getElementById('ad-status');
   const adButtons = document.querySelectorAll('[data-ad-choice]');
   function applyAds() {

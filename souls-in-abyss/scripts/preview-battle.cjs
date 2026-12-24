@@ -17,7 +17,7 @@ for (const [key, label] of maps) {
   for(const p of avatarPixels('human',equipment as any)) {c.fillStyle=p.color;c.fillRect(54+p.x,40+p.y,1,1);}
 }
 const listeners:any[]=[];
-const g:any={s:{area:'meadow',race:'human',equip:equipment,pets:[{key:'pudding',lvl:1}],activePet:'pudding'},downFor:0,mon:{hp:100,def:{key:'slime',size:.8,color:'#82947b'}},on:(f:any)=>listeners.push(f)};
+const g:any={s:{area:'meadow',race:'human',equip:equipment,pets:[{key:'pudding',lvl:1}],activePet:'pudding'},d:{interval:1},heroAttackIn:Infinity,downFor:0,mon:{hp:100,def:{key:'slime',size:.8,color:'#82947b'}},on:(f:any)=>listeners.push(f)};
 const scene = new Scene(g); document.querySelector('#demo')!.append(scene.cv);
 const emit=(t:string)=>listeners.forEach(f=>f({t}));
 let encounter=0, cycle=0, auto=true;

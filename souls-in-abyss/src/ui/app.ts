@@ -1,23 +1,31 @@
+import type { ChronicleEvent } from '../game/chronicle';
+import { badges } from './badges';
+import { chooseBackup, downloadBackup } from './backup';
+import { legacyRows } from './legacy';
+import { showOfflineRecap } from './offlineRecap';
+import { palFiltersHtml } from './palFilters';
+import { journalHtml, signalTexture, type PageSelection } from './fieldbook';
 import { itemIconKey } from './item-icons';
 import { fogText, fogHealth } from '../game/veil';
 import { petSkills, canAutoCast, skillPower } from '../data/pet-skills';
-import type { Game, Part } from '../game/engine';
-import { PRIMARY, SLOTS, SLOT_OF, twoHanded, type BagSort, type Item, type L, type PetState, type Slot } from '../game/types';
+import type { Game, OfflineRecap, Part } from '../game/engine';
+import { PRIMARY, SLOTS, SLOT_OF, twoHanded, type BagSort, type Item, type L, type PetState, type Save, type Slot } from '../game/types';
 import { lang, setLang, t, tr, UI, DEFAULT_NAME, heroName } from '../core/i18n';
 import { clock, gold, num, pct } from '../core/fmt';
 import { derive, armorDef, armorPrt, weaponRange, xpNeed } from '../game/stats';
 import { nameOf, sellPrice } from '../game/loot';
 import { RACES, START_AGES, ageGrowth, raceOf } from '../data/races';
-import { BAG_SIZE, RARITY, SMITH_BREAK_FROM, SMITH_DROP_FROM, SMITH_MAX, WEIGHTS, smithCost } from '../data/items';
+import { BAG_SIZE, RARITY, SMITH_STEP, WEIGHTS } from '../data/items';
+import './smith.css';
 import { MAX_RANK, RANKS, SKILLS, activeRank, canToggle, isOff, rankCost, type Tab as SkillTab } from '../data/skills';
 import { AREAS } from '../data/areas';
 import { AREA_CP, difficulty } from '../game/monsters';
 import { FRIENDLY, BOND_MAX, PAL_SIZE, STAGE_LV, petOf, petXpNeed, stageOf } from '../data/pets';
 import { CREATURE_DYES, creatureUrl } from '../data/creatures';
 import { artSrc } from './sprites';
-import { heroArtUrl, heroFacesLeft } from './hero-art';
+import { heroPortrait } from './hero-art';
 import { TITLES } from '../data/titles';
-import { REBIRTH_AGE, YEAR_SEC, clearSave } from '../game/state';
+import { LEGACY_RATE, REBIRTH_AGE, YEAR_SEC, clearSave, writeSave } from '../game/state';
 import { Scene } from './scene';
 import * as A from '../game/actions';
 import { SILVER, icon, pixelMarkup, silhouetteMarkup } from './icons';
@@ -26,10 +34,10 @@ import { curseOf, giftOf, type PactDef } from '../data/pacts';
 import { COLLAPSE, SAN_TIERS, deathSanLoss, madness, sanTier } from '../data/sanity';
 import { SAN_MAX } from '../game/state';
 
-type View = 'equip' | 'bag' | 'pets' | 'skills' | 'map' | 'smith' | 'titles' | 'settings';
+type View = 'equip' | 'bag' | 'pets' | 'journal' | 'skills' | 'map' | 'smith' | 'titles' | 'settings';
 // the equipment page lives in the hero box on the left (its own tab beside the sheet); the side panel keeps the rest
 const NAV: [View, keyof typeof UI][] = [
-  ['bag', 'navBag'], ['pets', 'navPets'], ['skills', 'navSkills'], ['map', 'navMap'],
+  ['bag', 'navBag'], ['pets', 'navPets'], ['journal', 'navJournal'], ['skills', 'navSkills'], ['map', 'navMap'],
   ['smith', 'navSmith'], ['titles', 'navTitles'], ['settings', 'navSettings'],
 ];
 type HeroTab = 'info' | 'equip'; type BattleTab = 'scene' | 'log';
@@ -39,7 +47,7 @@ const HERO_TABS: [HeroTab, keyof typeof UI, string][] = [['info', 'tabInfo', '#a
 const BATTLE_TABS: [BattleTab, keyof typeof UI, string][] = [['scene', 'tabBattle', '#cfb49a'], ['log', 'tabLog', '#cfb49a']];
 /** Each tab is a coloured index tab (palette light tones); the open one stands taller and its colour runs along the card's top edge. */
 const TAB_COLOR: Record<View, string> = {
-  equip: '#a8b59a', bag: '#bcc5bd', pets: '#d9c49b', skills: '#c1b3c6', map: '#cfb49a', smith: '#9fb4bb', titles: '#e3ccb0', settings: '#b9b3c4',
+  equip: '#a8b59a', bag: '#bcc5bd', pets: '#d9c49b', journal: '#b4a9c0', skills: '#c1b3c6', map: '#cfb49a', smith: '#9fb4bb', titles: '#e3ccb0', settings: '#b9b3c4',
 };
 const STAT: Record<string, L> = {
   str: { zh: '力量', en: 'STR' }, dex: { zh: '靈巧', en: 'DEX' }, int: { zh: '智力', en: 'INT' }, will: { zh: '意志', en: 'WILL' }, luk: { zh: '幸運', en: 'LUCK' },
@@ -59,19 +67,22 @@ const modText = (m: { key: string; add?: number; mul?: number }) =>
   `${tr(STAT[m.key] || { zh: m.key, en: m.key })} +${m.add !== undefined ? (PCT_KEYS.has(m.key) ? pct(m.add, 1) : m.add) : pct(m.mul!, 1)}`;
 
 export class App {
+  private page?: PageSelection;
   private view: View = 'bag';
   private heroTab: HeroTab = 'info'; private battleTab: BattleTab = 'scene';
   private slot: Slot | 'all' = 'all';
   private skillTab: SkillTab = 'combat';
   private rbRace: string; private rbAge = 17; private rbPact = -1; private rbOpen = false;
-  /** true while the pact panel is being shown for the first time ever on this device: it fades in after the rest */
-  private rbFirst = false;
   /** which settings action is waiting for its in-page confirmation (artifact viewers refuse window.confirm) */
   private armed: '' | 'rebirthOpen' | 'reset' = '';
   /** uid of the pal whose Part button is waiting for its confirmation */
   private palArmed = 0;
+  private filtersOpen = false;
   private lastHtml: Record<string, string> = {};
   private logEl!: HTMLElement;
+  private memories = new WeakMap<HTMLElement, ChronicleEvent>();
+  private goldOffer?: HTMLButtonElement;
+  private clearGoldOffer?: () => void;
   private scene: Scene;
 
   constructor(private g: Game, private root: HTMLElement) {
@@ -79,12 +90,13 @@ export class App {
     this.scene = new Scene(g);
     this.build();
     // desktop canvas: the 1280x800 layout scales to fill the window (up or down, keeping its shape); phones use the flowing layout
-    const fit = () => { const s = window.innerWidth > 900 ? Math.min(window.innerWidth / 1280, window.innerHeight / 800) : 1; document.documentElement.style.setProperty('--s', s.toFixed(4)); };
+    const fit = () => {
+      const s = window.innerWidth > 900 ? Math.min(window.innerWidth / 1280, window.innerHeight / 800) : 1;
+      document.documentElement.style.setProperty('--s', s.toFixed(4));
+    };
     fit(); window.addEventListener('resize', fit);
     this.root.addEventListener('click', e => this.onClick(e));
     this.installTips();
-    this.root.addEventListener('change', e => this.onChange(e));
-    this.root.addEventListener('input', e => this.onChange(e));
     g.on(e => { if (e.t === 'log') this.addLog(e.parts, e.cls); else if (e.t === 'wake') this.render(); });
     this.fx = document.createElement('div'); this.fx.className = 'madfx'; document.body.appendChild(this.fx);
     this.black = document.createElement('div'); this.black.className = 'blackout'; document.body.appendChild(this.black);
@@ -131,7 +143,7 @@ export class App {
             <div class="side-pal" id="palbars"></div>
             <div class="vsep" aria-hidden="true"></div>
             <div class="side-mon">
-              <div class="kv fname"><span><span id="m-pal" hidden role="img" aria-label="${tr({zh:'可招募',en:'Recruitable'})}" title="${tr({zh:'擊敗後有機會成為夥伴',en:'May join you after defeat'})}">${icon('pets','gi sm')}</span><span id="m-label"' class="mlabel"></span><span id="m-name"></span></span><span id="m-diff" class="diff"></span></div>
+              <div class="kv fname"><span><span id="m-label" hidden></span><span id="m-name"></span></span><span class="foe-status"><span id="m-diff" class="diff"></span>${badges(true, true, true)}</span></div>
               <div class="kv cp"><span class="lbl">${t('cp')}</span><span id="m-cp" class="v"></span></div>
               ${bar('m-hp', 'red', t('hp'))}
             </div>
@@ -142,7 +154,7 @@ export class App {
         </section>
         </div>
         <section class="box side">
-          <nav class="nav">${NAV.map(([k, l]) => `<button class="ico" data-a="view" data-k="${k}" title="${t(l)}" aria-label="${t(l)}" style="--tab:${TAB_COLOR[k]}"><span>${icon(k)}</span></button>`).join('')}</nav>
+          <nav class="nav">${NAV.map(([k, l]) => `<button class="ico" data-a="view" data-k="${k}" title="${t(l)}" aria-label="${t(l)}" style="--tab:${TAB_COLOR[k]}"><span>${icon(k === 'journal' ? 'int' : k)}</span></button>`).join('')}</nav>
           <div class="tbody">
           <div class="vtitle" id="vtitle"></div>
           <div class="view" id="view"></div>
@@ -151,6 +163,7 @@ export class App {
       </div>`;
     this.root.querySelector('.stage')!.appendChild(this.scene.cv);
     this.logEl = this.root.querySelector('#log')!;
+    if (this.goldOffer) this.logEl.before(this.goldOffer);
     this.setView(this.view);
   }
 
@@ -160,13 +173,15 @@ export class App {
     this.root.querySelector<HTMLElement>('.side .nav')?.style.setProperty('--tab-on', TAB_COLOR[v]);
     const label = NAV.find(n => n[0] === v)![1];
     (this.root.querySelector('#vtitle') as HTMLElement).textContent = t(label);
-    (this.root.querySelector('#view') as HTMLElement).className = `view v-${v}`;
+    const view = this.root.querySelector<HTMLElement>('#view')!;
+    view.className = `view v-${v}`;
+    if (v === 'journal') view.style.setProperty('--signal', signalTexture());
     this.lastHtml.view = '';
     this.render();
   }
 
   private onClick(e: Event): void {
-    if (this.overlay) return; // the rebirth screen binds its own handlers
+    if (this.closePreview) return; // the rebirth screen binds its own handlers
     const el = (e.target as HTMLElement).closest('[data-a]') as HTMLElement | null;
     // a click anywhere else closes an open pixel dropdown
     this.root.querySelectorAll<HTMLElement>('.ddmenu:not([hidden])').forEach(m => { if (!m.parentElement!.contains(e.target as Node)) m.hidden = true; });
@@ -176,12 +191,58 @@ export class App {
     // picking an option closes its menu; render() holds the view while a menu is open, so the choice would not show until then
     if (el.classList.contains('ddopt')) el.closest<HTMLElement>('.ddmenu')!.hidden = true;
     switch (a) {
-      case 'view': this.setView(k as View); return;
+      case 'view':
+        if (k === 'journal') this.page = { area: g.s.area, key: g.mon.def.key, dye: g.fog ? undefined : g.mon.dye };
+        this.setView(k as View); return;
+      case 'journalMode':
+        if (k !== 'book' && k !== 'notes' && k !== 'history') return;
+        this.page = { ...(this.page ?? { area: g.s.area, key: g.mon.def.key }), mode: k };
+        if (this.logEl.contains(el)) {
+          this.setView('journal');
+          const event = this.memories.get(el);
+          const index = event ? g.s.chronicle.indexOf(event) : -1;
+          const row = this.root.querySelectorAll('.memory')[g.s.chronicle.length - 1 - index];
+          if (row) {
+            row.classList.add('just-opened');
+            row.scrollIntoView({ block: 'nearest' });
+          } else this.root.querySelector('#view')!.scrollTop = 0;
+          this.root.querySelector('.side')!.scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        this.root.querySelector('#view')!.scrollTop = 0;
+        break;
+      case 'journalArea':
+        this.page = { area: k, key: '' };
+        this.root.querySelector('#view')!.scrollTop = 0;
+        break;
+      case 'entry':
+        this.page = { area: el.dataset.area!, key: k };
+        this.root.querySelector('#view')!.scrollTop = 0;
+        if (this.logEl.contains(el)) {
+          this.setView('journal');
+          this.root.querySelector('#view')!.scrollTop = 0;
+          this.root.querySelector('.side')!.scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        break;
+      case 'journalDye': if (this.page) this.page.dye = k; break;
       case 'htab': this.heroTab = k as HeroTab; this.tabTo('.hero', k); break;
       case 'btab': this.battleTab = k as BattleTab; this.tabTo('.battle', k); break;
       case 'slot': this.slot = this.slot === k ? 'all' : (k as Slot); break;
       case 'stab': this.skillTab = k as SkillTab; break;
-      case 'lang': setLang(k as 'zh' | 'en'); location.reload(); return;
+      case 'lang':
+        if (!writeSave(g.s)) { this.storageStatus(false); return; }
+        setLang(k as 'zh' | 'en'); location.reload(); return;
+      case 'exportSave': downloadBackup(g.s); return;
+      case 'importSave':
+        chooseBackup(true, save => {
+          // The running character's pagehide handler must not overwrite a restore.
+          if (!writeSave(save, save.lastSeen)) return false;
+          (window as any).__noSave = true;
+          location.reload();
+          return true;
+        });
+        return;
       case 'equip': A.equip(g, uid); break;
       case 'petTap': if (g.petTap()) setTimeout(() => this.root.querySelectorAll('.petspr').forEach(el => { el.classList.remove('hop'); void (el as HTMLElement).offsetWidth; el.classList.add('hop'); }), 0); break;
       case 'unequip': A.unequip(g, k as Slot); break;
@@ -205,6 +266,13 @@ export class App {
         pet.disabledSkills = [...off];
         break;
       }
+      case 'palFilters': this.filtersOpen = !this.filtersOpen; break;
+      case 'palMode':
+        if (k === 'all' || k === 'species' || k === 'dye' || k === 'off') g.s.palFilters.mode = k;
+        break;
+      case 'palToggle':
+        if (k === 'healers' || k === 'reserve' || k === 'bossPriority') g.s.palFilters[k] = !g.s.palFilters[k];
+        break;
       case 'pet': A.setPet(g, uid); this.palArmed = 0; break;
       case 'palPart': this.palArmed = uid; break;
       case 'palPartYes': A.releasePet(g, uid); this.palArmed = 0; break;
@@ -214,7 +282,11 @@ export class App {
       case 'rebirthOpen': case 'reset': this.armed = a as 'rebirthOpen' | 'reset'; break;
       case 'disarm': this.armed = ''; this.palArmed = 0; break;
       case 'report': this.reportDialog(); return;
-      case 'rebirthYes': this.armed = ''; this.rebirthScreen(); return;
+      case 'previewRebirth':
+      case 'rebirthYes':
+        this.armed = '';
+        if (g.s.age >= REBIRTH_AGE) this.rebirthScreen();
+        return;
       case 'resetYes': clearSave(); (window as any).__noSave = true; location.reload(); return;
     }
     this.lastHtml = {};
@@ -229,9 +301,47 @@ export class App {
     b.querySelectorAll<HTMLElement>('.pane').forEach(pn => { pn.hidden = !pn.id.startsWith(k === 'info' ? 'sheet' : k === 'equip' ? 'equippane' : k === 'scene' ? 'battlepane' : 'logpane'); });
     if (k === 'log') this.logEl.scrollTop = this.logEl.scrollHeight;
   }
-  private onChange(e: Event): void {
-    const el = e.target as HTMLInputElement | HTMLSelectElement;
-    if (el.dataset.a === 'rbAge') { this.rbAge = Number(el.value); this.lastHtml = {}; this.render(); }
+  showRecap(seconds: number, result: OfflineRecap): void {
+    this.closePreview?.();
+    this.tipEl.hidden = true;
+    this.tipFor = null;
+    this.addLog(showOfflineRecap(seconds, result), 'fate');
+    this.render();
+  }
+
+  /** Keep this separate from the scrolling combat lines, which expire after 120 entries. */
+  offerGold(amount: number, claim: () => Promise<boolean>): void {
+    this.clearGoldOffer?.();
+    const btn = document.createElement('button');
+    btn.className = 'offline-offer';
+    btn.textContent = lang === 'zh' ? `看廣告，多領 ${amount} 離線金幣` : `Watch ad for ${amount} extra offline gold`;
+    const updateOffer = () => {
+      if (window.yoreAds?.available()) {
+        this.goldOffer = btn;
+        this.logEl.before(btn);
+      } else {
+        this.goldOffer = undefined;
+        btn.remove();
+      }
+    };
+    this.clearGoldOffer = () => {
+      window.removeEventListener('yore-ads-ready', updateOffer);
+      btn.remove();
+      this.goldOffer = undefined;
+      this.clearGoldOffer = undefined;
+    };
+    btn.onclick = async () => {
+      if (btn.disabled || this.goldOffer !== btn) return;
+      window.removeEventListener('yore-ads-ready', updateOffer);
+      btn.disabled = true;
+      const granted = await claim().catch(() => false);
+      if (this.goldOffer === btn) this.clearGoldOffer?.();
+      this.addLog(granted
+        ? (lang === 'zh' ? `離線加成　+${amount} 金幣` : `Offline bonus +${amount} gold`)
+        : tr({zh: '原有離線收益已保留。', en: 'Your original offline earnings are safe.'}), 'good');
+    };
+    window.addEventListener('yore-ads-ready', updateOffer);
+    updateOffer();
   }
 
   addLog(parts: Part[] | string, cls = ''): void {
@@ -243,7 +353,13 @@ export class App {
     p.appendChild(ts);
     for (const part of typeof parts === 'string' ? [parts] : parts) {
       if (typeof part === 'string') { p.appendChild(document.createTextNode(part)); continue; }
-      const s = document.createElement('span');
+      const s = document.createElement(part.entry || part.history ? 'button' : 'span');
+      if (part.history) {
+        this.memories.set(s, part.history);
+        s.className = 'link note-link'; s.dataset.a = 'journalMode'; s.dataset.k = 'history';
+      } else if (part.entry) {
+        s.className = 'link note-link'; s.dataset.a = 'entry'; s.dataset.k = part.entry; s.dataset.area = part.area;
+      }
       s.textContent = part.text + (part.cls?.includes('crit') ? '!' : '');
       if (part.cls) s.className = part.cls;
       if (part.color) s.style.color = part.color;
@@ -257,7 +373,7 @@ export class App {
 
   /** Every frame: canvas and bars. */
   frame(dt: number): void {
-    if (this.overlay) return;
+    if (this.closePreview) return;
     this.scene.draw(dt);
     const g = this.g, m = g.mon;
     const dif = difficulty(m.cp, g.d.cp);
@@ -265,6 +381,7 @@ export class App {
     const fog = g.fog;
     const recruitable = m.label === 'friendly' && g.s.pets.length < PAL_SIZE;
     document.getElementById('m-pal')!.hidden = !recruitable;
+    document.getElementById('m-boss')!.hidden = !m.def.boss;
     this.text('m-label', !fog && recruitable ? tr(FRIENDLY) : '');
     this.text('m-name', fogText(fog, tr(m.name), true));
     document.getElementById('m-name')!.style.color = fog ? '#585868' : g.monColor;
@@ -280,9 +397,10 @@ export class App {
     this.syncSheetBars();
     this.madFx();
   }
-  /** EXP and SAN live in the sheet, which is rebuilt when its text changes; fill them right away so they never flash empty. */
+  /** Keep the countdown and bars live without replacing the focused age button each second. */
   private syncSheetBars(): void {
     const s = this.g.s, tier = SAN_TIERS[sanTier(s.san)];
+    this.text('birthday', clock(YEAR_SEC - s.ageT));
     this.width('s-xp', s.xp / xpNeed(s.lvl));
     this.width('s-san', s.san / SAN_MAX);
     this.text('s-san-v', tr(tier.name));
@@ -301,7 +419,11 @@ export class App {
     document.documentElement.style.setProperty('--bg', areaPageBg(area));
   }
   render(): void {
-    if (this.overlay) return;
+    if (this.closePreview) {
+      // Birthdays and battles still run. Only replace the numbers when growth changes.
+      this.put('rb-stats', legacyRows(this.g.s, this.rbRace, this.rbAge, this.rbPact));
+      return;
+    }
     this.shadePage();
     this.put('sheet', this.sheetHtml());
     this.put('equippane', this.equipHtml()); // always laid out (invisible when the info tab is open) so the card is the taller of the two pages
@@ -327,8 +449,10 @@ export class App {
     if (this.lastHtml[id] === html) return;
     this.lastHtml[id] = html;
     const el = document.getElementById(id)!;
+    const refocus = id === 'sheet' && document.activeElement?.matches('[data-a=previewRebirth]');
     const st = el.scrollTop, inner = el.querySelector('.keepscroll'), ist = inner ? inner.scrollTop : 0;
     el.innerHTML = html;
+    if (refocus) el.querySelector<HTMLElement>('[data-a=previewRebirth]')?.focus({ preventScroll: true });
     el.scrollTop = st;
     const inner2 = el.querySelector('.keepscroll'); if (inner2) inner2.scrollTop = ist;
     if (id === 'sheet') this.syncSheetBars();
@@ -338,6 +462,7 @@ export class App {
 
   private sheetHtml(): string {
     const { s, d } = this.g, r = raceOf(s.race);
+    const ready = s.age >= REBIRTH_AGE;
     const base = (k: string) => r.base[k as 'str'] + s.grown[k as 'str'] + s.legacy[k as 'str'];
     const mad = (k: string) => { const v = s.madRoll?.[k]; return v ? ` ${v > 0 ? 'bless' : 'cursed'}" data-tip="mad:${k}` : ''; };
     const stat = (k: string) => {
@@ -348,12 +473,21 @@ export class App {
     return `<div class="kv name"><span class="lbl">${t('name')}</span><span>${esc(heroName(s.name))}</span></div>
       <div class="col">
         <div class="kv"><span class="lbl">${t('race')}</span><span>${tr(r.name)}</span></div>
-        <div class="kv"><span class="lbl">${t('age')}</span><span>${s.age} <small class="dim">${clock(YEAR_SEC - s.ageT)}</small></span></div>
+        <div class="kv age-line"><span class="lbl">${t('age')}</span>
+          <span>${s.age} <small id="birthday" class="dim" title="${tr({zh:'距下次生日',en:'Until next birthday'})}"></small></span>
+        </div>
         <div class="kv"><span class="lbl">${t('lv')}</span><span>${s.lvl}</span></div>
         <div class="kv bar"><span class="lbl">${t('exp')}</span><div class="line"><div id="s-xp" class="grey"></div></div></div>
         <div class="kv bar"><span class="lbl">${t('san')}</span><div class="line"><div id="s-san" class="purple"></div></div><span class="v" id="s-san-v"></span></div>
         <div class="kv"><span class="lbl">${t('gold')}</span><span>${gold(s.gold)}</span></div>
         ${this.pactLine()}
+        <button class="rebirth-button" data-a="previewRebirth" aria-describedby="${ready ? 'rebirth-keep' : 'age-hint'}" ${ready ? '' : 'disabled'}>${t('navRebirth')}</button>
+        ${ready ? `<small id="rebirth-keep">${tr({
+          zh:`轉生會保留${t('inheritList').replace(/、/g, '、<wbr>')}，<wbr>以及本世成長的&nbsp;${pct(LEGACY_RATE)}。`,
+          en:`Rebirth keeps your gear, pals, gold, skills, AP, titles, journal and ${pct(LEGACY_RATE)} of this life’s stat gains.`,
+        })}</small>` : `<small id="age-hint" class="dim">${tr({
+          zh:`滿 ${REBIRTH_AGE} 歲可轉生`, en:`Rebirth at age ${REBIRTH_AGE}`,
+        })}</small>`}
       </div>
       <div class="col">${PRIMARY.map(stat).join('')}
         <div class="kv"><span class="lbl">${icon('ap', 'gi sm')}${t('ap')}</span><span>${s.ap}</span></div>
@@ -414,6 +548,7 @@ export class App {
       case 'equip': return this.equipHtml();
       case 'bag': return this.bagHtml();
       case 'pets': return this.petsHtml();
+      case 'journal': return journalHtml(this.g.s, this.page ?? { area: this.g.s.area, key: this.g.mon.def.key }, this.g.d.cp);
       case 'skills': return this.skillsHtml();
       case 'map': return this.mapHtml();
       case 'smith': return this.smithHtml();
@@ -496,7 +631,7 @@ export class App {
     return `<svg class="doll" viewBox="0 0 280 240">
       <text class="cap" x="34" y="16">${t('navEquip')}</text><text class="cap" x="246" y="16">${t('charms')}</text><text class="cap" x="224" y="200">${t('pet')}</text>
       <text class="cap" x="78" y="66">${t('capAttack')}</text><text class="cap" x="202" y="66">${t('capSupport')}</text>
-      <g data-avatar="${s.race}"${heroFacesLeft(s.race) ? ' transform="translate(280 0) scale(-1 1)"' : ''}><image href="${artSrc(heroArtUrl(s.race))}" x="97" y="48" width="86" height="128" preserveAspectRatio="xMidYMax meet" style="image-rendering:pixelated"/></g>
+      <g data-avatar="${s.race}"><image data-portrait="${s.race}" href="${heroPortrait(s.race)}" x="97" y="48" width="86" height="128" preserveAspectRatio="xMidYMax meet" style="image-rendering:pixelated"/></g>
       ${cellSvg}${petSvg}</svg>`;
   }
 
@@ -599,7 +734,8 @@ export class App {
     const a = AREAS[i], cp = AREA_CP[i];
     const cls = d.cp >= cp ? 'up' : d.cp >= cp * 0.6 ? 'warn' : 'down';
     return `<div class="tname">${tr(a.name)} <small class="dim">Lv ${a.min}–${a.max}</small></div>
-      <div class="tsec">${t('recArea')} <b class="${cls}">${num(cp)}</b> · ${a.dread ? `<span class="madtxt">${t('dread')} -${deathSanLoss(a.min, s.lvl, d.prim.will, d.sanDrain, s.pets.find(p => p.uid === s.activePet)?.bond || 0)}</span>` : `<span class="up">${t('safe')}</span>`}</div>
+      <div class="tsec">${t('cp')} ${num(d.cp)} · ${t('recArea')} <b class="${cls}">${num(cp)}</b></div>
+      <div class="tsec">${a.dread ? `<span class="madtxt">${t('dread')} -${deathSanLoss(a.min, s.lvl, d.prim.will, d.sanDrain, s.pets.find(p => p.uid === s.activePet)?.bond || 0)}</span>` : `<span class="up">${t('safe')}</span>`}</div>
       <p class="lore">${tr(a.flavor)}</p>
       <div class="tnext">${this.g.s.area === a.key ? t('here') : t('clickGo')}</div>`;
   }
@@ -653,24 +789,34 @@ export class App {
     }).join('');
     // .mapwrap takes whatever height the column has left; the board inside keeps the illustration's 2:3 shape,
     // so the nodes stay on their landmarks. .mapshade darkens toward violet: the deeper, the heavier.
-    return `<div class="mapwrap"><div class="mapboard"><img class="map-art" src="./sprites/abyss-world-map.png" width="1024" height="1536" alt="" draggable="false"><div class="mapshade" style="background:${mapShadeCss()}"></div><svg class="maproute" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"/></svg>${nodes}</div></div>${this.lootHtml()}`;
+    return `<div class="mapwrap"><div class="mapboard"><img class="map-art" src="${artSrc('./sprites/abyss-world-map.png')}" width="1024" height="1536" alt="" draggable="false"><div class="mapshade" style="background:${mapShadeCss()}"></div><svg class="maproute" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"/></svg>${nodes}</div></div>${this.lootHtml()}`;
   }
 
-  /** Blacksmith: the rules in three lines, then what is worn and what is carried. */
+  /** Keep the cost and consequences together when the rules have scrolled out of view. */
   private smithHtml(): string {
     const g = this.g, s = g.s;
+    const effects = { keep: t('smithKeep'), drop: t('smithDrop'), break: t('smithBreak') };
+    const rules = A.SMITH_RULES.map(({ from, to, failure }) => {
+      const range = from === to ? `+${from}` : `+${from}–+${to}`;
+      return `<tr><td>${range}</td><td class="smith-${failure}">${effects[failure]}</td></tr>`;
+    }).join('');
     const row = (it: Item) => {
-      if (it.plus >= SMITH_MAX) return `<div class="item" data-tip="item:${it.uid}"><div class="grow">${this.itemHtml(it)}</div><span class="dim">${t('maxed')}</span></div>`;
-      const cost = smithCost(it.ilvl, it.plus), ch = A.smithChance(g, it);
-      return `<div class="item" data-tip="item:${it.uid}"><div class="grow">${this.itemHtml(it)}</div><div class="acts">
-        <span class="dim">${it.plus >= SMITH_BREAK_FROM ? icon('warn-hard', 'gi sm') : it.plus >= SMITH_DROP_FROM ? icon('warn-soft', 'gi sm') : ''}${pct(ch)}</span>
-        <button data-a="smith" data-uid="${it.uid}" ${s.gold < cost ? 'disabled' : ''}>$${gold(cost)}</button></div></div>`;
+      const attempt = A.smithPreview(g, it);
+      if (!attempt) return `<div class="item" data-tip="item:${it.uid}"><div class="grow">${this.itemHtml(it)}</div><span class="dim">${t('maxed')}</span></div>`;
+      const { target, cost, chance, failure, onFailure } = attempt;
+      const name = tr(nameOf(it)), levels = `+${it.plus} → +${target}`;
+      const risk = onFailure === null ? t('smithDestroyed')
+        : t(failure === 'drop' ? 'smithDropsTo' : 'smithStays').replace('{level}', String(onFailure));
+      return `<div class="item"><div class="grow">
+        <div class="iname" data-tip="item:${it.uid}" style="color:${RARITY[it.rarity].color}">${icon(itemIconKey(it), 'gi sm item-icon')}${name}<span class="plusn">${levels}</span></div>
+        <div class="smith-odds" id="smith-${it.uid}"><span>${t('smithChance').replace('{rate}', pct(chance))}</span>${chance < 1 ? `<span class="smith-${failure}">${risk}</span>` : ''}</div>
+        </div><div class="acts"><button data-a="smith" data-uid="${it.uid}" aria-label="${t('upgrade')} ${name} ${levels} $${gold(cost)}" aria-describedby="smith-${it.uid}" ${s.gold < cost ? 'disabled' : ''}>$${gold(cost)}</button></div></div>`;
     };
-    // the warning mark sits in its own fixed-width column so both marks line up
-    const rule = (k: string, v: string, mark = '') => `<div class="kv"><span class="lbl">${k}</span><span class="mk">${mark}</span><span>${v}</span></div>`;
     const worn = SLOTS.map(k => s.equip[k]).filter(Boolean) as Item[];
     const empty = `<p class="dim">${t('empty')}</p>`;
-    return `<div class="rules">${rule('LV +1', t('smithGain'))}${rule(`LV 1–${SMITH_DROP_FROM}`, t('smithKeep'))}${rule(`LV ${SMITH_DROP_FROM}–${SMITH_BREAK_FROM - 1}`, t('smithDrop'), icon('warn-soft', 'gi sm'))}${rule(`LV ${SMITH_BREAK_FROM}+`, t('smithBreak'), icon('warn-hard', 'gi sm'))}</div>
+    return `<div class="rules">${t('smithGain').replace('{rate}', pct(SMITH_STEP))} <span class="smith-accessories">${t('smithAccessories')}</span>
+        <table><thead><tr><th>${t('smithCurrent')}</th><th>${t('smithFailure')}</th></tr></thead><tbody>${rules}</tbody></table>
+      </div>
       <h4>${t('smithWorn')}</h4>${worn.map(row).join('') || empty}
       <h4>${t('bag')}</h4>${s.bag.map(row).join('') || empty}`;
   }
@@ -699,11 +845,11 @@ export class App {
         : `<button data-a="pet" data-uid="${p.uid}">${t('call')}</button><button class="ghost" data-a="palPart" data-uid="${p.uid}">${t('palPart')}</button>`;
       // the pal's story lives in the icon's tooltip
       return `<div class="item ${on ? 'here' : ''}"><div class="dot art" data-tip="pet:${p.uid}"><img src="${petSrc(p)}" alt=""></div>
-        <div class="grow"><div class="iname">${tr(d.stages[st].name)} <small class="dim">Lv ${p.lvl}${next ? ` → Lv ${next}` : ''}</small></div>
+        <div class="grow"><div class="iname">${tr(d.stages[st].name)} ${badges(!!p.boss, !!p.boss)} <small class="dim">Lv ${p.lvl}${next ? ` → Lv ${next}` : ''}</small></div>
         <div class="istat">${this.palArmed === p.uid ? t('palPartAsk') : `${tr(d.ability)}<br><span class="hearts">${hearts(p.bond)}</span>`}</div></div>
         <div class="acts">${acts}</div></div><div class="pal-spells">${this.petSkills(p)}</div>`;
     }).join('') || `<p class="dim">${t('palHint').replace(' {i}', '')}</p>`;
-    return `<div class="row between baghead"><b>${t('navPets')} ${s.pets.length}/${PAL_SIZE}</b></div>${s.pets.length ? `<p class="istat">${tr({zh:'每隻夥伴隨機獲得兩招，出手時隨機施放可用技能。Lv 30 效果提升 25%。',en:'Each pal rolls two skills and randomly casts a ready skill. +25% power at Lv 30.'})}</p>` : ''}${owned}`;
+    return `<div class="row between baghead"><b>${tr({zh:'已收留', en:'In your care'})} ${s.pets.length}/${PAL_SIZE}</b></div>${palFiltersHtml(s, this.filtersOpen)}${s.pets.length ? `<p class="istat">${tr({zh:'每隻夥伴隨機獲得兩招，出手時隨機施放可用技能。Lv 30 效果提升 25%。',en:'Each pal rolls two skills and randomly casts a ready skill. +25% power at Lv 30.'})}</p>` : ''}${owned}`;
   }
 
   private titlesHtml(): string {
@@ -715,34 +861,70 @@ export class App {
     }).join('') + `<p class="dim">${t('kills')} ${num(s.counters.kills)} · ${t('deaths')} ${num(s.counters.deaths)} · ${t('rebirths')} ${s.counters.rebirths}</p>`;
   }
 
-  /** Rebirth takes over the page with the creation screen: race and age picker, the Abyss's offers, one button. */
-  private overlay = false;
+  /** The sheet button only previews. The footer is the sole way to commit. */
+  private closePreview?: () => void;
   private rebirthScreen(): void {
     const g = this.g, root = this.root;
-    this.overlay = true; this.rbPact = -1; this.rbRace = g.s.race;
-    try { this.rbFirst = !localStorage.getItem('souls.pactSeen'); localStorage.setItem('souls.pactSeen', '1'); } catch { this.rbFirst = false; }
-    const back = () => { this.overlay = false; this.build(); this.lastHtml = {}; this.setView(this.view); };
+    // Keep the live log and any existing reward offer on cancel.
+    const game = root.querySelector<HTMLElement>('.game')!;
+    const scroll = window.scrollY, trigger = document.activeElement;
+    this.rbPact = -1; this.rbRace = g.s.race; this.rbOpen = false;
+    this.tipEl.hidden = true; this.tipFor = null;
+    const back = () => {
+      root.replaceChildren(game);
+      this.closePreview = undefined;
+      this.render();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll:true });
+      window.scrollTo(0, scroll);
+    };
+    this.closePreview = back;
     const draw = () => {
-      // desktop: the picker on the left, the Abyss's offers beside it on the right, nothing below the fold.
-      // phone: the offers stay folded behind a button next to the rebirth button, so they never sit below the picker unseen.
-      const pactBtn = lang === 'zh' ? `${t('gift')}／${t('curse')}` : `${t('gift')} / ${t('curse')}`; // the full-width slash is Chinese punctuation
-      root.innerHTML = `<div class="create rebirth">${banner(true)}
-        <div class="rbgrid ${this.rbOpen ? 'open' : ''}"><div class="rbmain">
-        <div class="rbtext"><p class="rblead">${t('rebirthLead')}</p>
-        <div class="kv left"><span class="lbl">${t('inherit')}</span><span>${t('inheritList')}</span></div>
-        <div class="kv left"><span class="lbl">${t('lose')}</span><span>${t('loseList')}</span></div></div>
-        ${raceAgePicker(this.rbRace, this.rbAge, 'rbRace', 'rbAge')}</div>
-        <aside class="rbside ${this.rbFirst ? 'first' : ''}">${this.offersHtml()}</aside></div>
-        <div class="cfoot"><button class="link rbtoggle" data-a="rbToggle" aria-expanded="${this.rbOpen}">${pactBtn}</button><button class="link play" id="rb-go">${t('rebirthDo')}</button><button class="link" id="rb-back">${t('back')}</button></div></div>`;
-      this.rbFirst = false; // a redraw after any click shows the panel at once
+      const top = root.querySelector('.rb-scroll')?.scrollTop ?? 0;
+      const active = [...root.querySelectorAll('button[data-a^=rb]')].indexOf(document.activeElement as HTMLButtonElement);
+      const life = g.s.counters.rebirths + 2;
+      const title = tr({zh:`第 ${life} 世`,en:`Life ${life}`});
+      const pactBtn = this.rbOpen ? tr({zh:'看能力',en:'Stats'}) : t('pact') + (this.rbPact >= 0 ? ' ✓' : '');
+      root.innerHTML = `<div class="create rebirth">
+        <div class="rb-scroll"><div class="rbgrid ${this.rbOpen ? 'open' : ''}"><div class="rbmain">
+          <header class="rbtext"><h2>${title}</h2><p class="rblead">${t('rebirthLead')}</p>
+            <div class="kv left"><span class="lbl">${t('inherit')}</span><span>${t('inheritList')}</span></div>
+            <div class="kv left"><span class="lbl">${t('lose')}</span><span>${t('loseList')}</span></div>
+          </header>
+          ${raceAgePicker(this.rbRace, this.rbAge, 'rbRace', 'rbAge')}
+        </div><aside id="rb-offers" class="rbside">${this.offersHtml()}</aside></div></div>
+        <div class="cfoot">
+          <button class="link" id="rb-back">${t('back')}</button>
+          <button class="link rbtoggle" data-a="rbToggle" aria-controls="rb-offers" aria-expanded="${this.rbOpen}">${pactBtn}</button>
+          <button class="link play" id="rb-go">${t('rebirthDo')}</button>
+        </div></div>`;
+      delete this.lastHtml['rb-stats'];
+      this.render();
+      root.querySelector('.rb-scroll')!.scrollTop = top;
+      if (active >= 0) root.querySelectorAll<HTMLButtonElement>('button[data-a^=rb]')[active]?.focus({ preventScroll:true });
       root.querySelectorAll<HTMLElement>('[data-a="rbRace"]').forEach(b => b.onclick = () => { this.rbRace = b.dataset.k!; draw(); });
       root.querySelectorAll<HTMLElement>('[data-a="rbAge"]').forEach(b => b.onclick = () => { this.rbAge = Number(b.dataset.k); draw(); });
       root.querySelectorAll<HTMLElement>('[data-a="rbPact"]').forEach(b => b.onclick = () => { this.rbPact = Number(b.dataset.k); draw(); });
-      root.querySelector<HTMLElement>('[data-a="rbToggle"]')!.onclick = () => { this.rbOpen = !this.rbOpen; draw(); };
+      root.querySelector<HTMLElement>('[data-a="rbToggle"]')!.onclick = () => {
+        this.rbOpen = !this.rbOpen;
+        draw();
+        root.querySelector('.rb-scroll')!.scrollTop = 0;
+      };
       root.querySelector<HTMLElement>('#rb-back')!.onclick = back;
-      root.querySelector<HTMLElement>('#rb-go')!.onclick = () => { back(); A.rebirth(g, this.rbRace, this.rbAge, this.rbPact); this.rbPact = -1; this.lastHtml = {}; this.render(); };
+      root.querySelector<HTMLElement>('#rb-go')!.onclick = () => {
+        back();
+        if (A.rebirth(g, this.rbRace, this.rbAge, this.rbPact)) {
+          this.storageStatus(writeSave(g.s));
+          if (g.s.counters.rebirths === 1) {
+            this.page = { area:g.s.area, key:g.mon.def.key, mode:'history' };
+            this.setView('journal');
+            root.querySelector('.side')!.scrollIntoView({block:'nearest'});
+          }
+        }
+        this.rbPact = -1; this.lastHtml = {}; this.render();
+      };
     };
     draw();
+    window.scrollTo(0, 0);
   }
 
   private pactLine(): string {
@@ -757,15 +939,28 @@ export class App {
     const fx = (d: PactDef) => d.mods.map(modText).join(' · ').replace(/\+-/g, '-');
     const cards = offers.map(([gk, ck], i) => {
       const gi = giftOf(gk)!, cu = curseOf(ck)!;
-      return `<button class="pact ${this.rbPact === i ? 'on' : ''}" data-a="rbPact" data-k="${i}">
+      return `<button class="pact ${this.rbPact === i ? 'on' : ''}" data-a="rbPact" data-k="${i}" aria-pressed="${this.rbPact === i}">
         <span class="gift">${tr(gi.name)}</span><small>${fx(gi)}</small>
         <span class="curse">${tr(cu.name)}</span><small>${fx(cu)}</small></button>`;
     }).join('');
     return `<h3>${t('pact')}</h3><p class="dim">${t('offerHead')}</p><div class="pacts">${cards}
-      <button class="pact refuse ${this.rbPact === -1 ? 'on' : ''}" data-a="rbPact" data-k="-1">${t('refuse')}</button></div>`;
+      <button class="pact refuse ${this.rbPact === -1 ? 'on' : ''}" data-a="rbPact" data-k="-1" aria-pressed="${this.rbPact === -1}">${t('refuse')}</button></div>`;
   }
 
-  /** an in-page yes / back pair in place of window.confirm */
+  /** Even with storage blocked the player can take a backup of the live game. */
+  storageStatus(ok: boolean): void {
+    const warning = document.querySelector('#storage-warning');
+    if (ok) { warning?.remove(); return; }
+    if (warning) return;
+    const bar = document.createElement('div');
+    bar.id = 'storage-warning';
+    bar.setAttribute('role', 'alert');
+    bar.innerHTML = `<span>${tr({zh:'無法自動存檔，離開前請先匯出。',en:'Auto-save failed. Export before leaving.'})}</span>
+      <button class="wide">${t('exportSave')}</button>`;
+    bar.querySelector('button')!.onclick = () => downloadBackup(this.g.s);
+    document.body.appendChild(bar);
+  }
+
   /** A private message to the author: an in-page dialog that posts to /api/feedback (the site's Worker). Nothing is shown publicly. */
   private reportDialog(): void {
     const g = this.g, s = g.s;
@@ -788,7 +983,7 @@ export class App {
       btn.disabled = true; status.textContent = '…';
       const meta = { lvl: s.lvl, age: s.age, race: s.race, area: s.area, cp: Math.round(g.d.cp), rebirths: s.counters.rebirths, san: Math.round(s.san) };
       try {
-        const r = await fetch(new URL('/api/feedback', location.origin.startsWith('http') ? location.origin : 'https://yore-tw.com').toString(), {
+        const r = await fetch('/api/feedback', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ game: 'souls-in-abyss', lang, msg, contact: (box.querySelector('#rp-contact') as HTMLInputElement).value.trim(), hp: (box.querySelector('#rp-hp') as HTMLInputElement).value, page: location.pathname.slice(0, 300), meta }),
         });
@@ -805,11 +1000,21 @@ export class App {
 
   private settingsHtml(): string {
     const ok = this.g.s.age >= REBIRTH_AGE;
+    const standalone = location.protocol === 'file:' || !!(window as any).__ART_DATA;
+    const privacy = lang === 'zh' ? window.yoreAds?.privacyZh || '/zh-TW/privacy#ads'
+      : window.yoreAds?.privacyEn || '/privacy#ads';
     return `<div class="row"><b>${t('language')}</b><button data-a="lang" data-k="zh" ${lang === 'zh' ? 'disabled' : ''}>中文</button><button data-a="lang" data-k="en" ${lang === 'en' ? 'disabled' : ''}>English</button></div>
       ${this.armed === 'rebirthOpen' ? this.askHtml('rebirthConfirm', 'rebirthYes', 'navRebirth')
         : `<p><button class="danger" data-a="rebirthOpen" ${ok ? '' : 'disabled'}>${t('navRebirth')}</button>${ok ? '' : ` <span class="dim">${t('rebirthNeed')}</span>`}</p>`}
+      <div class="save-tools">
+        <div class="row"><button class="wide" data-a="exportSave">${t('exportSave')}</button>
+          <button class="wide" data-a="importSave">${t('importSave')}</button></div>
+        <p class="dim">${tr({zh:'進度自動存在這個瀏覽器。換裝置或移動遊戲檔前，請先匯出存檔。',en:'Progress saves in this browser. Export before switching devices or moving the game file.'})}</p>
+      </div>
+      ${standalone ? '' : `<p><button class="ghost wide" data-a="report">${t('report')}</button></p>`}
       ${this.armed === 'reset' ? this.askHtml('resetConfirm', 'resetYes', 'reset') : `<p><button class="ghost wide" data-a="reset">${t('reset')}</button></p>`}
-      <p><button class="ghost wide" data-a="report">${t('report')}</button></p>
+      ${window.yoreAds ? `<p><a href="${esc(privacy)}" target="_blank" rel="noopener">${tr({zh: '廣告設定', en: 'Ad preferences'})} ↗</a></p>` : ''}
+      ${window.yoreAds?.supportUrl ? `<p><a href="${esc(window.yoreAds.supportUrl)}" target="_blank" rel="noopener">☕ ${tr({zh: '請我喝杯咖啡', en: 'Buy me a coffee'})} ↗</a></p>` : ''}
       <p class="dim">${t('credits')}</p><p class="dim">Original pixel artwork · Souls in Abyss</p>`;
   }
 }
@@ -827,7 +1032,7 @@ const dropdown = (action: string, items: [string, string][], value: string) => {
 };
 
 /** Age preview: the chosen race's character art, taller with each year. One figure; the arrows beside the number step the age. */
-const figure = (h: number, race: string) => `<img class="pict art${heroFacesLeft(race) ? ' flip' : ''}" src="${artSrc(heroArtUrl(race))}" style="height:${h}px" alt="" draggable="false">`;
+const figure = (h: number, race: string) => `<img class="pict art" data-portrait="${race}" src="${heroPortrait(race)}" style="height:${h}px" alt="" draggable="false">`;
 const tri = (left: boolean) => `<svg class="tri" viewBox="0 0 8 12" aria-hidden="true"><polygon points="${left ? '8,0 0,6 8,12' : '0,0 8,6 0,12'}"/></svg>`;
 
 /** Race icons (left), age figures (right), and a stat table below. Shared by creation and rebirth. */
@@ -845,8 +1050,15 @@ export function raceAgePicker(race: string, age: number, raceAction: string, age
   return `<div class="picker"><div class="rcol"><div class="rlist">${list}</div><p class="rdesc">${tr(r.desc)}</p></div><div class="rinfo">
       ${figs}
       <table class="sttable"><thead><tr><th></th>${head}</tr></thead>
-        <tbody><tr><th>${t('initStat')}</th>${row(r.base, false)}</tr><tr><th>${t('ageGrowth')}</th>${row(g, true)}</tr></tbody></table>
-      <p class="dim small center">${t('levelShare')}</p></div></div>`;
+        ${raceAction === 'rbRace' ? '<tbody id="rb-stats"></tbody>' :
+          `<tbody><tr><th>${t('initStat')}</th>${row(r.base, false)}</tr><tr><th>${t('ageGrowth')}</th>${row(g, true)}</tr></tbody>`}</table>
+      <p class="dim small center">${raceAction === 'cRace' ? `${t('levelShare')}<br><span class="age-plan">${tr({
+        zh:`每 ${YEAR_SEC / 60} 分鐘長一歲。滿 ${REBIRTH_AGE} 歲可轉生，還有 ${(REBIRTH_AGE-age)*YEAR_SEC/60} 分鐘。`,
+        en:`One year every ${YEAR_SEC / 60} min. Rebirth at ${REBIRTH_AGE} in ${(REBIRTH_AGE-age)*YEAR_SEC/60} min.`,
+      })}</span>` : tr({
+        zh:`本世升級與生日成長的 ${pct(LEGACY_RATE)} 會永久保留。<br>能力顯示為整數，小數仍會累積。`,
+        en:`Keep ${pct(LEGACY_RATE)} of level and birthday gains forever.<br>Stats display as whole numbers. Fractions carry over.`,
+      })}</p></div></div>`;
 }
 
 /** CJK lines use the pixel font's own metrics so the glow banner does not overlap. */
@@ -868,17 +1080,19 @@ function bindCog(root: HTMLElement): void {
 }
 
 /** Title banner, then creation. */
-export function creation(root: HTMLElement, done: (name: string, race: string, age: number) => void): void {
+export function creation(root: HTMLElement, done: (name: string, race: string, age: number) => void, restore: (s: Save) => void): void {
   let race = 'elf', age = 13, name: string = DEFAULT_NAME[lang]; // after One Hundred Years of Solitude
   const titleScreen = () => {
-    root.innerHTML = `<div class="titlescreen">${banner()}<button class="link play" id="t-play">${t('play')}</button></div>${cogHtml()}`;
+    root.innerHTML = `<div class="titlescreen">${banner()}<button class="link play" id="t-play">${t('play')}</button>
+      <button class="link" id="t-restore">${t('importSave')}</button></div>${cogHtml()}`;
     root.querySelector<HTMLElement>('#t-play')!.onclick = intro;
+    root.querySelector<HTMLElement>('#t-restore')!.onclick = () => chooseBackup(false, s => { restore(s); return true; });
     bindCog(root);
   };
   /** The tagline as a short interlude: each line fades in, then both fade out. Click to skip. */
   const intro = () => {
     const lines = t('tagline').split('<br>');
-    root.innerHTML = `<div class="intro" role="button" tabindex="0" aria-label="${t('play')}">${lines.map((l, i) => `<p class="introline" style="--d:${i * 1.4}s">${l}</p>`).join('')}</div>`;
+    root.innerHTML = `<div class="intro" role="button" tabindex="0" aria-label="${tr({zh:'繼續',en:'Continue'})}">${lines.map((l, i) => `<p class="introline" style="--d:${i * 1.4}s">${l}</p>`).join('')}<span class="intro-next" aria-hidden="true"></span></div>`;
     const box = root.querySelector<HTMLElement>('.intro')!;
     let done = false;
     const next = () => { if (!done) { done = true; draw(); } };
@@ -895,7 +1109,7 @@ export function creation(root: HTMLElement, done: (name: string, race: string, a
     bindCog(root);
     root.querySelectorAll<HTMLElement>('[data-a="cRace"]').forEach(b => b.onclick = () => { keep(); race = b.dataset.k!; draw(); });
     root.querySelectorAll<HTMLElement>('[data-a="cAge"]').forEach(b => b.onclick = () => { keep(); age = Number(b.dataset.k); draw(); });
-    root.querySelector<HTMLElement>('#c-go')!.onclick = () => { keep(); done((name.trim() || DEFAULT_NAME[lang]).slice(0, 12), race, age); };
+    root.querySelector<HTMLElement>('#c-go')!.onclick = () => { keep(); done((name.trim() || DEFAULT_NAME[lang]).replace(/\t/g, ' ').slice(0, 12), race, age); };
   };
   const keep = () => { name = (root.querySelector('#c-name') as HTMLInputElement).value; };
   titleScreen();
