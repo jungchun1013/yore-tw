@@ -172,6 +172,7 @@ export function newState(now = Date.now()): GameState {
     createdAt: now,
     playTimeMs: 0,
     sound: true,
+    music: true,
     tutorial: [],
   };
 }
@@ -407,6 +408,7 @@ export function prestige(s: GameState, now: number): number {
     createdAt: s.createdAt,
     playTimeMs: s.playTimeMs,
     sound: s.sound,
+    music: s.music,
     tutorial: s.tutorial,
   };
   const fresh = newState(now);

@@ -119,6 +119,8 @@ export interface GameState {
   createdAt: number;
   playTimeMs: number;
   sound: boolean;
+  /** Music preference survives muting all game audio. */
+  music: boolean;
   /** cats currently slacking, by kind (set by the scene each frame; not meaningful offline) */
   slack: Record<SlackKind, number>;
   /** patting heat: percent bonus on passive production, built by tapping, decays when idle */

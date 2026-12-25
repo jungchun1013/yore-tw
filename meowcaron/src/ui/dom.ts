@@ -26,9 +26,22 @@ export function toast(msg: string, cls = '', motif?: UiIcon): void {
     t.style.setProperty('--pill-icon', badge.width + 'px');
     t.append(badge);
   }
-  t.append(el('span', {}, iconText(msg)));
+  // A final star (new shop) sits on the end cap. Inline stars stay with the text.
+  const parts = iconText(msg).filter(Boolean);
+  const last = parts[parts.length - 1];
+  if (last instanceof HTMLImageElement) {
+    t.classList.add('has-end-icon');
+    t.style.setProperty('--pill-end-icon', last.width + 'px');
+    t.append(el('span', {}, parts.slice(0, -1)), last);
+  } else {
+    t.append(el('span', {}, parts));
+  }
   root.append(t);
-  while (root.children.length > 3) root.firstElementChild?.remove();
+  // Several trophies can unlock on the same tick as the new shop. Keep its
+  // star payout visible for its full lifetime while rotating the other slots.
+  if (root.children.length > 3) {
+    (root.querySelector(':scope > :not(.new-shop)') ?? root.firstElementChild)?.remove();
+  }
   setTimeout(() => t.remove(), 3000);
 }
 

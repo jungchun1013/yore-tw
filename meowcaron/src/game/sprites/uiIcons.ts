@@ -1,84 +1,14 @@
 import { shop } from '../shopPalette';
-import { PAW_INK, PAW_PRINT } from './objects';
+import { toolInks, tools } from './toolArt';
 import { drawTemplate, makeCanvas, productionIconCanvas, shelfMacaronCanvas } from './pixel';
 
 // One cell is one native pixel. Keep silhouettes legible on both the toolbar and stage.
 const ink = {
-  '#': shop.coffee, p: PAW_INK, t: '#489286', b: shop.steelShade, v: '#856498',
+  '#': shop.coffee, p: '#DB7397', t: '#489286', b: shop.steelShade, v: '#856498',
   o: '#CF792E', y: '#F8BF4C', r: shop.clay, l: shop.sky, w: shop.cream,
 };
 const art = {
-  journal: [
-    '.bbb..bbb.',
-    'bwwwbbwpwb',
-    'bwwwbbwpwb',
-    'bwwwbbwpwb',
-    'bwwwbbwwwb',
-    'bwwwbbwwwb',
-    'bwwwbbwwwb',
-    'bwwwbbwwwb',
-    'bbbbbbbbbb',
-    '....bb....',
-  ],
-  codex: PAW_PRINT,
-  camera: [
-    '..........',
-    '....vvv...',
-    '.vvvvvvvv.',
-    'vwwv..vvvv',
-    'vvv.vv.vvv',
-    'vv.vwvv.vv',
-    'vv.vvvv.vv',
-    'vvv.vv.vvv',
-    '.vvv..vvv.',
-    '..........',
-  ],
-  chair: [
-    '..tttttt..',
-    '.tttttttt.',
-    '.tttttttt.',
-    '..tttttt..',
-    '##......##',
-    '##tttttt##',
-    '##tttttt##',
-    '##########',
-    '.##....##.',
-    '.##....##.',
-  ],
-  trophy: [
-    '..yyyyyy..',
-    'ooyyyyyyoo',
-    'o.yyyyyy.o',
-    'ooyyyyyyoo',
-    '..oyyyyo..',
-    '...oyyo...',
-    '....oo....',
-    '....oo....',
-    '..oooooo..',
-    '..oooooo..',
-  ],
-  settings: [
-    '........bbbb........',
-    '........bbbb........',
-    '...bb...bbbb...bb...',
-    '..bbbb.bbbbbb.bbbb..',
-    '..bbbbbbbbbbbbbbbb..',
-    '...bbbbbbbbbbbbbb...',
-    '....bbbbbbbbbbbb....',
-    '...bbbbb....bbbbb...',
-    'bbbbbbb......bbbbbbb',
-    'bbbbbbb......bbbbbbb',
-    'bbbbbbb......bbbbbbb',
-    'bbbbbbb......bbbbbbb',
-    '...bbbbb....bbbbb...',
-    '....bbbbbbbbbbbb....',
-    '...bbbbbbbbbbbbbb...',
-    '..bbbbbbbbbbbbbbbb..',
-    '..bbbb.bbbbbb.bbbb..',
-    '...bb...bbbb...bb...',
-    '........bbbb........',
-    '........bbbb........',
-  ],
+  ...tools,
   sparkle: [
     '.....o..',
     '..o.oyo.',
@@ -209,6 +139,6 @@ export function uiIconCanvas(name: UiIcon): HTMLCanvasElement {
   if (name === 'macaron') return shelfMacaronCanvas('rose');
   const rows = art[name];
   const canvas = makeCanvas(rows[0].length, rows.length);
-  drawTemplate(canvas.getContext('2d')!, rows, 0, 0, ink);
+  drawTemplate(canvas.getContext('2d')!, rows, 0, 0, name in tools ? toolInks : ink);
   return canvas;
 }

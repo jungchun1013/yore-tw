@@ -11,11 +11,18 @@ async function openShop(page: Page, save?: Record<string, unknown>) {
   await page.waitForFunction(() => !!window.__mc?.hero);
 }
 
+async function tapOwner(page: Page, count = 1) {
+  const canvas = page.locator('#game canvas');
+  for (let i = 0; i < count; i++) {
+    await canvas.click({ position: await page.evaluate(() => window.__mc!.hero!()) });
+  }
+}
+
 test('first hire: three pats lead straight to a live countdown, then to Hire', async ({ page }, info) => {
   if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 568 });
   await openShop(page);
-  const tap = async () => page.locator('#game canvas').click({ position: await page.evaluate(() => window.__mc!.hero!()) });
   await expect(page.locator('[data-step="pat"]')).toBeVisible();
+  await expect(page.locator('.coach button')).toHaveCount(0);
   const light = page.locator('.coach-light');
   await expect(light).toBeVisible();
   await expect(light).toHaveCSS('pointer-events', 'none');
@@ -34,7 +41,7 @@ test('first hire: three pats lead straight to a live countdown, then to Hire', a
     await expect(page.locator('#upgrades')).toBeHidden();
     await expect(page.locator('#pat-upgrades')).toBeHidden();
   }
-  for (let i = 0; i < 3; i++) await tap();
+  await tapOwner(page, 3);
   const countdown = page.locator('[data-step="earn"]');
   await expect(countdown).toContainText('12 more times');
   await expect(countdown).toContainText('15 macarons');
@@ -46,16 +53,13 @@ test('first hire: three pats lead straight to a live countdown, then to Hire', a
     });
   });
   expect(clearOfHud).toBe(true);
-  await tap();
+  await tapOwner(page);
   await expect(countdown).toContainText('11 more times');
-  await page.evaluate(() => {
-    const { ctrl, i18n } = window.__mc!;
-    i18n.setLang('zh');
-    for (let i = 0; i < 10; i++) ctrl.click();
-  });
+  await page.evaluate(() => window.__mc!.i18n.setLang('zh'));
+  await tapOwner(page, 10);
   await expect(countdown).toContainText('再點店長 1 下');
   await page.locator('#buy-amount [data-n="10"]').click();
-  await tap();
+  await tapOwner(page);
   const hire = page.locator('[data-step="hire"]');
   const checkLight = async (selector: string) => expect.poll(() => light.evaluate((el, target) => {
     const a = el.getBoundingClientRect(), b = document.querySelector(target)!.getBoundingClientRect();
@@ -63,6 +67,7 @@ test('first hire: three pats lead straight to a live countdown, then to Hire', a
       Math.abs(a.width - b.width - 14) < 1 && Math.abs(a.height - b.height - 14) < 1;
   }, selector)).toBe(true);
   await expect(hire).toContainText('×1');
+  await expect(hire.locator('button')).toHaveCount(0);
   await checkLight('#buy-amount [data-n="1"]');
   await page.locator('#buy-amount [data-n="1"]').click();
   await expect(hire).toContainText('小奶貓旁的「雇用」');
@@ -79,21 +84,60 @@ test('first hire: three pats lead straight to a live countdown, then to Hire', a
   expect(await page.evaluate(() => window.__mc!.ctrl.state.tutorial)).toEqual(expect.arrayContaining(['pat', 'hire']));
 });
 
-test('first hire: resume an old pat save, account for a boost, dismiss and replay', async ({ page }) => {
+test('only petting the highlighted kitten advances the lesson, even during its reward cooldown', async ({ page }) => {
+  await openShop(page, { gens: { kitten: 2 }, tutorial: ['pat', 'hire', 'wake', 'customer'] });
+  const lesson = page.locator('.coach[data-step="pet"]');
+  await expect(lesson).toBeVisible();
+  await page.evaluate(() => {
+    type Cat = { gen: string; slot: number; mode: string; timer: number; petReadyAt: number };
+    const { ctrl, debug } = window.__mc!;
+    const scene = debug!.scene() as { roamers: Cat[] };
+    for (const cat of scene.roamers) {
+      cat.mode = 'idle';
+      cat.timer = 30;
+      cat.petReadyAt = Infinity;
+    }
+    ctrl.petBonus('kitten', 0, 'treasure');
+  });
+  await expect(lesson).toBeVisible();
+  await page.evaluate(() => {
+    type Cat = { slot: number };
+    const debug = window.__mc!.debug!;
+    const scene = debug.scene() as { roamers: Cat[]; petCat(cat: Cat): void };
+    const target = debug.roamer()!;
+    scene.petCat(scene.roamers.find(cat => cat.slot !== target.slot)!);
+  });
+  await expect(lesson).toBeVisible();
+  await lesson.locator('.coach-bubble').click();
+  await expect(lesson).toBeVisible();
+  await page.evaluate(() => {
+    type Cat = { slot: number };
+    const debug = window.__mc!.debug!;
+    const scene = debug.scene() as { roamers: Cat[]; petCat(cat: Cat): void };
+    scene.petCat(scene.roamers.find(cat => cat.slot === debug.roamer()!.slot)!);
+  });
+  await expect(lesson).toHaveCount(0);
+  expect(await page.evaluate(() => window.__mc!.ctrl.state.tutorial)).toContain('pet');
+});
+
+test('first hire: the countdown survives reload and replay requires tapping the owner', async ({ page }) => {
   await openShop(page, { tutorial: ['pat'], clicks: 3, macarons: 3, boostMult: 2, boostUntil: Date.now() + 60_000 });
   const countdown = page.locator('[data-step="earn"]');
   await expect(countdown).toContainText('6 more times');
-  await page.evaluate(() => { window.__mc!.ctrl.state.boostUntil = 0; });
+  await page.evaluate(() => { window.__mc!.ctrl.state.boostUntil = 0; window.__mc!.ctrl.save(); });
   await expect(countdown).toContainText('12 more times');
-  await countdown.locator('.coach-ok').click();
+  await expect(countdown.locator('button')).toHaveCount(0);
   await page.reload();
-  await page.waitForFunction(() => !!window.__mc?.hero);
-  await expect(page.locator('.coach')).toHaveCount(0);
+  await expect(countdown).toContainText('12 more times');
   await page.locator('#btn-settings').click();
   await page.locator('#btn-tutorial-reset').click();
-  await page.locator('[data-step="pat"] .coach-ok').click();
-  await expect(page.locator('.coach')).toHaveCount(0);
-  await page.evaluate(() => { for (let i = 0; i < 12; i++) window.__mc!.ctrl.click(); });
+  const pat = page.locator('[data-step="pat"]');
+  await expect(pat).toBeVisible();
+  await tapOwner(page, 2);
+  await expect(pat).toBeVisible();
+  await tapOwner(page);
+  await expect(countdown).toContainText('9 more times');
+  await tapOwner(page, 9);
   await expect(page.locator('[data-step="hire"]')).toBeVisible();
   await page.evaluate(() => window.__mc!.ctrl.resetTutorial());
   await expect(page.locator('[data-step="pat"]')).toBeVisible();

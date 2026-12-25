@@ -1,9 +1,8 @@
 import type { GameController } from '../core/controller';
-import { genCostN } from '../core/economy';
+import { ABILITY, genCostN, hasInfluencer } from '../core/economy';
 import { CAT_BY_ID } from '../content/cats';
 import { t } from '../i18n';
 import { el } from './dom';
-import { icon } from './icons';
 
 /**
  * One-time hints with a spotlight following the current character or control.
@@ -12,29 +11,41 @@ import { icon } from './icons';
  *   hire  → the first "Hire" button                    (done when a kitten is bought)
  *   customer → a visitor ready to order at the front counter (done when served)
  *   wake  → a kitten that dozed off on the floor       (shown when one is napping, done when it is tapped awake)
- *   pet   → any cat walking about                      (done when a cat is petted)
+ *   pet   → the highlighted roaming cat               (done when it is petted)
+ *   influencer → the follower count on the first hire  (done via the highlighted badge)
  * Progress is saved in state.tutorial so nothing repeats; Settings can reset it.
  */
-type Pt = { x: number; y: number };
+type Pt = { x: number; y: number; gen?: string; slot?: number };
 interface Step {
   id: string;
   text: string | ((c: GameController) => string);
   /** Position the hint near a DOM selector or a point on the canvas. */
   anchor: (c: GameController) => string | Pt | null;
   when: (c: GameController) => boolean;
-  /** called when the step is shown; returns the predicate that finishes it */
-  start?: (c: GameController) => (c: GameController) => boolean;
 }
 
 export function initTutorial(ctrl: GameController): void {
   const root = document.getElementById('coach-root');
   if (!root) return;
-  let woke = 0, petted = 0;
+  let patsLeft = 0;
+  let target: Pt | null = null;
+  const gram = document.getElementById('gram-badge');
   ctrl.on((e) => {
-    if (e.type === 'wake') woke++;
-    if (e.type === 'pet') petted++;
+    // Compare the actual input with the last visible spotlight. Other cats can
+    // trigger the same action, including two helpers of the same breed.
+    if (active && !root.hidden) {
+      if (active.id === 'pat' && e.type === 'click' && --patsLeft === 0) finish();
+      else if (active.id === 'customer' && e.type === 'customer') finish();
+      else if ((e.type === 'pet' || (e.type === 'wake' && e.mode === 'nap')) &&
+        active.id === e.type && target?.gen === e.gen && target.slot === e.slot) finish();
+    }
     // A purchase can arrive between earning the last macaron and the next frame.
     if (e.type === 'buy' && e.gen === 'kitten') ctrl.completeTutorial('hire');
+    // Persist the unlock separately so the lesson can wait behind a modal or another hint.
+    // A saved shop that already employed an Influencer before this lesson stays quiet.
+    if (e.type === 'buy' && e.gen === 'influencer' && ctrl.state.gens.influencer === e.n) {
+      ctrl.completeTutorial('influencer-hired');
+    }
   });
   const dbg = () => window.__mc?.debug;
   const owner = () => window.__mc?.hero?.() ?? null;
@@ -44,8 +55,7 @@ export function initTutorial(ctrl: GameController): void {
   let progress = ctrl.state.tutorial;
   let replay = false;
   const steps: Step[] = [
-    { id: 'pat', text: 'tutPat', anchor: owner, when: (c) => !progress.includes('hire') && (replay || firstHire(c)),
-      start: (c) => { const n = c.state.clicks + 3; return (c2) => c2.state.clicks >= n; } },
+    { id: 'pat', text: 'tutPat', anchor: owner, when: (c) => !progress.includes('hire') && (replay || firstHire(c)) },
     { id: 'earn', anchor: owner,
       when: (c) => progress.includes('pat') && !progress.includes('hire') && firstHire(c) && c.state.macarons < kittenCost(c),
       text: (c) => {
@@ -57,45 +67,43 @@ export function initTutorial(ctrl: GameController): void {
       anchor: () => bulkSelected() ? '#buy-amount [data-n="1"]' : '[data-buy="kitten"]',
       when: (c) => progress.includes('pat') && (replay || firstHire(c)) && c.state.macarons >= kittenCost(c) },
     { id: 'customer', text: 'tutCustomer', anchor: () => { const c = dbg()?.customer(); return c?.mode === 'browse' ? c : null; },
-      when: (c) => c.state.tutorial.includes('hire') && dbg()?.customer()?.mode === 'browse',
-      start: (c) => { const n = Object.values(c.state.customersServed).reduce((a, b) => a + b, 0); return (c2) => Object.values(c2.state.customersServed).reduce((a, b) => a + b, 0) > n; } },
-    { id: 'wake', text: 'tutWake', anchor: () => dbg()?.napper() ?? null, when: (c) => c.state.tutorial.includes('hire') && (c.state.gens.kitten ?? 0) > 0 && !!dbg()?.napper(),
-      start: () => { const n = woke + 1; return () => woke >= n; } },
-    { id: 'pet', text: 'tutPet', anchor: () => dbg()?.roamer() ?? null, when: (c) => c.state.tutorial.includes('wake') && (c.state.gens.kitten ?? 0) > 0 && !!dbg()?.roamer(),
-      start: () => { const n = petted + 1; return () => petted >= n; } },
+      when: (c) => c.state.tutorial.includes('hire') && dbg()?.customer()?.mode === 'browse' },
+    { id: 'wake', text: 'tutWake', anchor: () => dbg()?.napper() ?? null, when: (c) => c.state.tutorial.includes('hire') && (c.state.gens.kitten ?? 0) > 0 && !!dbg()?.napper() },
+    { id: 'pet', text: 'tutPet', anchor: () => dbg()?.roamer() ?? null, when: (c) => c.state.tutorial.includes('wake') && (c.state.gens.kitten ?? 0) > 0 && !!dbg()?.roamer() },
+    { id: 'influencer', anchor: () => '#gram-badge',
+      when: (c) => (replay || progress.includes('influencer-hired')) && hasInfluencer(c.state)
+        && !!gram && !gram.hidden && gram.offsetWidth > 0,
+      text: () => t('tutInfluencer', { min: ABILITY.influencer.firstSec / 60, hours: ABILITY.influencer.cooldownSec / 3600 }) },
   ];
   let active: Step | null = null;
-  let isDone: ((c: GameController) => boolean) | null = null;
   let node: HTMLElement | null = null;
   let scrolled = '';
 
   const label = (step: Step) => typeof step.text === 'string' ? t(step.text) : step.text(ctrl);
-  const clear = () => { active = null; isDone = null; node = null; root.replaceChildren(); };
+  const clear = () => { active = null; target = null; node = null; root.replaceChildren(); };
   const finish = () => { if (active) ctrl.completeTutorial(active.id); clear(); };
+  gram?.addEventListener('click', () => {
+    if (active?.id === 'influencer') finish();
+  });
 
   const show = (step: Step) => {
-    active = step; scrolled = ''; isDone = step.start?.(ctrl) ?? null;
+    active = step; scrolled = '';
+    if (step.id === 'pat') patsLeft = 3;
     node = el('div', { class: 'coach', 'data-step': step.id }, [
       el('div', { class: 'coach-light', 'aria-hidden': 'true' }),
-      el('div', { class: 'coach-bubble', role: 'status' }, [el('span', {}, [label(step)]), el('button', { class: 'coach-ok', 'aria-label': t('gotIt') }, [icon('check')])]),
+      el('div', { class: 'coach-bubble', role: 'status' }, [label(step)]),
     ]);
-    node.querySelector<HTMLButtonElement>('.coach-ok')!.onclick = (e) => {
-      e.stopPropagation();
-      // Dismissing the pat lesson also dismisses its countdown.
-      if (step.id === 'pat') ctrl.completeTutorial('earn');
-      finish();
-    };
     root.replaceChildren(node);
   };
   window.addEventListener('mc:lang', () => {
     if (!active || !node) return;
-    node.querySelector('span')!.textContent = label(active);
-    node.querySelector('button')!.setAttribute('aria-label', t('gotIt'));
+    node.querySelector('.coach-bubble')!.textContent = label(active);
   });
 
   /** The nearby control or character, used to keep the hint clear of the tap target. */
   const anchorRect = (step: Step): DOMRect | null => {
     const a = step.anchor(ctrl);
+    target = typeof a === 'string' ? null : a;
     if (!a) return null;
     if (typeof a === 'string') {
       const e = document.querySelector<HTMLElement>(a);
@@ -133,8 +141,8 @@ export function initTutorial(ctrl: GameController): void {
     const anchorTop = amounts ? Math.min(a.top, amounts.getBoundingClientRect().top) : a.top;
     const bubble = node.querySelector<HTMLElement>('.coach-bubble')!;
     if (typeof active.text === 'function') {
-      const span = bubble.querySelector('span')!, message = active.text(ctrl);
-      if (span.textContent !== message) span.textContent = message;
+      const message = active.text(ctrl);
+      if (bubble.textContent !== message) bubble.textContent = message;
     }
     const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
     let x = a.left + a.width / 2 - bw / 2;
@@ -151,7 +159,7 @@ export function initTutorial(ctrl: GameController): void {
   };
 
   const tick = () => {
-    const modalOpen = !!document.getElementById('modal-root')?.childElementCount;
+    const modalOpen = ctrl.adInFlight || !!document.getElementById('modal-root')?.childElementCount;
     root.hidden = modalOpen;
     // Reset replaces the list, whereas completing a step appends to it.
     if (progress !== ctrl.state.tutorial) {
@@ -159,8 +167,7 @@ export function initTutorial(ctrl: GameController): void {
       replay = true;
       clear();
     }
-    if (active && isDone?.(ctrl)) finish();
-    // Affordability can change in either direction. Only save 'earn' on dismissal.
+    // The countdown can reappear if the player spends macarons before hiring.
     if (active && (progress.includes(active.id) || !active.when(ctrl))) clear();
     if (!active && !modalOpen) {
       const next = steps.find((s) => !progress.includes(s.id) && s.when(ctrl));

@@ -60,6 +60,7 @@ export function deserialize(raw: string | null, now = Date.now()): GameState {
     createdAt: num(p.createdAt, now),
     playTimeMs: num(p.playTimeMs, 0),
     sound: p.sound !== false,
+    music: p.music !== false,
     slack: { nap: 0, love: 0, fight: 0, window: 0, play: 0, eat: 0 }, // transient: the scene recomputes it
     heat: Math.min(60, Math.max(0, num(p.heat, 0))),
     heatAt: Math.min(num(p.heatAt, 0), now),

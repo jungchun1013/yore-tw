@@ -1,4 +1,10 @@
 import { GameController } from './core/controller';
+import { sfx } from './core/audio';
+import cafe from './assets/music/Window-Seat.mp3';
+import post from './assets/music/Flash.mp3';
+import bless from './assets/music/Halo.mp3';
+import warp from './assets/music/Clockwork.mp3';
+import stardust from './assets/music/Stardust.mp3';
 import { analytics } from './core/events';
 import { localStorageAdapter } from './core/save';
 import { detectPlatform } from './core/platform';
@@ -15,7 +21,7 @@ import { FURNITURE_ITEMS } from './content/furniture';
 import * as i18n from './i18n';
 import { fmt } from './core/format';
 
-declare global { interface Window { __mc?: { ctrl: GameController; analytics: typeof analytics; sprites: typeof sprites; content: { UPGRADES: typeof UPGRADES; STAR_UPGRADES: typeof STAR_UPGRADES; CATS: typeof CATS; ACHIEVEMENTS: typeof ACHIEVEMENTS; FURNITURE_ITEMS: typeof FURNITURE_ITEMS; fmt: typeof fmt }; i18n: typeof i18n; hero?: () => { x: number; y: number }; debug?: { spawnCustomer(): void; customer(): { x: number; y: number; mode: string; species: string } | null; roamer(): { x: number; y: number; gen: string } | null; bless(): void; timeSkip(): void; shootStar(): { x: number; y: number } | null; star(): { x: number; y: number } | null; social(kind: string): boolean; furniture(): string[]; climber(): { y: number; mode: string } | null; napper(): { x: number; y: number; gen: string } | null; play(): boolean; eat(): boolean; scene(): unknown; hits(x: number, y: number): Record<string, unknown>[]; eater(): { x: number; y: number; gen: string } | null; windower(): Record<string, unknown> | null; rainbow(): void } } } }
+declare global { interface Window { __mc?: { ctrl: GameController; analytics: typeof analytics; sprites: typeof sprites; content: { UPGRADES: typeof UPGRADES; STAR_UPGRADES: typeof STAR_UPGRADES; CATS: typeof CATS; ACHIEVEMENTS: typeof ACHIEVEMENTS; FURNITURE_ITEMS: typeof FURNITURE_ITEMS; fmt: typeof fmt }; i18n: typeof i18n; hero?: () => { x: number; y: number }; debug?: { spawnCustomer(): void; customer(): { x: number; y: number; mode: string; species: string } | null; roamer(): { x: number; y: number; gen: string; slot: number } | null; bless(): void; timeSkip(): void; shootStar(): { x: number; y: number } | null; star(): { x: number; y: number } | null; social(kind: string): boolean; furniture(): string[]; climber(): { y: number; mode: string } | null; napper(): { x: number; y: number; gen: string; slot: number } | null; play(): boolean; eat(): boolean; scene(): unknown; hits(x: number, y: number): Record<string, unknown>[]; eater(): { x: number; y: number; gen: string } | null; windower(): Record<string, unknown> | null; rainbow(): void } } } }
 
 async function boot(): Promise<void> {
   const platform = detectPlatform();
@@ -25,6 +31,13 @@ async function boot(): Promise<void> {
   window.__mc = { ctrl, analytics, sprites, content: { UPGRADES, STAR_UPGRADES, CATS, ACHIEVEMENTS, FURNITURE_ITEMS, fmt }, i18n };
   if (import.meta.env.DEV) analytics.on((e) => console.debug('[analytics]', e.name, e.props ?? ''));
 
+  const unlock = () => {
+    window.removeEventListener('pointerdown', unlock, true);
+    window.removeEventListener('keydown', unlock, true);
+    sfx.startMusic({ cafe, post, bless, warp, stardust });
+  };
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
   ctrl.computeOffline();
   applyStatic();
   initTooltip();

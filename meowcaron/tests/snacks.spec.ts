@@ -123,26 +123,28 @@ test('the last bite sends the most chips past both cheeks, then they bounce and 
     const start = chips.every(p => p.texture.key === 'mac_shelf_rose' && p.depth > sp.depth &&
       Math.abs(p.x - mouthX) <= s && p.y === mouthY);
     const parts = [...new Set(chips.map(p => p.frame.name))].sort();
-    let left = false, right = false, above = false, bounced = false;
+    let left = false, right = false, arced = false, bounced = false, close = true;
     // Simulate at a fixed step so the test also sees short bounces on slow devices.
     for (let frame = 0; frame < 72; frame++) {
       scene.updateCrumbs(1 / 60);
       for (const { sprite: p, floor } of scene.crumbs) {
+        // Use the 24 px cat's own grid, including the bounce and resting positions.
+        close &&= Math.abs(p.x - mouthX) <= 15 * s && p.y >= mouthY - 1.5 * s && p.y <= sp.y + 4 * s;
         if (p.depth > sp.depth) {
           left ||= p.x < mouthX - 8 * s;
           right ||= p.x > mouthX + 8 * s;
-          above ||= p.y < sp.y - 16 * s;
+          arced ||= p.y < mouthY - 0.5 * s;
         } else if (p.y < floor) bounced = true;
       }
     }
     const settled = scene.crumbs.length > 0 && scene.crumbs.every(c =>
       c.sprite.depth < sp.depth && c.sprite.y === c.floor && c.floor >= sp.y);
     for (let i = 0; i < 60; i++) scene.updateCrumbs(0.1);
-    return { bursts, start, parts, left, right, above, bounced, settled,
+    return { bursts, start, parts, left, right, arced, close, bounced, settled,
       cleaned: !scene.crumbs.length && chips.every(p => !p.active) };
   });
   expect(result).toEqual({
     bursts: [8, 10, 16], start: true, parts: ['cream', 'shard', 'shell', 'speck'],
-    left: true, right: true, above: true, bounced: true, settled: true, cleaned: true,
+    left: true, right: true, arced: true, close: true, bounced: true, settled: true, cleaned: true,
   });
 });

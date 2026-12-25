@@ -1,6 +1,7 @@
 import { shop } from '../shopPalette';
+import { toolInks, tools } from './toolArt';
 import { SPRITE_PX } from '../../content/sprites-override';
-import { HOUSE_DOOR, MIXER_AXIS, objectFurniture, objectProp, objectPat, objectToy, objectSack } from './objects';
+import { HOUSE_DOOR, MIXER_AXIS, objectFurniture, objectProp, objectToy, objectSack } from './objects';
 import { scaleObject, SHOP_GRID } from './density';
 import { PALETTE } from '../../content/palette';
 import { COATS, type Coat } from '../../content/coats';
@@ -1060,7 +1061,27 @@ export function sackCanvas(density = SHOP_GRID): HTMLCanvasElement {
 }
 
 export function patCanvas(variant: string): HTMLCanvasElement {
-  return overrideCanvas(`pat:${variant}`) ?? objectPat(variant);
+  const custom = overrideCanvas(`pat:${variant}`);
+  if (custom) return custom;
+  const canvas = makeCanvas(16, 16);
+  const ctx = canvas.getContext('2d')!;
+  const ink = variant === 'click2' ? { ...toolInks, r: toolInks.R, p: toolInks.r } : toolInks;
+  const stamp = (x: number, y: number, rows: string[]) => drawTemplate(ctx, rows, x, y, ink);
+  stamp(0, 0, tools.codex);
+  // Fit the small marks between the pads and the corners of the tile.
+  switch (variant) {
+    case 'click2': stamp(13, 0, ['.y.', 'yYy', '.o.']); break;
+    case 'click3': stamp(13, 0, ['tt.', '..t', '.t.', 'ttt']); break;
+    case 'click4': stamp(13, 0, ['.b.', '..b', 'b.b', '.b.']); break;
+    case 'click5': stamp(0, 0, ['.bbb', '....', 'bb..']); break;
+    case 'pct1':
+      stamp(0, 10, ['bb', '..', 'bb']);
+      stamp(14, 10, ['bb', '..', 'bb']);
+      break;
+    case 'pct2': stamp(13, 12, ['.t.', 'tMt', '.t.']); break;
+    case 'pct3': stamp(6, 9, ['W..W', 'WWWW', '.WW.']); break;
+  }
+  return canvas;
 }
 
 // Both straight and curved sections sample the same eight-pixel weave.

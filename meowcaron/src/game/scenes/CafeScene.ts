@@ -23,7 +23,7 @@ const FONT = 'Nunito, "Avenir Next", "PingFang TC", "Microsoft JhengHei", "Noto 
 import { CAT_BY_ID } from '../../content/cats';
 import { catCanvas, animalCanvas, macaronCanvas, shelfMacaronCanvas, starCanvas, propCanvas, beltCanvas, beltTurnCanvas, BELT_PITCH, BEND_LENGTH, bubbleCanvas, emoteCanvas, whiskCanvas, glowCanvas, furnitureCanvas, toyCanvas, packCanvas, doughCanvas, sackCanvas, ropeCanvas, seatCanvas, overrideCanvas, propRows, PROP_ANCHOR, PROP_NAMES, EMOTE_NAMES, BALL_HOOK, SACK_MOUTH, SPRITE_W } from '../sprites/pixel';
 import { fmt } from '../../core/format';
-import { sfx } from '../../core/audio';
+import { BITE_CLOSE_MS, BITE_OPEN_MS, sfx } from '../../core/audio';
 
 const HERO = { color: 'cream', accessory: 'none' };
 const MAX_BELT_MACARONS = 40;
@@ -175,11 +175,14 @@ export class CafeScene extends Phaser.Scene {
     this.layout();
     this.primeAbilities();
     this.unsub = this.ctrl.on((e) => this.onEvent(e));
-    this.events.once('shutdown', () => this.unsub?.());
+    this.events.once('shutdown', () => {
+      this.unsub?.();
+      sfx.setNapping(false);
+    });
     if (window.__mc) window.__mc.debug = {
       spawnCustomer: () => this.spawnCustomer(),
       customer: () => { const c = this.customers.find((x) => x.mode === 'browse') ?? this.customers[0]; return c ? { x: c.sprite.x, y: c.sprite.y - 8 * this.roamerScale(), mode: c.mode, species: c.species } : null; },
-      roamer: () => { const r = this.roamers.find((x) => x.mode === 'idle' || x.mode === 'walk'); return r ? { x: r.sprite.x, y: r.sprite.y - 8 * this.roamerScale(), gen: r.gen } : null; },
+      roamer: () => { const r = this.roamers.find((x) => x.mode === 'idle' || x.mode === 'walk'); return r ? { x: r.sprite.x, y: r.sprite.y - 8 * this.roamerScale(), gen: r.gen, slot: r.slot } : null; },
       bless: () => this.doBless(),
       timeSkip: () => this.doTimeWarp(),
       shootStar: () => { this.spawnShootingStar(); return this.shootingStar ? { x: this.shootingStar.x, y: this.shootingStar.y } : null; },
@@ -194,7 +197,7 @@ export class CafeScene extends Phaser.Scene {
       eater: () => { const r = this.roamers.find((x) => x.mode === 'eat'); return r ? { x: r.sprite.x, y: r.sprite.y - 4 * this.roamerScale(), gen: r.gen } : null; },
       rainbow: () => this.nyanDash(),
       windower: () => { const r = this.roamers.find((x) => x.spot === 'window'); return r ? { x: Math.round(r.sprite.x), y: Math.round(r.sprite.y), tx: Math.round(r.tx), ty: Math.round(r.ty), mode: r.mode, next: r.next, route: r.route.length, counterY: Math.round(this.counters[0].y), topX: Math.round(this.counters[0].x) } : null; },
-      napper: () => { const r = this.roamers.find((x) => x.mode === 'nap'); return r ? { x: r.sprite.x, y: r.sprite.y - 4 * this.roamerScale(), gen: r.gen } : null; },
+      napper: () => { const r = this.roamers.find((x) => x.mode === 'nap'); return r ? { x: r.sprite.x, y: r.sprite.y - 4 * this.roamerScale(), gen: r.gen, slot: r.slot } : null; },
     };
   }
 
@@ -781,6 +784,7 @@ export class CafeScene extends Phaser.Scene {
       else if (r.mode === 'eat') counts.eat++;
     }
     if (this.social?.started) { if (this.social.kind === 'cuddle') counts.love = 2; else counts.fight = 2; }
+    sfx.setNapping(counts.nap > 0);
     this.ctrl.setSlack(counts);
   }
 
@@ -821,6 +825,7 @@ export class CafeScene extends Phaser.Scene {
     r.spot = 'belt';
   }
   private startEat(r: Roamer): void {
+    sfx.prepareSnack(r.gen);
     r.timer = Phaser.Math.FloatBetween(8, 14); r.napAcc = 0.6;
     r.sprite.setFlipX(true); // face the belt on its right
     this.writeDiary('eat', [r.gen]);
@@ -835,15 +840,15 @@ export class CafeScene extends Phaser.Scene {
       if (m) {
         this.beltMacarons.splice(this.beltMacarons.indexOf(m), 1);
         const mouth = this.mouthAt(sp, s * 1.08, s * 0.88);
-        this.tweens.add({ targets: m.sprite, ...mouth, scale: 0, duration: 100, ease: 'Quad.in', onComplete: () => m.sprite.destroy() });
+        this.tweens.add({ targets: m.sprite, ...mouth, scale: 0, duration: BITE_CLOSE_MS, ease: 'Quad.in', onComplete: () => m.sprite.destroy() });
       }
     }
     const flavour = r.eating;
     if (!flavour) return;
     sp.setTexture(`cat_${r.gen}_open`);
-    if (bite === 0) sfx.yum(bite, r.gen);
+    sfx.catVoice('snack', r.gen, { bite });
     this.tweens.add({ targets: sp, scaleY: s * 0.88, scaleX: s * 1.08, duration: 95, yoyo: true, ease: 'Quad.out' });
-    this.time.delayedCall(100, () => {
+    this.time.delayedCall(BITE_CLOSE_MS, () => {
       if (r.mode !== 'eat' || !sp.active) return;
       sp.setTexture(`cat_${r.gen}_chew`);
       this.scatterCrumbs(sp, flavour, bite);
@@ -860,20 +865,20 @@ export class CafeScene extends Phaser.Scene {
 
   private scatterCrumbs(sp: Phaser.GameObjects.Image, flavour: string, bite: number): void {
     const s = this.roamerScale(), mouth = this.mouthAt(sp);
-    const count = [8, 10, 16][bite], force = [0.86, 0.96, 1.14][bite];
+    const count = [8, 10, 16][bite], force = [0.9, 1, 1.06][bite];
     const chips = ['shell', 'speck', 'cream', 'shell', 'speck', 'shard', 'shell', 'speck'];
-    const launch = [-76, -44, -16, 14];
-    // Pair high arcs past the ears with flatter sprays and short drops near the paws.
+    // Short cheek-level arcs and drops. The last bite gets its emphasis from more chips.
+    const launch = [-22, -6, 10, 24];
     for (let i = 0; i < count; i++) {
       const lane = Math.floor(i / 2) % 4;
       const direction = i % 2 ? 1 : -1;
-      const vx = direction * (42 + Math.random() * 34) * s * force;
-      const vy = (launch[lane] + Math.random() * 12 - 6) * s * force;
+      const vx = direction * (22 - 3 * lane + Math.random() * 6) * s * force;
+      const vy = (launch[lane] + Math.random() * 8 - 4) * s * force;
       const frame = chips[(i + bite) % chips.length];
       const chip = this.add.image(mouth.x + direction * s, mouth.y, `mac_shelf_${flavour}`, frame)
         .setScale(s).setDepth(sp.depth + 1).setAngle(90 * (i % 4));
       this.crumbs.push({
-        sprite: chip, vx, vy, floor: sp.y + (1 + Math.random() * 5) * s, bounced: false,
+        sprite: chip, vx, vy, floor: sp.y + (1 + Math.random() * 3) * s, bounced: false,
         life: i % 5 === 0 ? 3 + Math.random() * 2 : 0.45 + Math.random() * 0.45,
       });
     }
@@ -899,7 +904,7 @@ export class CafeScene extends Phaser.Scene {
       if (c.bounced) { c.vy = 0; continue; }
       c.bounced = true;
       c.vy *= -0.24;
-      c.vx *= 0.38;
+      c.vx *= 0.2;
       sp.setDepth(2).setAngle(0); // underneath passing paws after the first impact
     }
   }
@@ -1123,7 +1128,7 @@ export class CafeScene extends Phaser.Scene {
         sp.setTexture(`cat_${r.gen}_open`);
       }
     });
-    sfx.catVoice('cute', r.gen);
+    sfx.catVoice('counter', r.gen);
   }
   private cheering = new WeakSet<Roamer['sprite']>();
 
@@ -1156,7 +1161,7 @@ export class CafeScene extends Phaser.Scene {
         duration: 110, yoyo: true, ease: 'Quad.out',
       });
     }
-    sfx.catVoice(({ sad: 'yowl', innocent: 'curious', laugh: 'bleat' } as const)[reaction], r.gen);
+    sfx.catVoice(reaction, r.gen);
   }
 
   private petCat(r: Roamer): void {
@@ -1194,7 +1199,7 @@ export class CafeScene extends Phaser.Scene {
       r.timer = Phaser.Math.FloatBetween(1.5, 3); r.alertUntil = this.time.now + 60_000; // snapped out of it: stays on task for a minute
       r.sprite.setAlpha(1);
       this.caughtReaction(r, pick(['sad', 'innocent', 'laugh']));
-      this.ctrl.wake(r.gen, moment ?? r.mode);
+      this.ctrl.wake(r.gen, moment ?? r.mode, r.slot);
       return;
     }
     const reaction: PetReaction = JOURNAL_BY_ID[r.gen]?.pet ?? 'happy';
@@ -1216,13 +1221,13 @@ export class CafeScene extends Phaser.Scene {
       const t = this.add.text(sp.x, sp.y - 18 * s, '+' + fmt(value), { fontFamily: FONT, fontSize: '20px', fontStyle: '900', color: '#5A4038', stroke: '#FFFFFF', strokeThickness: 4 }).setOrigin(0.5).setDepth(8001);
       this.tweens.add({ targets: t, y: t.y - 70, alpha: 0, duration: 900, ease: 'Quad.out', onComplete: () => t.destroy() });
     } else {
-      this.ctrl.analytics.track('pet', { gen: r.gen, reaction, value: 0 });
+      this.ctrl.recordPet(r.gen, r.slot, reaction, 0);
     }
     // every reaction is a happy one: > < face, a meow, hearts — they just show it differently
     sp.setTexture(`cat_${r.gen}_happy`);
+    sfx.catVoice('pet', r.gen, { ability: fired });
     const faceBack = (ms: number) => this.time.delayedCall(ms, () => { if (sp.active && sp.texture.key.endsWith('_happy')) sp.setTexture(`cat_${r.gen}_open`); });
     if (reaction === 'happy' || reaction === 'sparkle') {
-      sfx.catVoice('cute', r.gen);
       // hops in place
       r.mode = 'react'; r.timer = 1.2;
       emote(reaction === 'sparkle' ? 'sparkle' : 'heart', 3, 30);
@@ -1237,19 +1242,16 @@ export class CafeScene extends Phaser.Scene {
         if (!sp.active || n === 0) { if (sp.active) sp.setScale(s, s); return; }
         this.tweens.add({ targets: sp, scaleY: s * 0.72, scaleX: s * 1.14, duration: 110, ease: 'Quad.out', yoyo: true, onComplete: () => bounce(n - 1) });
       };
-      sfx.catVoice('bleat', r.gen);
       bounce(3);
-    } else if (reaction === 'purr') {
+    } else if (reaction === 'wiggle') {
       // squeezes eyes shut and wiggles
       r.mode = 'react'; r.timer = 1.4;
-      sfx.catVoice('purr', r.gen);
       emote('heart', 2, 16);
       faceBack(1400);
       this.tweens.add({ targets: sp, angle: 6, duration: 90, yoyo: true, repeat: 7, onComplete: () => { sp.setAngle(0); if (r.mode === 'react') r.mode = 'idle'; } });
     } else {
       // flops over, dozes off (zzz), wiggles, gets up
       r.mode = 'lie'; r.timer = 2.0;
-      sfx.catVoice('yowl', r.gen);
       emote('zzz', 2, 12);
       emote('heart', 1, 0);
       faceBack(1700);
@@ -1317,7 +1319,7 @@ export class CafeScene extends Phaser.Scene {
         if (r.napAcc > 1 && r.timer > 0.72) {
           r.napAcc = 0;
           this.eatOnce(r);
-          if (r.eating) [215, 465].forEach((delay, i) => this.time.delayedCall(delay, () => {
+          if (r.eating) BITE_OPEN_MS.slice(1).forEach((delay, i) => this.time.delayedCall(delay, () => {
             if (r.mode === 'eat' && sp.active) this.eatOnce(r, i + 1);
           }));
         }
@@ -1941,6 +1943,7 @@ export class CafeScene extends Phaser.Scene {
   /** Cosmic Cat: stardust rains over the whole shop; one stardust is banked at once (no catching), plus a burst. */
   private spawnShootingStar(): void {
     if (this.shootingStar) return;
+    sfx.ability('stardust');
     const banner = this.banner('dust', tr('bannerStar'), '#6A4A9E');
     const w = this.scale.width, h = this.scale.height;
     const marker = this.add.image(-100, -100, 'star').setVisible(false); // marks "rain in progress" for the glow / cooldown checks

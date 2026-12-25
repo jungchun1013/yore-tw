@@ -176,13 +176,14 @@ test('heat and love line up under the production card without blocking the stage
     const layout = await page.evaluate(() => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       const card = rect('.hud-top'), heat = rect('#heat-badge'), love = rect('#loved-badge');
-      const gram = rect('#gram-badge'), stage = rect('#stage');
+      const gram = rect('#gram-badge'), rush = rect('#btn-rush'), stage = rect('#stage');
       return {
         left: heat.left === card.left && heat.top > card.bottom,
         stacked: love.left === heat.left && love.top > heat.bottom,
         inline: love.top === heat.top && love.left > heat.right,
         clear: [heat, love].every(r => r.right < stage.right && !document.elementFromPoint(r.left + 12, r.top + 12)?.closest('.hud-bonuses')),
-        followers: gram.right > stage.right - 20 && gram.bottom > stage.bottom - 20,
+        followers: gram.right === rush.right && gram.top - rush.bottom === 8 &&
+          gram.right > stage.right - 20 && gram.left > card.right && rush.top === card.top,
       };
     });
     const stacked = width > 900 && height > 520;
@@ -207,6 +208,7 @@ for (const lang of ['zh', 'en']) {
       // Freeze Phaser's per-frame report so all six reasons can be laid out together.
       (debug!.scene() as Phaser.Scene).game.pause();
       ctrl.state.macarons = 11_147_820;
+      ctrl.state.followers = 85_194_321_000_000_000;
       ctrl.state.upgrades.push('click1');
       ctrl.state.heat = 1.6;
       ctrl.state.heatAt = Date.now() + 60_000;
@@ -225,12 +227,13 @@ for (const lang of ['zh', 'en']) {
     await expect(boost).toHaveAccessibleName(lang === 'zh' ? '拍店長熱度 +1.6% · 摸貓加成 +1%' : 'Patting heat +1.6% · Petting cats +1%');
     await expect(slack).toHaveAccessibleName(/36%/);
     await expect(page.locator('#btn-rush')).toBeVisible();
+    await expect(page.locator('#gram-count')).toHaveText(lang === 'zh' ? '8.52京' : '85.19Qa');
     for (const [width, height] of [[1280, 800], [811, 460], [701, 385], [421, 800], [390, 844], [320, 568]]) {
       await page.setViewportSize({ width, height });
       if (lang === 'en') await expect(page.locator('#btn-rush')).toHaveText(width === 1280 ? 'Watch ad · 2× production' : 'Watch ad · 2×');
       const layout = await page.evaluate(() => {
         const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-        const card = rect('.hud-top'), button = rect('#btn-rush');
+        const card = rect('.hud-top'), button = rect('#btn-rush'), gram = rect('#gram-badge');
         const inside = ['#hud-cps-text', '#hud-active-bonus', '#hud-slack'].every(selector => {
           const r = rect(selector);
           return r.left >= card.left && r.right <= card.right && r.bottom <= card.bottom;
@@ -242,10 +245,18 @@ for (const lang of ['zh', 'en']) {
         const groups = ['#hud-cps-text', '#hud-active-bonus', '#hud-slack'].map(rect);
         const separated = groups.slice(1).every((r, i) =>
           r.top >= groups[i].bottom || r.left - groups[i].right >= 10);
-        return { inside, separated, iconGaps, gap: button.left - card.right, edge: rect('#stage').right - button.right, width: card.width };
+        const rightColumn = {
+          aligned: gram.right === button.right,
+          gap: gram.top - button.bottom,
+          clear: gram.left > Math.max(card.right, rect('#loved-badge').right),
+          // A paused Phaser canvas may not have caught up to the resized stage yet.
+          passThrough: !!document.elementFromPoint(gram.left + 8, gram.top - 4)?.closest('#game'),
+        };
+        return { inside, separated, iconGaps, rightColumn, gap: button.left - card.right, edge: rect('#stage').right - button.right, width: card.width };
       });
       expect(layout.inside, String(width)).toBe(true);
       expect(layout.separated, String(width)).toBe(true);
+      expect(layout.rightColumn, String(width)).toEqual({ aligned: true, gap: 8, clear: true, passThrough: true });
       expect(layout.iconGaps).toHaveLength(8);
       expect(Math.min(...layout.iconGaps), String(width)).toBeGreaterThanOrEqual(width === 1280 ? 6 : 5);
       expect(layout.gap, String(width)).toBeGreaterThan(0);

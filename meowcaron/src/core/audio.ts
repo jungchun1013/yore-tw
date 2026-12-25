@@ -1,58 +1,105 @@
-import yowl from '../assets/cats/01-long-yowl.wav';
-import cute from '../assets/cats/02-cute-meow.wav';
-import curious from '../assets/cats/03-curious-mrr.wav';
-import bleat from '../assets/cats/04-bleat.wav';
-import purr from '../assets/cats/05-purr.wav';
+import { ShopMusic, type MusicCue, type MusicTracks } from './music';
+import { clips, loadVoices, rotation, voiceFor, type Cue, type Voice } from './voices';
+import napPurr from '../assets/cats/15-nap-purr.wav';
+import nibble from '../assets/cats/16-nibble.wav';
 
-const catClips = { yowl, cute, curious, bleat, purr };
-type CatVoice = keyof typeof catClips;
+// The scene advances one bite at a time. Studio can schedule the same sequence up front.
+export const BITE_OPEN_MS = [0, 215, 465] as const;
+export const BITE_CLOSE_MS = 100;
+const NIBBLE_SECONDS = 0.5; // Each slice includes the softer crunch after contact.
+const NIBBLE_GAIN = 0.58 * 10 ** (-6 / 20);
+const ABILITY_MEOW_GAIN = 10 ** (-9 / 20);
+const PURR_GAIN = 0.8 * 10 ** (-9 / 20); // same 80% fader as calls, -9 dB instead of ~-3 dB
+type Playback = { tappedAt?: number; ended?: () => void };
 
-// Keep each cat's register across reactions, even when everyone uses the same counter meow.
-const voiceSemitones: Readonly<Record<string, number>> = {
-  manager: -6, cosmic: -4, timecat: -3, deity: -2, baker: -1, influencer: 0,
-  courier: 1, apprentice: 2, patissier: 3, rainbow: 4, kitten: 6,
-};
-function voicePitch(gen: string): number {
-  return 2 ** ((voiceSemitones[gen] ?? 0) / 12);
-}
-
-/** Give the caught-in-the-act "nia?" a small dip, then open the vowel as the pitch rises. */
-function questionVoice(ctx: AudioContext, sample: AudioBufferSourceNode): BiquadFilterNode {
-  const rate = sample.playbackRate.value;
-  const start = ctx.currentTime;
-  // Follow the clip's syllable timing even for the manager's longer, lower meow.
-  const at = (seconds: number) => start + seconds / rate;
-  sample.detune.setValueAtTime(0, at(0.06));
-  sample.detune.linearRampToValueAtTime(-90, at(0.14));
-  sample.detune.linearRampToValueAtTime(320, at(0.27));
-  // Muffle the initial nasal hum, open to a bright "i", then round it off to "a".
-  const vowel = ctx.createBiquadFilter();
-  vowel.type = 'lowpass';
-  vowel.Q.value = 3;
-  vowel.frequency.value = 305 * rate;
-  vowel.frequency.setValueAtTime(305 * rate, at(0.066));
-  vowel.frequency.exponentialRampToValueAtTime(2000 * rate, at(0.132));
-  vowel.frequency.exponentialRampToValueAtTime(1110 * rate, at(0.225));
-  sample.connect(vowel);
-  return vowel;
+// Preserve the gain of ordinary sounds. Leave room for simultaneous effects from the shop.
+function protectOutput(ctx: AudioContext, master: GainNode): void {
+  const guard = ctx.createWaveShaper();
+  const curve = new Float32Array(4097);
+  for (let i = 0; i < curve.length; i++) {
+    const x = i / 2048 - 1, a = Math.abs(x);
+    curve[i] = a <= 0.38 ? x : Math.sign(x) * (0.38 + 0.24 * Math.tanh((a - 0.38) / 0.24));
+  }
+  guard.curve = curve;
+  guard.oversample = '2x';
+  master.connect(guard).connect(ctx.destination);
 }
 
 /** Samples and synthesised cues share one master gain. */
 export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private catBuffers = new Map<CatVoice, Promise<AudioBuffer | null>>();
+  private buffers = new Map<string, Promise<AudioBuffer | null>>();
+  private nextClip = new Map<string, number>();
+  private napping = false;
+  private purr?: { source: AudioBufferSourceNode; level: GainNode };
+  private playing: GainNode | null = null;
+  private request = 0;
   private lastCatVoice = -Infinity;
   private soundEnabled = true;
   private adMuted = false;
+  private tracks?: MusicTracks;
+  private music?: ShopMusic;
+  private musicOn = true;
+  set musicEnabled(on: boolean) { this.musicOn = on; this.syncAmbience(); }
   get enabled(): boolean { return this.soundEnabled; }
   set enabled(value: boolean) { this.soundEnabled = value; this.syncVolume(); }
   get muted(): boolean { return this.adMuted; }
   set muted(playing: boolean) { this.adMuted = playing; this.syncVolume(); }
 
+  /** Called from the first gesture in the shop only. Studio stays silent between auditions. */
+  startMusic(tracks: MusicTracks): void {
+    this.tracks = tracks;
+    this.syncAmbience();
+    document.addEventListener('visibilitychange', () => this.syncAmbience());
+  }
+
+  setNapping(asleep: boolean): void {
+    if (asleep === this.napping) return;
+    this.napping = asleep;
+    this.syncAmbience();
+  }
+
+  private syncAmbience(): void {
+    if (!this.tracks) return;
+    const audible = this.enabled && !this.muted && !document.hidden;
+    if (audible && (this.musicOn || this.napping)) {
+      const ctx = this.ensure();
+      if (!ctx || !this.master) return;
+      if (this.musicOn) this.music ??= new ShopMusic(ctx, this.master, this.tracks, url => this.loadClip(ctx, url));
+      if (this.napping && !this.purr) void this.startPurr(ctx, this.master);
+    }
+    this.music?.setActive(audible && this.musicOn);
+    if (this.purr && (!audible || !this.napping)) {
+      const { source, level } = this.purr;
+      const t = source.context.currentTime;
+      level.gain.setTargetAtTime(0, t, 0.019);
+      source.stop(t + 0.14);
+      this.purr = undefined;
+    }
+  }
+
+  /** One quiet loop for the entire shop, even with several occupied beds. */
+  private async startPurr(ctx: AudioContext, master: GainNode): Promise<void> {
+    const buffer = await this.loadClip(ctx, napPurr);
+    if (!buffer || this.purr || !this.enabled || this.muted || document.hidden || !this.napping) return;
+    const source = ctx.createBufferSource(), level = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    level.gain.value = 0;
+    level.gain.setTargetAtTime(PURR_GAIN, ctx.currentTime, 0.075);
+    source.connect(level).connect(master);
+    source.onended = () => level.disconnect();
+    source.start();
+    this.purr = { source, level };
+  }
+
   private syncVolume(): void {
-    // Silence already-scheduled notes and long purrs as soon as either switch is off.
-    if (this.master) this.master.gain.value = this.enabled && !this.muted ? 0.25 : 0;
+    this.syncAmbience();
+    if (!this.master || !this.ctx) return;
+    const on = this.enabled && !this.muted;
+    if (!on) this.stopVoice();
+    this.master.gain.setTargetAtTime(on ? 0.25 : 0, this.ctx.currentTime, 0.002);
   }
 
   private ensure(): AudioContext | null {
@@ -61,42 +108,111 @@ export class Sfx {
       if (!AC) return null;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.syncVolume();
-      this.master.connect(this.ctx.destination);
+      this.master.gain.value = this.enabled && !this.muted ? 0.25 : 0;
+      protectOutput(this.ctx, this.master);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
     return this.ctx;
   }
 
-  catVoice(name: CatVoice, gen: string): void {
-    const now = performance.now();
-    if (!this.enabled || this.muted || now - this.lastCatVoice < 385) return;
-    const ctx = this.ensure();
-    if (!ctx || !this.master) return;
-    this.lastCatVoice = now;
-    let clip = this.catBuffers.get(name);
+  private loadClip(ctx: AudioContext, url: string): Promise<AudioBuffer | null> {
+    let clip = this.buffers.get(url);
     if (!clip) {
-      clip = fetch(catClips[name]).then(response => {
+      clip = fetch(url).then(response => {
         if (!response.ok) throw new Error(response.statusText);
         return response.arrayBuffer();
       }).then(bytes => ctx.decodeAudioData(bytes)).catch(() => {
-        this.catBuffers.delete(name); // Retry on the next reaction.
+        this.buffers.delete(url); // Retry on the next reaction.
         return null;
       });
-      this.catBuffers.set(name, clip);
+      this.buffers.set(url, clip);
     }
-    void clip.then(buffer => {
-      // Don't play a late download after the cat's expression has changed.
-      if (!buffer || !this.enabled || this.muted || !this.master || performance.now() - now > 350) return;
-      const sample = ctx.createBufferSource(), gain = ctx.createGain();
+    return clip;
+  }
+
+  prepareSnack(gen: string): void {
+    if (this.enabled && !this.muted && this.ctx && voiceFor(gen, 'snack', loadVoices()).sound === 'nibble') {
+      void this.loadClip(this.ctx, nibble);
+    }
+  }
+
+  catVoice(cue: Cue, gen: string, { bite = 0, ability = false } = {}): void {
+    const now = performance.now();
+    if (!this.enabled || this.muted || (cue !== 'snack' && now - this.lastCatVoice < 385)) return;
+    const voice = voiceFor(gen, cue, loadVoices());
+    if (voice.sound === 'mute' || !voice.volume) return;
+    if (cue === 'snack') {
+      if (voice.sound === 'yum' || voice.sound === 'nibble') {
+        const ctx = this.ensure();
+        if (!ctx || !this.master) return;
+        const master = this.master;
+        if (voice.sound === 'yum') this.playYum(ctx, voice, master, ctx.currentTime);
+        else void this.loadClip(ctx, nibble).then(buffer => {
+          if (!buffer || !this.enabled || this.muted || performance.now() - now > BITE_CLOSE_MS) return;
+          this.playNibble(ctx, buffer, voice, master, ctx.currentTime, bite);
+        });
+        return;
+      }
+      if (bite) return; // Custom calls play once per macaron.
+    } else this.lastCatVoice = now;
+    // Leave room for the opening notes without changing the cat's saved voice.
+    const mix = ability && this.musicOn ? { ...voice, volume: voice.volume * ABILITY_MEOW_GAIN } : voice;
+    void this.playVoice(mix, gen + '.' + cue, { tappedAt: now });
+  }
+
+  stopVoice(): void {
+    ++this.request;
+    // Fade an independent gate so stopping mid-attack never cancels a running envelope.
+    if (this.playing && this.ctx) {
+      this.playing.gain.setTargetAtTime(0, this.ctx.currentTime, 0.003);
+      this.playing = null;
+    }
+  }
+
+  /** Preview skips tap throttling. The game and editor use the same pitch, onset and output gain. */
+  async playVoice(voice: Voice, key: string, { tappedAt, ended }: Playback = {}): Promise<boolean> {
+    this.stopVoice();
+    if (!this.enabled || this.muted || voice.sound === 'mute' || !voice.volume) return false;
+    const ctx = this.ensure(), master = this.master;
+    if (!ctx || !master) return false;
+    const ticket = this.request, index = this.nextClip.get(key) ?? 0;
+    const id = voice.sound === 'rotate' ? rotation[index] : voice.sound;
+    const buffer = id === 'yum' ? null : await this.loadClip(ctx, id === 'nibble' ? nibble : clips[id]);
+    if ((!buffer && id !== 'yum') || ticket !== this.request || !this.enabled || this.muted
+      || (tappedAt !== undefined && performance.now() - tappedAt > 350)) return false;
+    if (voice.sound === 'rotate') this.nextClip.set(key, (index + 1) % rotation.length);
+
+    const gate = ctx.createGain(), now = ctx.currentTime;
+    this.playing = gate;
+    gate.connect(master);
+    let last: AudioScheduledSourceNode;
+    if (buffer && id !== 'nibble') {
+      const sample = ctx.createBufferSource(), level = ctx.createGain();
       sample.buffer = buffer;
-      sample.playbackRate.value = voicePitch(gen);
-      gain.gain.value = 0.72;
-      const vowel = name === 'curious' ? questionVoice(ctx, sample) : null;
-      (vowel ?? sample).connect(gain).connect(this.master);
-      sample.onended = () => { sample.disconnect(); vowel?.disconnect(); gain.disconnect(); };
-      sample.start();
-    });
+      // The dip and upward inflection of "nia?" are in the recording, like the kitten calls.
+      const rate = 2 ** (voice.pitch / 12), end = now + buffer.duration / rate;
+      sample.playbackRate.value = rate;
+      const amplitude = 0.72 * voice.volume / 100;
+      level.gain.setValueAtTime(0, now);
+      level.gain.linearRampToValueAtTime(amplitude, now + 0.016);
+      level.gain.setValueAtTime(amplitude, end - 0.028);
+      level.gain.linearRampToValueAtTime(0, end);
+      sample.connect(level).connect(gate);
+      last = sample;
+      sample.start(now);
+    } else {
+      // Studio previews the full snack. Gameplay schedules each bite as the cat eats.
+      const bites = BITE_OPEN_MS.map((ms, i) => buffer
+        ? this.playNibble(ctx, buffer, voice, gate, now + ms / 1000, i)
+        : this.playYum(ctx, voice, gate, now + ms / 1000));
+      last = bites[bites.length - 1];
+    }
+    last.onended = () => {
+      gate.disconnect();
+      if (this.playing === gate) this.playing = null;
+      if (ticket === this.request) ended?.();
+    };
+    return true;
   }
 
   private tone(freq: number, dur: number, type: OscillatorType = 'sine', when = 0, gain = 1): void {
@@ -163,14 +279,29 @@ export class Sfx {
     src.start(t0); src.stop(t0 + dur + 0.02);
   }
 
-  /** One voiced "yum". Slide from the narrow y to an open vowel, then hum with the mouth shut. */
-  yum(bite: number, gen: string): void {
-    if (!this.enabled || this.muted) return;
-    const ctx = this.ensure();
-    if (!ctx || !this.master) return;
-    const t = ctx.currentTime, end = t + (bite === 2 ? 0.245 : 0.185);
-    const register = voicePitch(gen);
-    const pitch = ([710, 805, 750][bite] ?? 710) * register;
+  private playNibble(ctx: AudioContext, buffer: AudioBuffer, voice: Voice, output: GainNode, t: number, bite: number): AudioBufferSourceNode {
+    const source = ctx.createBufferSource(), level = ctx.createGain();
+    const start = t + 0.04, rate = 2 ** (voice.pitch / 12);
+    // Let the tail cross the next jaw opening. Keep the fade on the audio clock
+    // so low voices don't drag on and high voices never reach the next slice.
+    const end = start + Math.min(0.34, NIBBLE_SECONDS / rate);
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    level.gain.value = NIBBLE_GAIN * voice.volume / 100;
+    source.connect(level).connect(output);
+    level.gain.setValueAtTime(level.gain.value, start + 0.175);
+    level.gain.linearRampToValueAtTime(0, end);
+    source.start(start, bite * NIBBLE_SECONDS, NIBBLE_SECONDS);
+    source.stop(end);
+    return source;
+  }
+
+  private playYum(ctx: AudioContext, voiceMix: Voice, output: GainNode, t: number): OscillatorNode {
+    const end = t + 0.185, register = 2 ** (voiceMix.pitch / 12);
+    const gate = ctx.createGain();
+    gate.gain.value = 1.65 * voiceMix.volume / 100;
+    gate.connect(output);
+    const pitch = 710 * register;
     const voice = ctx.createOscillator(), hum = ctx.createOscillator();
     // Shift the vowel formants with the voice, keeping the original bite timing.
     voice.setPeriodicWave(ctx.createPeriodicWave(
@@ -179,7 +310,7 @@ export class Sfx {
     for (const source of [voice, hum]) {
       source.frequency.setValueAtTime(pitch * 0.88, t);
       source.frequency.linearRampToValueAtTime(pitch * 1.21, t + 0.055);
-      source.frequency.exponentialRampToValueAtTime(pitch * (bite === 2 ? 0.76 : 0.87), end);
+      source.frequency.exponentialRampToValueAtTime(pitch * 0.87, end);
     }
     for (const [start, vowel, gain] of [[750, 1690, 0.205], [4400, 2800, 0.14], [5050, 4630, 0.05]]) {
       const filter = ctx.createBiquadFilter(), level = ctx.createGain();
@@ -191,15 +322,16 @@ export class Sfx {
       level.gain.linearRampToValueAtTime(gain, t + 0.024);
       level.gain.setValueAtTime(gain, t + 0.083);
       level.gain.linearRampToValueAtTime(0, t + 0.127);
-      voice.connect(filter).connect(level).connect(this.master);
+      voice.connect(filter).connect(level).connect(gate);
     }
     const lips = ctx.createGain();
     lips.gain.setValueAtTime(0, t);
     lips.gain.linearRampToValueAtTime(0.061, t + 0.106);
     lips.gain.linearRampToValueAtTime(0, end);
-    hum.connect(lips).connect(this.master);
+    hum.connect(lips).connect(gate);
     voice.start(t); voice.stop(t + 0.13);
     hum.start(t); hum.stop(end);
+    return hum;
   }
 
   /** Soft "boing" (ㄉㄨㄞ): a sine that drops quickly in pitch with a little wobble, like poking jelly. */
@@ -220,31 +352,8 @@ export class Sfx {
     o.start(t0); o.stop(t0 + dur + 0.02);
   }
 
-  /** An original little 8-bit "nya nya nya" jingle (not the famous one): two bars of square-wave arpeggio, looped 4×. */
-  nyan(): void {
-    if (!this.enabled || this.muted) return;
-    const ctx = this.ensure();
-    if (!ctx || !this.master) return;
-    const bpm = 168, beat = 60 / bpm / 2; // eighth notes
-    const n = (semi: number) => 440 * Math.pow(2, (semi - 9) / 12); // semitone from C4=0
-    const bar = [12, 16, 19, 16, 21, 19, 16, 14, 12, 16, 19, 23, 21, 19, 16, 19]; // C5 E5 G5 E5 A5 G5 E5 D5 ...
-    const bass = [0, 0, 7, 7, 5, 5, 7, 7];
-    const t0 = ctx.currentTime + 0.05;
-    for (let rep = 0; rep < 4; rep++) {
-      bar.forEach((semi, i) => {
-        const t = t0 + (rep * bar.length + i) * beat;
-        const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = n(semi + (rep % 2 ? 2 : 0));
-        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + beat * 0.9);
-        o.connect(g).connect(this.master!); o.start(t); o.stop(t + beat);
-      });
-      bass.forEach((semi, i) => {
-        const t = t0 + (rep * bar.length + i * 2) * beat;
-        const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = n(semi - 12);
-        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + beat * 1.8);
-        o.connect(g).connect(this.master!); o.start(t); o.stop(t + beat * 2);
-      });
-    }
-  }
+  nyan(): void { this.music?.rainbow(); }
+  ability(cue: MusicCue): void { void this.music?.play(cue); }
 
   /** Sleepy little "mrrp". */
   mrrp(): void { this.tone(230, 0.12, 'triangle', 0, 0.5); this.tone(300, 0.14, 'triangle', 0.1, 0.5); this.tone(210, 0.18, 'triangle', 0.22, 0.4); }

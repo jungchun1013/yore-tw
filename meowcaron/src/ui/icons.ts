@@ -4,7 +4,7 @@ import { t } from '../i18n';
 // Build the bitmap only once per motif. An image can be mounted in several places.
 const images = new Map<UiIcon, HTMLImageElement>();
 
-export function icon(name: UiIcon, alt = '', zoom = name === 'settings' ? 1 : 2): HTMLImageElement {
+export function icon(name: UiIcon, alt = '', zoom?: number): HTMLImageElement {
   let template = images.get(name);
   if (!template) {
     const sprite = uiIconCanvas(name);
@@ -15,6 +15,8 @@ export function icon(name: UiIcon, alt = '', zoom = name === 'settings' ? 1 : 2)
     images.set(name, template);
   }
   const img = template.cloneNode() as HTMLImageElement;
+  // Toolbar and inline artwork are drawn at their display sizes.
+  zoom ??= template.width >= 16 ? 1 : 2;
   img.width = template.width * zoom;
   img.height = template.height * zoom;
   img.alt = alt;

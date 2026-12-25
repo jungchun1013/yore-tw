@@ -8,7 +8,7 @@ import { fmt } from '../core/format';
 import { catCanvas } from '../game/sprites/pixel';
 import { diaryBook, type DiaryPage } from './diary';
 
-const PET_TEXT = { happy: 'Hops around, very pleased (> <)', purr: 'Squeezes its eyes shut and wiggles with purring (> <)', lie: 'Flops over for a nap, zzz, then gets up (> <)', sparkle: 'Glows and sparkles. Does not explain (> <)', flat: 'Goes flat as a pancake and boings back up three times (> <)' } as const;
+const PET_TEXT = { happy: 'Hops around, very pleased (> <)', wiggle: 'Squeezes its eyes shut and wiggles from side to side (> <)', lie: 'Flops over for a nap, zzz, then gets up (> <)', sparkle: 'Glows and sparkles. Does not explain (> <)', flat: 'Goes flat as a pancake and boings back up three times (> <)' } as const;
 
 const portraits: Record<string, string> = {};
 function portrait(id: string): string {

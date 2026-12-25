@@ -557,39 +557,3 @@ export function objectProp(name: string, tier: number): HTMLCanvasElement {
   }
   return finish();
 }
-
-// The codex button and all patting upgrades share one flat paw print.
-export const PAW_PRINT = [
-  '..pp..pp..',
-  '..pp..pp..',
-  '..........',
-  'pp......pp',
-  'pp..pp..pp',
-  '...pppp...',
-  '..pppppp..',
-  '.pppppppp.',
-  '.pppppppp.',
-  '..pp..pp..',
-];
-export const PAW_INK = '#DB7397';
-
-export function objectPat(variant: string): HTMLCanvasElement {
-  const { rect, finish } = brush(12, 12);
-  const color = variant === 'click2' ? '#CC5586' : PAW_INK;
-  PAW_PRINT.forEach((row, y) => [...row].forEach((cell, x) => {
-    if (cell === 'p') rect(x + 1, y + 1, 1, 1, color);
-  }));
-  // Only the corner marks change with the upgrade.
-  const cross = (x: number, y: number, ink: string) => {
-    rect(x - 1, y, 3, 1, ink); rect(x, y - 1, 1, 3, ink);
-  };
-  const dash = shop.steelShade;
-  if (variant === 'click2') cross(10, 1, honey);
-  if (variant === 'click3') { rect(0, 9, 1, 2, teal); rect(1, 11, 2, 1, teal); rect(1, 10, 1, 1, teal); }
-  if (variant === 'click4') { rect(10, 1, 1, 2, teal); rect(11, 0, 1, 4, teal); }
-  if (variant === 'click5') { rect(0, 0, 3, 1, dash); rect(0, 2, 2, 1, dash); }
-  if (variant === 'pct1') { for (const x of [0, 10]) { rect(x, 6, 2, 1, dash); rect(x, 8, 2, 1, dash); } }
-  if (variant === 'pct2') cross(10, 10, teal);
-  if (variant === 'pct3') { rect(9, 0, 1, 1, shop.clay); rect(11, 0, 1, 1, shop.clay); rect(9, 1, 3, 1, shop.clay); rect(10, 2, 1, 1, shop.clay); }
-  return finish();
-}

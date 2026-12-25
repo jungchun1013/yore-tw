@@ -1,5 +1,5 @@
 /** Cat personas shown in the Journal. Pure content: safe to rewrite for a new theme. */
-export type PetReaction = 'happy' | 'purr' | 'lie' | 'sparkle' | 'flat';
+export type PetReaction = 'happy' | 'wiggle' | 'lie' | 'sparkle' | 'flat';
 
 export interface JournalEntry {
   id: string;           // generator id, or 'shopcat' for the hero
@@ -36,7 +36,7 @@ export const JOURNAL: JournalEntry[] = [
     likes: 'Being called "chef" by mistake', flavour: 'Mint, "like a fresh start"',
   },
   {
-    id: 'baker', pet: 'purr', title: 'Shell Specialist',
+    id: 'baker', pet: 'wiggle', title: 'Shell Specialist',
     story: [
       'Pipes perfect shells with their eyes closed. Literally — they are usually napping while doing it.',
       'Refuses to share the trick. The trick, according to the kittens, is "being a baker cat."',
@@ -52,7 +52,7 @@ export const JOURNAL: JournalEntry[] = [
     likes: 'Wet pavement reflections', flavour: 'Blueberry, eaten on a rooftop',
   },
   {
-    id: 'patissier', pet: 'purr', title: 'Pâtissier, Trained in Paris (allegedly)',
+    id: 'patissier', pet: 'wiggle', title: 'Pâtissier, Trained in Paris (allegedly)',
     story: [
       'Arrived with a tall hat, a suitcase of tiny whisks, and opinions about your ganache.',
       'The hat has never been removed. Staff suspect there is a second, smaller cat inside it running the actual kitchen.',

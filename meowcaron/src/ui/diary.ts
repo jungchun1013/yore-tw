@@ -29,7 +29,7 @@ export function diaryBook(opts: { pages: DiaryPage[]; startId?: string; closeId:
       ]),
       el('h2', { class: 'journal-name' }, [p.name]),
       el('div', { class: 'journal-title' }, [p.title]),
-      el('div', { class: `sticker ${p.open ? '' : 'faded'}` }, [p.sticker]),
+      el('div', { class: `pill sticker ${p.open ? '' : 'faded'}` }, [p.sticker]),
       ...p.story.map((t) => el('p', { class: `journal-story ${p.open ? '' : 'muted'}` }, [t])),
       p.notes.length ? el('div', { class: 'notes' }, p.notes.map((n) => el('div', { class: `note note-${n.tone}` }, [el('b', {}, [n.label]), n.text]))) : el('div'),
       el('div', { class: 'diary-pageno' }, [`${index + 1} / ${pages.length}`]),

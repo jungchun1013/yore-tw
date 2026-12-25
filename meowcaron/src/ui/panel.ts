@@ -75,6 +75,7 @@ export function initPanel(ctrl: GameController): void {
   const slackIcon: Record<string, string> = { nap: emoteCanvas('zzz').toDataURL(), love: emoteCanvas('love').toDataURL(), fight: emoteCanvas('anger', '#E8453C').toDataURL(), window: emoteCanvas('dream').toDataURL(), play: emoteCanvas('scratch', '#9C8A82').toDataURL(), eat: bitten(macaronCanvas('pink')).toDataURL() };
   let slackSig = '', bonusSig = '';
   const gramBadge = $('#gram-badge'), gramCount = $('#gram-count');
+  gramBadge.prepend(icon('camera'));
   $('#star-bonus').textContent = `+${Math.round(PRESTIGE.bonusPerStar * 100)}%`;
 
   // buy amount segmented control
@@ -117,7 +118,7 @@ export function initPanel(ctrl: GameController): void {
     actions.append(cancel, ok); body.append(actions);
     const close = openModal(body);
     cancel.onclick = close;
-    ok.onclick = async () => { close(); const g = await ctrl.prestige(); if (g > 0) toast(t('newShopOpened', { n: g }), 'ach'); };
+    ok.onclick = async () => { close(); const g = await ctrl.prestige(); if (g > 0) toast(t('newShopOpened', { n: g }), 'ach new-shop'); };
   });
 
   btnRush.addEventListener('click', async () => {
@@ -168,7 +169,12 @@ export function initPanel(ctrl: GameController): void {
       info.title = t('openJournal');
       const prod = genProduction(s, r.def) * globalMultiplier(s) * boostMultiplier(s, now);
       const each = r.def.baseProd * (prod / Math.max(1e-9, r.def.baseProd * r.owned) || globalMultiplier(s) * boostMultiplier(s, now));
-      if (special) { const st = specialText(r.def.id); info.append(el('div', { class: 'special-tag', 'data-tip': `<b>${st.label}</b>${st.blurb}` }, [icon('dust', '', 1), ' ', st.label])); } // the glow on the cat itself is the only cue
+      if (special) {
+        const st = specialText(r.def.id);
+        info.append(el('div', { class: 'pill has-start-icon special-tag', 'data-tip': `<b>${st.label}</b>${st.blurb}` }, [
+          icon('dust', '', 1), el('span', {}, [st.label]),
+        ]));
+      }
       info.append(
         el('div', { class: 'name' }, [nameOf(r.def), el('span', { class: 'owned' }, [r.owned ? `×${r.owned}` : ''])]),
         el('div', { class: 'meta' }, [r.owned ? `${fmt(prod)}/${t('sec')} ${t('total')} · ${fmt(each)}/${t('sec')} ${t('each')}` : `${fmt(each)}/${t('sec')} ${t('each')}`]),
@@ -183,7 +189,7 @@ export function initPanel(ctrl: GameController): void {
         for (const u of mine) {
           const b = el('button', { class: `upg small ${u.cost <= money ? '' : 'cant'}`, 'data-upgrade': u.id, 'aria-label': nameOf(u),
             'data-tip': `<b>${nameOf(u)}</b>${descOf(u)}<br><span class="tip-cost">${fmtInt(u.cost)}</span>` }, [
-            el('img', { src: upgradeIcon(u.icon), alt: '' }), el('span', { class: 'cost' }, [fmt(u.cost)]),
+            el('img', { src: upgradeIcon(u.icon), alt: '' }), el('span', { class: 'pill cost' }, [fmt(u.cost)]),
           ]);
           b.onclick = (e) => { e.stopPropagation(); if (ctrl.buyUpgrade(u.id)) toast(nameOf(u), '', 'check'); };
           strip.append(b);
@@ -227,7 +233,7 @@ export function initPanel(ctrl: GameController): void {
     const mk = (u: typeof all[number]) => {
       const b = el('button', { class: `upg ${u.cost <= s.macarons ? '' : 'cant'}`, 'data-upgrade': u.id, 'aria-label': nameOf(u),
         'data-tip': `<b>${nameOf(u)}</b>${descOf(u)}<br><span class="tip-cost">${fmtInt(u.cost)}</span>` }, [
-        el('img', { src: upgradeIcon(u.icon), alt: '' }), el('span', { class: 'cost' }, [fmt(u.cost)]),
+        el('img', { src: upgradeIcon(u.icon), alt: '' }), el('span', { class: 'pill cost' }, [fmt(u.cost)]),
       ]);
       b.onclick = () => { if (ctrl.buyUpgrade(u.id)) toast(nameOf(UPGRADE_BY_ID[u.id]), '', 'check'); };
       return b;
@@ -495,15 +501,30 @@ function showSettings(ctrl: GameController): void {
     el('p', { class: 'small muted' }, [t('settingsBody', { p: ctrl.platform.name })]),
   ]);
   const langRow = el('div', { class: 'row settings-row' }, [el('span', {}, [`${t('language')}: ${t('langName')}`]), el('button', { class: 'btn', id: 'btn-lang-switch' }, [t('switchLang')])]);
-  const soundBtn = el('button', { class: 'btn', id: 'btn-sound-switch' }, ['']);
-  const soundRow = el('div', { class: 'row settings-row' }, [el('span', {}, [t('sound')]), soundBtn]);
+  const soundBtn = el('button', { class: 'btn', id: 'btn-sound-switch', 'aria-label': t('sound') });
+  const musicBtn = el('button', { class: 'btn', id: 'btn-music-switch', 'aria-label': t('music') });
+  const setSwitch = (button: HTMLButtonElement, on: boolean) => {
+    button.replaceChildren(icon(on ? 'speaker' : 'muted'), ' ', t(on ? 'on' : 'off'));
+    button.setAttribute('aria-pressed', String(on));
+  };
   const syncSound = () => {
-    soundBtn.replaceChildren(icon(ctrl.state.sound ? 'speaker' : 'muted'), ' ', t(ctrl.state.sound ? 'on' : 'off'));
-    soundBtn.setAttribute('aria-pressed', String(ctrl.state.sound));
+    setSwitch(soundBtn, ctrl.state.sound);
+    setSwitch(musicBtn, ctrl.state.sound && ctrl.state.music);
+    musicBtn.disabled = !ctrl.state.sound;
   };
   soundBtn.onclick = () => { ctrl.toggleSound(); syncSound(); };
+  musicBtn.onclick = () => { ctrl.toggleMusic(); syncSound(); };
   syncSound();
-  body.append(soundRow, langRow);
+  body.append(
+    el('div', { class: 'row settings-row' }, [el('span', {}, [t('sound')]), soundBtn]),
+    el('div', { class: 'row settings-row' }, [el('span', {}, [t('music')]), musicBtn]),
+    langRow,
+  );
+  if (ctrl.platform.name !== 'crazygames') {
+    const studio = el('a', { id: 'btn-studio', class: 'btn', href: './studio.html?lang=' + lang() }, [t('openStudio')]);
+    studio.onclick = () => ctrl.save();
+    body.append(el('div', { class: 'row settings-row' }, [el('span', {}, [t('soundStudio')]), studio]));
+  }
   if (window.yoreAds && ctrl.platform.name === 'adsense') {
     const link = (href: string, ...label: (Node | string)[]) => el('a', { href, target: '_blank', rel: 'noopener' }, [...label, ' ', icon('external')]);
     const links = el('div', { class: 'settings-row settings-links' }, [

@@ -26,7 +26,7 @@ export const SPECIAL_ZH: Record<string, { label: string; blurb: string }> = {
 
 export const PET_TEXT_ZH = {
   happy: '原地跳來跳去，超開心（> <）',
-  purr: '瞇著眼扭來扭去呼嚕呼嚕（> <）',
+  wiggle: '瞇著眼扭來扭去（> <）',
   lie: '翻肚躺下打個盹，zzz，再爬起來（> <）',
   sparkle: '發光發亮。不解釋（> <）',
   flat: '壓成一片餅，再ㄉㄨㄞㄉㄨㄞ彈三下回來（> <）',

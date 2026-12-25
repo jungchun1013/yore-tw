@@ -40,7 +40,7 @@ const UI: Record<string, { en: string; zh: string }> = {
   tipFeed: { en: 'Meowstagram', zh: '店家 IG' },
   tipFurniture: { en: 'Furniture', zh: '家具' },
   tipAchievements: { en: 'Achievements', zh: '成就' },
-  tipSound: { en: 'Toggle sound', zh: '音效開關' },
+  tipSound: { en: 'Toggle all sound', zh: '聲音總開關' },
   tipSettings: { en: 'Settings', zh: '設定' },
   tipLang: { en: 'Language / 語言', zh: '語言 / Language' },
   // modals
@@ -80,6 +80,8 @@ const UI: Record<string, { en: string; zh: string }> = {
   adTimedOut: { en: 'Ad timed out. Try again later.', zh: '廣告載入逾時，請稍後再試。' },
   rushFail: { en: 'The ad couldn’t play. Try again later.', zh: '廣告無法播放，請稍後再試。' },
   settings: { en: 'Settings', zh: '設定' },
+  soundStudio: { en: 'Sound Studio', zh: '聲音工作室' },
+  openStudio: { en: 'Edit voices', zh: '指定貓聲' },
   settingsBody: { en: 'Platform: {p} · Saved automatically every 10 seconds and when you leave.', zh: '平台：{p} · 每 10 秒與離開時自動存檔。' },
   language: { en: 'Language', zh: '語言' },
   wipe: { en: 'Wipe save', zh: '清除存檔' },
@@ -95,7 +97,7 @@ const UI: Record<string, { en: string; zh: string }> = {
   dustFull: { en: 'Stardust complete: +1 ★ forever!', zh: '星塵集滿：永久 +1 ★！' },
   dust: { en: 'Stardust {n}/10', zh: '星塵 {n}/10' },
   nyanDash: { en: 'Nyan dash! +{n}', zh: 'Nyan dash！+{n}' },
-  rainbowFound: { en: 'Nya nya nya! A Rainbow Cat is for hire.', zh: '喵喵喵！彩虹貓可以雇用了。' },
+  rainbowFound: { en: 'A Rainbow Cat is for hire!', zh: '喵喵喵！彩虹貓可以雇用了。' },
   // journal / codex / feed / furniture
   journalBlank: { en: 'This page is still blank…', zh: '這一頁還是空白的…' },
   hiredStat: { en: 'Hired ×{n} · {p}/s', zh: '雇用 ×{n} · {p}/秒' },
@@ -166,13 +168,18 @@ const UI: Record<string, { en: string; zh: string }> = {
   tutCustomer: { en: 'Someone’s here for a treat! Tap the customer with a macaron bubble at the front counter to serve them and earn extra macarons.', zh: '有客人來買點心了！點前方展示櫃旁、頭上有馬卡龍泡泡的客人，就能招呼牠，賺到額外的馬卡龍。' },
   tutWake: { en: 'Your helper nodded off. Tap the sleeping cat to wake them up.', zh: '小幫手打瞌睡了。輕點睡著的小貓，叫醒牠吧！' },
   tutPet: { en: 'Pet a passing cat for extra macarons and a small baking boost.', zh: '再點一下走動的小貓，摸摸牠能拿到馬卡龍，還能提高產量。' },
+  tutInfluencer: {
+    en: 'Tap the top-right camera to open Meowstagram. Pet your glowing Influencer Cat to post after {min} min, then every {hours} h. More followers bring customers sooner.',
+    zh: '點右上角的相機看店家 IG。雇用 {min} 分鐘後，摸摸發光的網紅貓就能發文。每 {hours} 小時可再發一篇。粉絲越多，客人越常來！',
+  },
   resetTutorial: { en: 'Replay tutorial', zh: '重看新手教學' },
-  gotIt: { en: 'Got it', zh: '知道了' },
   heatName: { en: 'Patting heat', zh: '拍店長熱度' },
   heatTip: { en: 'Patting heat +{n}%', zh: '拍店長熱度 +{n}%' },
   lovedTip: { en: 'Petting cats +{n}%', zh: '摸貓加成 +{n}%' },
   slackTip: { en: 'Slacking: −{n}% production. One tap snaps the cat out of it; the next tap is a pat.', zh: '有貓在偷懶：產量 −{n}%。點一下叫牠回神，再點一下就能摸摸牠。' },
-  sound: { en: 'Sound', zh: '音效' }, on: { en: 'On', zh: '開' }, off: { en: 'Off', zh: '關' },
+  sound: { en: 'All sound', zh: '聲音總開關' },
+  music: { en: 'Background music', zh: '背景音樂' },
+  on: { en: 'On', zh: '開' }, off: { en: 'Off', zh: '關' },
   buyAmount: { en: 'Buy amount', zh: '購買數量' },
 };
 

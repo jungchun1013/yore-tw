@@ -20,8 +20,8 @@ export type GameEvent =
   | { type: 'boost'; until: number }
   | { type: 'reset' }
   | { type: 'customer'; value: number; species: string }
-  | { type: 'pet'; value: number; gen: string }
-  | { type: 'wake'; gen: string; mode: string }
+  | { type: 'pet'; value: number; gen: string; slot: number }
+  | { type: 'wake'; gen: string; mode: string; slot: number }
   | { type: 'post'; gain: number; followers: number; caption: string; subject: string }
   | { type: 'bless'; mult: number; burst: number }
   | { type: 'warp'; mult: number; seconds: number }
@@ -50,6 +50,7 @@ export class GameController {
 
   constructor(private storage: Storage, readonly platform: PlatformAdapter, readonly analytics: Analytics) {
     this.state = load(storage);
+    sfx.musicEnabled = this.state.music;
     sfx.enabled = this.state.sound;
     platform.onAdStateChange((playing) => this.setAdPlaying(playing));
   }
@@ -365,7 +366,8 @@ export class GameController {
     this.state.blessedUntil = this.now() + eco.ABILITY.deity.durationMs;
     this.state.blessMult = mult;
     eco.earn(this.state, burst);
-    sfx.prestige();
+    if (this.state.music) sfx.ability('bless');
+    else sfx.prestige();
     this.analytics.track('bless', { mult, burst });
     this.emit({ type: 'bless', mult, burst });
     this.changed();
@@ -378,7 +380,8 @@ export class GameController {
     const seconds = eco.ABILITY.timecat.durationMs / 1000;
     this.state.warpUntil = this.now() + eco.ABILITY.timecat.durationMs;
     this.state.warpMult = mult;
-    sfx.upgrade();
+    if (this.state.music) sfx.ability('warp');
+    else sfx.upgrade();
     this.analytics.track('warp', { mult, seconds });
     this.emit({ type: 'warp', mult, seconds });
     this.changed();
@@ -396,8 +399,16 @@ export class GameController {
   catchStar(): { fragments: number; starGained: boolean } {
     this.state.starFragments += 1;
     let starGained = false;
-    if (this.state.starFragments >= eco.ABILITY.cosmic.fragmentsPerStar) { this.state.starFragments -= eco.ABILITY.cosmic.fragmentsPerStar; this.state.stars += 1; starGained = true; sfx.prestige(); }
-    else sfx.achievement();
+    if (this.state.starFragments >= eco.ABILITY.cosmic.fragmentsPerStar) {
+      this.state.starFragments -= eco.ABILITY.cosmic.fragmentsPerStar;
+      this.state.stars += 1;
+      starGained = true;
+    }
+    // The music starts with the first falling star, ahead of the reward.
+    if (!this.state.music) {
+      if (starGained) sfx.prestige();
+      else sfx.achievement();
+    }
     this.analytics.track('stardust', { fragments: this.state.starFragments, starGained });
     this.emit({ type: 'stardust', fragments: this.state.starFragments, starGained });
     this.changed();
@@ -409,7 +420,7 @@ export class GameController {
     const gain = eco.postGain(this.state);
     this.state.followers += gain;
     this.state.posts += 1;
-    sfx.upgrade();
+    sfx.ability('post');
     this.analytics.track('post', { gain, followers: this.state.followers, subject });
     this.emit({ type: 'post', gain, followers: this.state.followers, caption, subject });
     this.changed();
@@ -458,12 +469,17 @@ export class GameController {
     const value = this.clickValue() * eco.PET.clickMultiple;
     eco.earn(this.state, value);
     this.state.loved[eco.lovedKey(gen, slot)] = this.now() + eco.PET.lovedMs;
-    this.analytics.track('pet', { gen, reaction, value });
-    this.emit({ type: 'pet', value, gen });
+    this.recordPet(gen, slot, reaction, value);
     this.changed();
     return value;
   }
 
+
+  /** A tap counts during cooldown. Finding treasure in a tent grants a bonus without a tap. */
+  recordPet(gen: string, slot: number, reaction: string, value: number): void {
+    this.analytics.track('pet', { gen, reaction, value });
+    if (reaction !== 'treasure') this.emit({ type: 'pet', value, gen, slot });
+  }
 
   /** The scene reports who is slacking; production follows immediately. */
   setSlack(counts: GameState['slack']): void {
@@ -473,9 +489,9 @@ export class GameController {
   }
 
   /** A slacking cat was tapped awake. */
-  wake(gen: string, mode: string): void {
+  wake(gen: string, mode: string, slot: number): void {
     this.analytics.track('wake', { gen, mode });
-    this.emit({ type: 'wake', gen, mode });
+    this.emit({ type: 'wake', gen, mode, slot });
   }
 
   /** Forget the onboarding so the coach runs again from the first step. */
@@ -497,9 +513,19 @@ export class GameController {
     return this.state.sound;
   }
 
+  toggleMusic(): boolean {
+    this.state.music = !this.state.music;
+    sfx.musicEnabled = this.state.music;
+    this.save();
+    this.changed();
+    return this.state.music;
+  }
+
   hardReset(): void {
     wipe(this.storage);
     this.state = eco.newState(this.now());
+    sfx.musicEnabled = this.state.music;
+    sfx.enabled = this.state.sound;
     this.analytics.track('hard_reset');
     this.emit({ type: 'reset' });
     this.changed();
