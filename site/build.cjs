@@ -175,6 +175,19 @@ for (const rel of [...pages].sort()) {
 fs.writeFileSync(path.join(OUT, '_redirects'), redirects.join('\n') + '\n');
 
 if (!process.env.SITE_ONLY) {
+  // The standalone Tidepool build exceeds the static host's per-file limit.
+  // Serve the WebP sheets separately, preserving audio and the offline version.
+  const stage = path.join(OUT, 'tidepool');
+  const show = fs.readFileSync(path.join(ROOT, 'palm-sea/home/Tidepool-Backwash.html'), 'utf8');
+  fs.mkdirSync(stage, { recursive: true });
+  const entry = show.replace(/"([a-zA-Z0-9_-]+\.webp)":"data:image\/webp;base64,([A-Za-z0-9+/=]+)"/g, (_, name, data) => {
+    fs.writeFileSync(path.join(stage, name), Buffer.from(data, 'base64'));
+    return '"' + name + '":"./' + name + '"';
+  }).replace('</head>', '<link rel="canonical" href="' + HOST + '/tidepool/">' +
+    '<meta property="og:image" content="' + HOST + '/assets/tidepool-cover.jpg"></head>');
+  if (Buffer.byteLength(entry) > 25 * 1024 * 1024) throw Error('Tidepool exceeds the static asset limit');
+  fs.writeFileSync(path.join(stage, 'index.html'), entry);
+
   for (const g of GAMES) {
     const dist = path.join(ROOT, g, 'dist');
     if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error(`${g}/dist is missing; run npm run build first`);
