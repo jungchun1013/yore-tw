@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#132e35">
-<title>Tidepool</title>
+<title>Tide Blinks</title>
 <link rel="icon" href="data:,">
 <style>
   * {box-sizing:border-box}
@@ -11697,8 +11697,9 @@ const typeCase=(()=>{
 
 
     const layout=[[-.077,-.046,1.13],[.049,.015,.98],[-.039,.011,1.04],
-      [.058,-.032,1],[-.053,.018,1.04],[-.079,-.032,1],[.068,-.004,.99],[.075,-.03,1.09]]
-    const type=Array.from('Tidepool',(ch,i)=>{
+      [.058,-.032,1],[0,0,1],[-.053,.008,1.06],[.034,-.036,1.04],
+      [-.046,.013,.98],[.052,-.014,1],[-.041,.008,1.02],[.063,-.029,1.05]]
+    const type=Array.from('Tide Blinks',(ch,i)=>{
       const [a,dy,size]=layout[i]
       const font=i===0?'bold # Georgia, "Times New Roman", serif':italic
       const relief=sort(ch,font,'#361625',true),front=sort(ch,font,i===0?'#ffe2a3':'#fff0cf',true)
@@ -12227,7 +12228,7 @@ const typeCase=(()=>{
     }
     if(location.hash==='#opening')desk.previewOpening()
     else if(blank)save()
-    canvas.setAttribute('aria-label','Tidepool')
+    canvas.setAttribute('aria-label','Tide Blinks')
     if(folio.data.overture)audioBus.prelude()
   }
   secondAct.opening=data=>{
@@ -16125,7 +16126,7 @@ const {relayScene,relayTurn,relayStamp}=(()=>{
       }
     }
     cue(d,'lastPrint',20.08,'shutter',.34)
-    layer(f2,()=>caption('Tidepool',x,H*.107,.057*U))
+    layer(f2,()=>caption('Tide Blinks',x,H*.107,.057*U))
     layer(at(14.84,.96),()=>caption('End',x,H*.897,.047*U))
     if(f2===1&&!paused){
       const {r,y:v}=sealSpot()

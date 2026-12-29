@@ -172,20 +172,29 @@ for (const rel of [...pages].sort()) {
   // a folder page is also reachable without the trailing slash (/devlog), which used to 404
   if (to.endsWith('/')) redirects.push(`${bare.slice(0, -1)} ${to} 301`);
 }
+// Keep links to the original Tidepool edition, including its language-specific pages.
+redirects.push('/tidepool /tide-blinks/ 301', '/tidepool/ /tide-blinks/ 301', '/tidepool/* /tide-blinks/:splat 301');
+for (const prefix of ['', '/zh', '/en']) {
+  const dest = pageUrl('/games/tide-blinks.html', prefix === '/en' ? 'en' : 'zh');
+  for (const suffix of ['', '.html', '/']) redirects.push(`${prefix}/games/tidepool${suffix} ${dest} 301`);
+}
 fs.writeFileSync(path.join(OUT, '_redirects'), redirects.join('\n') + '\n');
 
 if (!process.env.SITE_ONLY) {
-  // The standalone Tidepool build exceeds the static host's per-file limit.
+  // The standalone Tide Blinks build exceeds the static host's per-file limit.
   // Serve the WebP sheets separately, preserving audio and the offline version.
-  const stage = path.join(OUT, 'tidepool');
+  const stage = path.join(OUT, 'tide-blinks');
   const show = fs.readFileSync(path.join(ROOT, 'palm-sea/home/Tidepool-Backwash.html'), 'utf8');
   fs.mkdirSync(stage, { recursive: true });
   const entry = show.replace(/"([a-zA-Z0-9_-]+\.webp)":"data:image\/webp;base64,([A-Za-z0-9+/=]+)"/g, (_, name, data) => {
     fs.writeFileSync(path.join(stage, name), Buffer.from(data, 'base64'));
     return '"' + name + '":"./' + name + '"';
-  }).replace('</head>', '<link rel="canonical" href="' + HOST + '/tidepool/">' +
+  }).replace('</head>', '<link rel="canonical" href="' + HOST + '/tide-blinks/">' +
+    '<meta property="og:title" content="Tide Blinks">' +
+    '<meta property="og:url" content="' + HOST + '/tide-blinks/">' +
+    '<meta name="twitter:card" content="summary_large_image">' +
     '<meta property="og:image" content="' + HOST + '/assets/tidepool-cover.jpg"></head>');
-  if (Buffer.byteLength(entry) > 25 * 1024 * 1024) throw Error('Tidepool exceeds the static asset limit');
+  if (Buffer.byteLength(entry) > 25 * 1024 * 1024) throw Error('Tide Blinks exceeds the static asset limit');
   fs.writeFileSync(path.join(stage, 'index.html'), entry);
 
   for (const g of GAMES) {

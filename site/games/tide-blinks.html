@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tidepool | yore art studio</title>
+  <title>Tide Blinks | yore art studio</title>
   <meta name="description" lang="zh" content="兩個小魔女，一張相片。能把整個下午一起帶回家嗎？一齣十二幕的拼貼解謎劇。" />
   <meta name="description" lang="en" content="Two little witches. One photograph. Can we take the whole afternoon home? A point-and-click mystery in twelve acts of paper theatre." />
-  <meta property="og:title" content="Tidepool | yore art studio" />
+  <meta property="og:title" content="Tide Blinks | yore art studio" />
   <meta property="og:description" lang="zh" content="兩個小魔女，一張相片。能把整個下午一起帶回家嗎？一齣十二幕的拼貼解謎劇。" />
   <meta property="og:description" lang="en" content="Two little witches. One photograph. Can we take the whole afternoon home? A point-and-click mystery in twelve acts of paper theatre." />
   <meta property="og:image" content="https://yore-tw.com/assets/tidepool-cover.jpg" />
@@ -16,7 +16,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../style.css" />
   <script src="../_shared.js"></script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Tidepool","url":"https://yore-tw.com/tidepool/","image":"https://yore-tw.com/assets/tidepool-cover.jpg","genre":"Point-and-click mystery","gamePlatform":"Web browser","inLanguage":"en","isAccessibleForFree":true,"author":{"@type":"Organization","name":"yore art studio"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Tide Blinks","url":"https://yore-tw.com/tide-blinks/","image":"https://yore-tw.com/assets/tidepool-cover.jpg","genre":"Point-and-click mystery","gamePlatform":"Web browser","inLanguage":"en","isAccessibleForFree":true,"author":{"@type":"Organization","name":"yore art studio"}}</script>
   <style>
     .stage-link { display: block; color: inherit; text-decoration: none; }
     .stage-link img { display: block; width: 100%; height: auto; }
@@ -26,6 +26,10 @@
     .stage-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 20px; }
     .stage-heading h1 { font-family: Georgia, serif; font-style: italic; font-size: clamp(30px, 7vw, 52px); color: #671c2b; margin: 0; }
     .stage-heading .btn { white-space: nowrap; font-size: 16px; padding: 10px 18px; }
+    @media (max-width: 360px) {
+      .stage-heading h1 { font-size: clamp(22px, 7.5vw, 27px); }
+      .stage-heading .btn { padding-inline: 12px; }
+    }
     .gallery img { height: auto; }
     .gallery { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
     .game-grid > * { min-width: 0; }
@@ -38,12 +42,12 @@
       <a class="brand" href="../"><img src="../favicon.svg" alt="" />yore.tw</a>
       <nav><a href="../#games"><span lang="zh">遊戲</span><span lang="en">Arcade</span></a><a href="../devlog/index.html"><span lang="zh">日誌</span><span lang="en">Devlog</span></a><a href="../about.html"><span lang="zh">關於</span><span lang="en">About</span></a><a href="../contact.html"><span lang="zh">聯絡</span><span lang="en">Contact</span></a><button id="lang" class="lang-btn" type="button">EN</button></nav>
     </header>
-    <div class="crumbs"><a href="../"><span lang="zh">首頁</span><span lang="en">Home</span></a> / <a href="../#games"><span lang="zh">遊戲</span><span lang="en">Arcade</span></a> / Tidepool</div>
+    <div class="crumbs"><a href="../"><span lang="zh">首頁</span><span lang="en">Home</span></a> / <a href="../#games"><span lang="zh">遊戲</span><span lang="en">Arcade</span></a> / Tide Blinks</div>
     <main>
     <section class="game-head">
-      <a class="stage-link" href="/tidepool/">
+      <a class="stage-link" href="/tide-blinks/">
         <div class="stage-heading">
-          <h1>Tidepool</h1>
+          <h1>Tide Blinks</h1>
           <span class="btn"><span lang="zh"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/></svg>開始遊戲</span><span lang="en"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/></svg>Play</span></span>
         </div>
         <img src="../assets/tidepool-cover.jpg" width="1440" height="924" alt="" fetchpriority="high" />
@@ -57,7 +61,7 @@
         <p lang="zh">快門響了。船鈴還沒響。就在這麼短的一瞬間，海退了。</p>
         <p lang="en">Somewhere between the click of the shutter and the ferry bell, the tide goes out.</p>
         <p lang="zh">這齣紙上劇場有十二幕。替碼頭上的人找回倒影，在「永遠」與「明天」之間做個選擇，再和另一個人分著吃一份冰。</p>
-        <p lang="en">Tidepool is a point-and-click mystery in twelve acts of paper theatre. Match the figures on the pier to their reflections. Choose between Forever and Tomorrow. Share a dessert, one spoonful at a time.</p>
+        <p lang="en">Tide Blinks is a point-and-click mystery in twelve acts of paper theatre. Match the figures on the pier to their reflections. Choose between Forever and Tomorrow. Share a dessert, one spoonful at a time.</p>
         <p lang="zh">相片記得收好。當時沒留意的細節，隔了幾幕，也許正好能解開眼前的謎。你選擇留住什麼，也會改變退潮後留下的東西。</p>
         <p lang="en">Keep your photographs close. A detail you barely noticed in one act might help you solve a puzzle several acts later. What you choose to keep changes what the tide leaves behind.</p>
       </section>
@@ -86,7 +90,7 @@
       </div>
       <h2 lang="zh">創作實驗</h2><h2 lang="en">A storytelling experiment</h2>
       <p lang="zh">這場生成式 AI 實驗有兩條規則。AI 寫故事，只能用視覺符號來講。人負責讓其他人看得懂遊戲流程，卻不能讀故事原稿。</p>
-      <p lang="en">Tidepool is an experiment in storytelling with generative AI, built around two rules. The AI wrote the story but could express it only through visual symbols. The human had to make the game easy for other people to follow without being allowed to read the story.</p>
+      <p lang="en">Tide Blinks is an experiment in storytelling with generative AI, built around two rules. The AI wrote the story but could express it only through visual symbols. The human had to make the game easy for other people to follow without being allowed to read the story.</p>
       <p lang="zh">遊戲中的美術、聲音、程式與文字均由 AI 生成。</p>
       <p lang="en">All artwork, audio, code, and text in the game were generated by AI.</p>
     </section>
