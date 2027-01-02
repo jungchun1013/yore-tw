@@ -77,6 +77,7 @@ function removeLang(html, drop) {
 function rewriteLinks(html, rel, lang) {
   const dir = '/' + path.posix.dirname(rel).replace(/^\.$/, '');
   return html.replace(/\b(href|src)="([^"]*)"/g, (all, attr, url) => {
+    if (attr === 'href' && url === '/yorebridge/') return 'href="/yorebridge/?lang=' + (lang === 'zh' ? 'zh-Hant' : 'en') + '"';
     if (/^(https?:|\/\/|#|mailto:|data:|\/)/.test(url)) return all;
     const hashAt = url.indexOf('#');
     const hash = hashAt >= 0 ? url.slice(hashAt) : '';
@@ -140,7 +141,8 @@ for (const rel of files) {
 
 // sitemap: one entry per page per language, each listing both alternates. The game roots are left out:
 // they are app shells with almost no HTML text, and their /games/<name> pages are the ones meant for search.
-const urls = [];
+// Yorebridge has its own bilingual landing page outside the generated language trees.
+const urls = [`  <url><loc>${HOST}/yorebridge/</loc><lastmod>${gitDate('yorebridge/index.html')}</lastmod></url>`];
 for (const rel of [...pages].sort()) {
   const lastmod = gitDate(path.join('site', rel));
   const alts = ['zh', 'en']
@@ -178,14 +180,21 @@ for (const prefix of ['', '/zh', '/en']) {
   const dest = pageUrl('/games/tide-blinks.html', prefix === '/en' ? 'en' : 'zh');
   for (const suffix of ['', '.html', '/']) redirects.push(`${prefix}/games/tidepool${suffix} ${dest} 301`);
 }
-// Keep the bilingual town and its relative scene links under a single public path.
-for (const [prefix, lang] of [['en', 'en'], ['zh', 'zh-Hant']]) {
-  for (const suffix of ['', '/']) redirects.push('/' + prefix + '/borrowed-town' + suffix + ' /borrowed-town/?lang=' + lang + ' 302');
+// Keep shared links to the old landing page, game, clock, map and media working.
+redirects.push('/borrowed-town /yorebridge/ 301', '/borrowed-town/ /yorebridge/ 301');
+for (const [oldPage, page] of [['Borrowed-Town', 'play'], ['Borrowed-Time', 'twin-clock']]) {
+  for (const suffix of ['', '.html', '/']) redirects.push(`/borrowed-town/${oldPage}${suffix} /yorebridge/${page} 301`);
 }
-for (const name of ['index.html', 'cover.jpg', 'dawn.mp4', 'Borrowed-Town.html', 'Borrowed-Time.html', 'planning/Roadmap.html']) {
-  const to = path.join(OUT, 'borrowed-town', name);
+redirects.push('/borrowed-town/* /yorebridge/:splat 301');
+for (const [prefix, lang] of [['en', 'en'], ['zh', 'zh-Hant']]) {
+  for (const slug of ['yorebridge', 'borrowed-town']) {
+    for (const suffix of ['', '/']) redirects.push(`/${prefix}/${slug}${suffix} /yorebridge/?lang=${lang} 302`);
+  }
+}
+for (const name of ['index.html', 'cover.jpg', 'dawn.mp4', 'play.html', 'twin-clock.html', 'planning/Roadmap.html']) {
+  const to = path.join(OUT, 'yorebridge', name);
   fs.mkdirSync(path.dirname(to), { recursive: true });
-  fs.copyFileSync(path.join(ROOT, 'borrowed-town', name), to);
+  fs.copyFileSync(path.join(ROOT, 'yorebridge', name), to);
 }
 fs.writeFileSync(path.join(OUT, '_redirects'), redirects.join('\n') + '\n');
 

@@ -3,14 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Borrowed Town · 移築鎮</title>
+<title>Yorebridge · 移築鎮</title>
 <meta name="description" content="Explore one riverside town across three eras. Walk its streets and change centuries without moving a step.">
-<link rel="canonical" href="https://yore-tw.com/borrowed-town/">
+<link rel="canonical" href="https://yore-tw.com/yorebridge/">
 <link rel="icon" href="/favicon.svg">
-<meta property="og:title" content="Borrowed Town · 移築鎮">
+<meta property="og:title" content="Yorebridge · 移築鎮">
 <meta property="og:description" content="Stand by the river. Watch a medieval town become a city of steam and then a home for artists.">
-<meta property="og:url" content="https://yore-tw.com/borrowed-town/">
-<meta property="og:image" content="https://yore-tw.com/borrowed-town/cover.jpg">
+<meta property="og:url" content="https://yore-tw.com/yorebridge/">
+<meta property="og:image" content="https://yore-tw.com/yorebridge/cover.jpg">
+<meta property="og:image:alt" content="Two hands frame a glowing view of the castle through the factory yard.">
+<meta property="og:video" content="https://yore-tw.com/yorebridge/dawn.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1440">
+<meta property="og:video:height" content="900">
+<link rel="preload" as="image" href="cover.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}
@@ -33,11 +39,11 @@ html[lang=zh-Hant] h1{letter-spacing:.06em}
 </head>
 <body>
 <main>
-<video aria-label="Borrowed Town trailer" controls muted loop playsinline preload="metadata" poster="cover.jpg" src="dawn.mp4"></video>
+<video aria-label="Yorebridge trailer" controls muted loop playsinline preload="metadata" poster="cover.jpg" src="dawn.mp4"></video>
 <section>
-<div><h1>Borrowed Town</h1><p>Walk the same streets across three eras.</p></div>
+<div><h1>Yorebridge</h1><p>Cross the same bridge in three eras.</p></div>
 <nav><button id="lang" lang="zh-Hant">繁中</button>
-<a id="play" href="Borrowed-Town.html?lang=en"><span>Explore in 3D</span><span aria-hidden="true">→</span></a></nav>
+<a id="play" href="play.html?lang=en"><span>Explore in 3D</span><span aria-hidden="true">→</span></a></nav>
 </section>
 </main>
 <script>
@@ -50,11 +56,11 @@ function render(){
   }
   const zh=lang==='zh-Hant';
   document.documentElement.lang=zh?'zh-Hant':'en';
-  document.querySelector('h1').textContent=zh?'移築鎮':'Borrowed Town';
-  document.querySelector('p').textContent=zh?'走過同一條街，看見三個時代。':'Walk the same streets across three eras.';
-  video.setAttribute('aria-label',zh?'移築鎮預告':'Borrowed Town trailer');
+  document.querySelector('h1').textContent=zh?'移築鎮':'Yorebridge';
+  document.querySelector('p').textContent=zh?'走過同一座橋，看見三個時代。':'Cross the same bridge in three eras.';
+  video.setAttribute('aria-label',zh?'移築鎮預告':'Yorebridge trailer');
   play.firstElementChild.textContent=zh?'進入 3D 小鎮':'Explore in 3D';
-  play.href='Borrowed-Town.html?lang='+document.documentElement.lang;
+  play.href='play.html?lang='+document.documentElement.lang;
   toggle.lang=zh?'en':'zh-Hant';
   toggle.textContent=zh?'English':'繁中';
 }

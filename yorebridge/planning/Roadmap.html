@@ -99,7 +99,7 @@ const text=(zh,en)=>language==='en'?en:zh;
 const status=ok=>ok?text('有紀錄','Logged'):text('待補驗','Pending'),dots=['<span class="dot wait">…</span>','<span class="dot">✓</span>'];
 let age,selected,filter=-1;
 function gameURL(hash){
- const base=location.protocol==='file:'?'../Borrowed-Town.html?':'../Borrowed-Town?v='+version+'&';
+ const base=location.protocol==='file:'?'../play.html?':'../play?v='+version+'&';
  return base+'lang='+language+'#'+hash;
 }
 function label([key,name,,,,,note]){
@@ -188,8 +188,8 @@ function enter(){
 }
 function localize(){
  document.documentElement.lang=language;
- document.title=text('移築鎮 · 三代進度地圖','Borrowed Town · Progress Map');
- $('.kicker').textContent=text('移築鎮　／　 第 '+version+' 版','Borrowed Town  /  Version '+version);
+ document.title=text('移築鎮 · 三代進度地圖','Yorebridge · Progress Map');
+ $('.kicker').textContent=text('移築鎮　／　 第 '+version+' 版','Yorebridge  /  Version '+version);
  $('h1').textContent=text('三代進度地圖','Progress Map');
  $('#language').textContent=text('English','繁中');
  $('#language').title=text('Switch to English','切換至繁體中文');
