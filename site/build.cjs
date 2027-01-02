@@ -178,6 +178,15 @@ for (const prefix of ['', '/zh', '/en']) {
   const dest = pageUrl('/games/tide-blinks.html', prefix === '/en' ? 'en' : 'zh');
   for (const suffix of ['', '.html', '/']) redirects.push(`${prefix}/games/tidepool${suffix} ${dest} 301`);
 }
+// Keep the bilingual town and its relative scene links under a single public path.
+for (const [prefix, lang] of [['en', 'en'], ['zh', 'zh-Hant']]) {
+  for (const suffix of ['', '/']) redirects.push('/' + prefix + '/borrowed-town' + suffix + ' /borrowed-town/?lang=' + lang + ' 302');
+}
+for (const name of ['index.html', 'cover.jpg', 'dawn.mp4', 'Borrowed-Town.html', 'Borrowed-Time.html', 'planning/Roadmap.html']) {
+  const to = path.join(OUT, 'borrowed-town', name);
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'borrowed-town', name), to);
+}
 fs.writeFileSync(path.join(OUT, '_redirects'), redirects.join('\n') + '\n');
 
 if (!process.env.SITE_ONLY) {
