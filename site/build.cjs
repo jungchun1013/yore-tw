@@ -182,10 +182,17 @@ for (const prefix of ['', '/zh', '/en']) {
 }
 // Keep shared links to the old landing page, game, clock, map and media working.
 redirects.push('/borrowed-town /yorebridge/ 301', '/borrowed-town/ /yorebridge/ 301');
-for (const [oldPage, page] of [['Borrowed-Town', 'play'], ['Borrowed-Time', 'twin-clock']]) {
-  for (const suffix of ['', '.html', '/']) redirects.push(`/borrowed-town/${oldPage}${suffix} /yorebridge/${page} 301`);
+// Avoid wildcard redirects swallowing the renamed game and clock. Also handle
+// clients that cached the initial path-preserving redirect under /yorebridge/.
+for (const slug of ['borrowed-town', 'yorebridge']) {
+  for (const [oldPage, page] of [['Borrowed-Town', 'play'], ['Borrowed-Time', 'twin-clock']]) {
+    for (const suffix of ['', '.html', '/']) redirects.push(`/${slug}/${oldPage}${suffix} /yorebridge/${page} 301`);
+  }
 }
-redirects.push('/borrowed-town/* /yorebridge/:splat 301');
+redirects.push('/borrowed-town/index.html /yorebridge/ 301');
+for (const name of ['dawn.mp4', 'cover.jpg', 'planning/Roadmap', 'planning/Roadmap.html', 'planning/Roadmap/']) {
+  redirects.push(`/borrowed-town/${name} /yorebridge/${name} 301`);
+}
 for (const [prefix, lang] of [['en', 'en'], ['zh', 'zh-Hant']]) {
   for (const slug of ['yorebridge', 'borrowed-town']) {
     for (const suffix of ['', '/']) redirects.push(`/${prefix}/${slug}${suffix} /yorebridge/?lang=${lang} 302`);

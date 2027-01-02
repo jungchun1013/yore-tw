@@ -60,7 +60,7 @@ function render(){
   document.querySelector('p').textContent=zh?'走過同一座橋，看見三個時代。':'Cross the same bridge in three eras.';
   video.setAttribute('aria-label',zh?'移築鎮預告':'Yorebridge trailer');
   play.firstElementChild.textContent=zh?'進入 3D 小鎮':'Explore in 3D';
-  play.href='play.html?lang='+document.documentElement.lang;
+  play.href=(location.protocol==='file:'?'play.html':'play')+'?lang='+document.documentElement.lang;
   toggle.lang=zh?'en':'zh-Hant';
   toggle.textContent=zh?'English':'繁中';
 }
