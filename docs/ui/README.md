@@ -6,7 +6,7 @@
 
 | 主題 | 適用範圍 | 要解決的問題 | 驗證 |
 | --- | --- | --- | --- |
-| [Yorebridge 移築鎮](yorebridge.md) | Arcade 與公開試玩 | 光圈預覽、雙語介紹、蒸汽城自由起步與無描邊時窗星芒 | [介紹](../../site/games/yorebridge.html) · [實機](../../yorebridge/play.html) |
+| [Yorebridge 移築鎮](yorebridge.md) | Arcade 與公開試玩 | 光圈預覽、雙語介紹、蒸汽城自由起步、沙漏撥時及窺看後收手穿越 | [介紹](../../site/games/yorebridge.html) · [實機](../../yorebridge/play.html) |
 | [Tide Blinks 網站封面](tidepool-web.md) | 遊戲首頁與介紹頁 | 保留完整紙邊，區分封面與可操作的舞台 | [中英文介紹](../../site/games/tide-blinks.html) |
 | [美術研究](art-notes.md) | 首頁及開發日誌 | 中英文摘要、對照圖和導覽 | [研究總覽](../../site/devlog/research.html) |
 | [轉生預覽、鐵匠與離線戰果](souls-in-abyss.md#轉生預覽鐵匠與離線戰果) | 奈落魂迴 | 轉生按鈕的尺寸與灰紫色票、年齡門檻、來世能力、強化風險、滿包提示、中英文結算卡與自選廣告 | [轉生與回歸](../../souls-in-abyss/tests/return.spec.ts) · [強化](../../souls-in-abyss/tests/smith-rules.spec.ts) · [掉落](../../souls-in-abyss/tests/loot-recap.spec.ts) · [離線加成](../../souls-in-abyss/tests/ads.spec.ts) |
