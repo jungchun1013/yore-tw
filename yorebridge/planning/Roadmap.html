@@ -98,7 +98,7 @@ const points=[
 ];
 const tasks=[["步行與畫面","補階頂、橋面接縫與背街視角，連走各區。"],["環境動態","風、水與蒸汽已有影像，待實體手機長測。"],["三維手勢","合掌已通過，續查全套手勢節奏和手機遮擋。"],["北橋穿越","補移動障礙、兩岸落腳及低階裝置幀時間。"],["碰撞與魔法穿越","補城堡旋磚、隧道內壁與車門換代。"],["水流與船隻","補護舷接觸、水線和不同水位的倒影。"],["光影與火煙","補棚下光色、玻璃反射、漏光和火星。"],["機械與交通","續查纜車底、輪軌和北廠吊架磨耗。"],["跨代列車","補雙向全程、頭尾遮擋及車上視角。"],["同版發布","三份成品同版完整回歸，補窄螢幕全程及真機長測。"]];
 const $=s=>document.querySelector(s), number=i=>String(i+1).padStart(2,'0');
-const languageKey='borrowed-town.language', version=114.1;
+const languageKey='borrowed-town.language', version=115;
 function initialLanguage(){
  const requested=new URLSearchParams(location.search).get('lang');
  if(requested==='zh-Hant'||requested==='en')return requested;
