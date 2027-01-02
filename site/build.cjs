@@ -141,8 +141,7 @@ for (const rel of files) {
 
 // sitemap: one entry per page per language, each listing both alternates. The game roots are left out:
 // they are app shells with almost no HTML text, and their /games/<name> pages are the ones meant for search.
-// Yorebridge has its own bilingual landing page outside the generated language trees.
-const urls = [`  <url><loc>${HOST}/yorebridge/</loc><lastmod>${gitDate('yorebridge/index.html')}</lastmod></url>`];
+const urls = [];
 for (const rel of [...pages].sort()) {
   const lastmod = gitDate(path.join('site', rel));
   const alts = ['zh', 'en']
@@ -185,7 +184,7 @@ redirects.push('/borrowed-town /yorebridge/ 301', '/borrowed-town/ /yorebridge/ 
 // Avoid wildcard redirects swallowing the renamed game and clock. Also handle
 // clients that cached the initial path-preserving redirect under /yorebridge/.
 for (const slug of ['borrowed-town', 'yorebridge']) {
-  for (const [oldPage, page] of [['Borrowed-Town', 'play'], ['Borrowed-Time', 'twin-clock']]) {
+  for (const [oldPage, page] of [['Borrowed-Town', ''], ['play', ''], ['Borrowed-Time', 'twin-clock']]) {
     for (const suffix of ['', '.html', '/']) redirects.push(`/${slug}/${oldPage}${suffix} /yorebridge/${page} 301`);
   }
 }
@@ -198,8 +197,9 @@ for (const [prefix, lang] of [['en', 'en'], ['zh', 'zh-Hant']]) {
     for (const suffix of ['', '/']) redirects.push(`/${prefix}/${slug}${suffix} /yorebridge/?lang=${lang} 302`);
   }
 }
-for (const name of ['index.html', 'cover.jpg', 'dawn.mp4', 'play.html', 'twin-clock.html', 'planning/Roadmap.html']) {
-  const to = path.join(OUT, 'yorebridge', name);
+// Keep the EA release filename stable. Serve the game itself at /yorebridge/.
+for (const name of ['cover.jpg', 'dawn.mp4', 'play.html', 'twin-clock.html', 'planning/Roadmap.html']) {
+  const to = path.join(OUT, 'yorebridge', name === 'play.html' ? 'index.html' : name);
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'yorebridge', name), to);
 }

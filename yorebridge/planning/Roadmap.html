@@ -99,7 +99,7 @@ const text=(zh,en)=>language==='en'?en:zh;
 const status=ok=>ok?text('有紀錄','Logged'):text('待補驗','Pending'),dots=['<span class="dot wait">…</span>','<span class="dot">✓</span>'];
 let age,selected,filter=-1;
 function gameURL(hash){
- const base=location.protocol==='file:'?'../play.html?':'../play?v='+version+'&';
+ const base=location.protocol==='file:'?'../play.html?':'../?v='+version+'&';
  return base+'lang='+language+'#'+hash;
 }
 function label([key,name,,,,,note]){
